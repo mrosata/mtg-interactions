@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useGraphStore } from '../stores/graphStore';
 import { useDeckStore } from '../stores/deckStore';
 import { deckLegality } from '../lib/legality';
 import ManaCurve from './ManaCurve';
+import ManaCost from './ManaCost';
 import { deckToText } from '../lib/deckExport';
 
 const TYPE_ORDER = ['Creature', 'Planeswalker', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Battle', 'Land'];
@@ -12,6 +13,24 @@ export default function DeckPanel() {
   const deck = useDeckStore((s) =>
     s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
   );
+  const renameDeck = useDeckStore((s) => s.renameDeck);
+
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [hover, setHover] = useState<{ url: string; x: number; y: number } | null>(null);
+
+  const startEditingName = () => {
+    if (!deck) return;
+    setNameDraft(deck.name);
+    setEditingName(true);
+  };
+
+  const commitName = async () => {
+    if (deck && nameDraft.trim() && nameDraft !== deck.name) {
+      await renameDeck(deck.id, nameDraft.trim());
+    }
+    setEditingName(false);
+  };
 
   const grouped = useMemo(() => {
     const out: Record<string, { oracleId: string; count: number; name: string }[]> = {};
@@ -50,7 +69,27 @@ export default function DeckPanel() {
   return (
     <div className="space-y-4 p-4">
       <div>
-        <h2 className="text-lg font-semibold">{deck.name}</h2>
+        {editingName ? (
+          <input
+            autoFocus
+            value={nameDraft}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onBlur={commitName}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitName();
+              if (e.key === 'Escape') setEditingName(false);
+            }}
+            className="w-full bg-neutral-900 px-1 text-lg font-semibold"
+          />
+        ) : (
+          <h2
+            onClick={startEditingName}
+            className="cursor-pointer text-lg font-semibold hover:underline"
+            title="Click to rename"
+          >
+            {deck.name}
+          </h2>
+        )}
         <p className="text-xs text-neutral-400">{total} cards</p>
         <button
           onClick={() => navigator.clipboard.writeText(deckToText(deck, cards))}
@@ -75,14 +114,38 @@ export default function DeckPanel() {
             </h3>
             <ul>
               {(grouped[t] ?? []).map((e) => (
-                <li key={e.oracleId} className="flex justify-between text-sm">
-                  <span>{e.count} {e.name}</span>
+                <li
+                  key={e.oracleId}
+                  onMouseEnter={(ev) => {
+                    const card = cards.get(e.oracleId);
+                    if (card?.imageUrl) setHover({ url: card.imageUrl, x: ev.clientX, y: ev.clientY });
+                  }}
+                  onMouseMove={(ev) => setHover((h) => (h ? { ...h, x: ev.clientX, y: ev.clientY } : null))}
+                  onMouseLeave={() => setHover(null)}
+                  className="flex cursor-default justify-between text-sm hover:bg-neutral-900/50"
+                >
+                  <span className="flex items-center gap-2">
+                    <span>{e.count}</span>
+                    <ManaCost cost={cards.get(e.oracleId)?.manaCost ?? null} />
+                    <span>{e.name}</span>
+                  </span>
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </div>
+      {hover && (
+        <img
+          src={hover.url}
+          alt=""
+          className="pointer-events-none fixed z-50 w-60 rounded shadow-2xl"
+          style={{
+            left: Math.max(8, hover.x - 260),
+            top: Math.max(8, Math.min(window.innerHeight - 340, hover.y - 100)),
+          }}
+        />
+      )}
     </div>
   );
 }
