@@ -1,6 +1,7 @@
 // app/src/components/InteractionsPanel.tsx
 import { useMemo, useState } from 'react';
 import { useGraphStore } from '../stores/graphStore';
+import { useDeckStore } from '../stores/deckStore';
 import { getNeighbors } from '../lib/traversal';
 import { applyFilter, type Filter } from '../lib/filter';
 import type { Color } from '@shared/types';
@@ -17,6 +18,14 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
   const outbound = useGraphStore((s) => s.edges);
   const inbound = useGraphStore((s) => s.edgesInbound);
   const tagCatalog = useGraphStore((s) => s.tagCatalog);
+
+  const activeDeck = useDeckStore((s) =>
+    s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
+  );
+
+  function countInDeck(id: string): number {
+    return activeDeck?.cards.find((c) => c.oracleId === id)?.count ?? 0;
+  }
 
   const [filter, setFilter] = useState<Filter>({});
 
@@ -75,7 +84,14 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
               >
                 <img src={card.imageUrl} alt="" className="h-12 w-9 rounded object-contain" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm">{card.name}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="truncate text-sm">{card.name}</div>
+                    {countInDeck(n.oracleId) > 0 && (
+                      <span className="shrink-0 rounded bg-amber-900 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                        ×{countInDeck(n.oracleId)}
+                      </span>
+                    )}
+                  </div>
                   <div className="truncate text-xs text-neutral-400">
                     {n.reasons.map((r, i) => {
                       const src = tagCatalog.get(r.sourceTagId)?.label ?? r.sourceTagId;
