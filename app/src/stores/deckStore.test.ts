@@ -12,7 +12,7 @@ describe('deckStore', () => {
     const id = await useDeckStore.getState().createDeck('My Deck');
     expect(useDeckStore.getState().activeDeckId).toBe(id);
     expect(useDeckStore.getState().decks).toHaveLength(1);
-    expect(useDeckStore.getState().decks[0].name).toBe('My Deck');
+    expect(useDeckStore.getState().decks[0]?.name).toBe('My Deck');
   });
 
   it('adds a card to the active deck', async () => {
@@ -27,14 +27,14 @@ describe('deckStore', () => {
     await useDeckStore.getState().addCard('oracle-1', 1);
     await useDeckStore.getState().addCard('oracle-1', 3);
     const deck = useDeckStore.getState().decks[0];
-    expect(deck.cards[0].count).toBe(4);
+    expect(deck?.cards[0]?.count).toBe(4);
   });
 
   it('removes a card when count reaches zero', async () => {
     await useDeckStore.getState().createDeck('My Deck');
     await useDeckStore.getState().addCard('oracle-1', 2);
     await useDeckStore.getState().removeCard('oracle-1', 2);
-    expect(useDeckStore.getState().decks[0].cards).toEqual([]);
+    expect(useDeckStore.getState().decks[0]?.cards).toEqual([]);
   });
 
   it('persists to IndexedDB and reloads', async () => {
@@ -44,7 +44,7 @@ describe('deckStore', () => {
     useDeckStore.setState({ decks: [], activeDeckId: null });
     await useDeckStore.getState().load();
     expect(useDeckStore.getState().decks).toHaveLength(1);
-    expect(useDeckStore.getState().decks[0].name).toBe('Persisted');
+    expect(useDeckStore.getState().decks[0]?.name).toBe('Persisted');
   });
 
   it('switches active deck', async () => {

@@ -74,7 +74,7 @@ export default function DeckPanel() {
               {t === 'Creature' ? 'Creatures' : t === 'Instant' ? 'Instants' : t === 'Sorcery' ? 'Sorceries' : t === 'Land' ? 'Lands' : `${t}s`}
             </h3>
             <ul>
-              {grouped[t].map((e) => (
+              {(grouped[t] ?? []).map((e) => (
                 <li key={e.oracleId} className="flex justify-between text-sm">
                   <span>{e.count} {e.name}</span>
                 </li>

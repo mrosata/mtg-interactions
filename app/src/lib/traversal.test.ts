@@ -27,7 +27,7 @@ describe('getNeighbors', () => {
 
     const c = byId.get('C')!;
     expect(c.reasons).toHaveLength(1);
-    expect(c.reasons[0].direction).toBe('outbound');
+    expect(c.reasons[0]?.direction).toBe('outbound');
   });
 
   it('returns empty array when card has no edges', () => {
