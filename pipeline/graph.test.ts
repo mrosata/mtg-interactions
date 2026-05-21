@@ -1,0 +1,72 @@
+// pipeline/graph.test.ts
+import { describe, it, expect } from 'vitest';
+import { buildEdges } from './graph';
+import type { Card, TagDef } from '../shared/types';
+
+const catalog: TagDef[] = [
+  { tagId: 'effect.create_token', axis: 'effect', label: '', description: '',
+    pairsWith: ['trigger.creature_etb'] },
+  { tagId: 'trigger.creature_etb', axis: 'trigger', label: '', description: '',
+    pairsWith: ['effect.create_token'] },
+];
+
+function card(oracleId: string, tagIds: { id: string; axis: 'trigger' | 'effect' }[]): Card {
+  return {
+    oracleId, name: oracleId, set: 't', collectorNumber: '1',
+    manaCost: null, cmc: 0, colors: [], colorIdentity: [],
+    typeLine: '', types: [], subtypes: [], supertypes: [],
+    oracleText: '', keywords: [], power: null, toughness: null,
+    rarity: 'common', imageUrl: '',
+    tags: tagIds.map((t) => ({ tagId: t.id, axis: t.axis, evidence: '' })),
+  };
+}
+
+describe('buildEdges', () => {
+  it('creates edges from effect-bearing card to trigger-bearing card', () => {
+    const A = card('A', [{ id: 'effect.create_token', axis: 'effect' }]);
+    const B = card('B', [{ id: 'trigger.creature_etb', axis: 'trigger' }]);
+    const edges = buildEdges([A, B], catalog);
+    expect(edges).toHaveLength(1);
+    expect(edges[0].source).toBe('A');
+    expect(edges[0].target).toBe('B');
+    expect(edges[0].reason).toEqual({
+      sourceTagId: 'effect.create_token',
+      targetTagId: 'trigger.creature_etb',
+      direction: 'source_produces_for_target',
+    });
+  });
+
+  it('creates bidirectional edges when both cards have both axes', () => {
+    const A = card('A', [
+      { id: 'effect.create_token', axis: 'effect' },
+      { id: 'trigger.creature_etb', axis: 'trigger' },
+    ]);
+    const B = card('B', [
+      { id: 'effect.create_token', axis: 'effect' },
+      { id: 'trigger.creature_etb', axis: 'trigger' },
+    ]);
+    const edges = buildEdges([A, B], catalog);
+    // A→B and B→A
+    expect(edges).toHaveLength(2);
+    expect(new Set(edges.map((e) => `${e.source}->${e.target}`)))
+      .toEqual(new Set(['A->B', 'B->A']));
+  });
+
+  it('does not create self-edges', () => {
+    const A = card('A', [
+      { id: 'effect.create_token', axis: 'effect' },
+      { id: 'trigger.creature_etb', axis: 'trigger' },
+    ]);
+    expect(buildEdges([A], catalog)).toEqual([]);
+  });
+
+  it('produces no duplicate edges for the same tag pair', () => {
+    const A = card('A', [
+      { id: 'effect.create_token', axis: 'effect' },
+      { id: 'effect.create_token', axis: 'effect' }, // duplicate tag (shouldn't happen but guard)
+    ]);
+    const B = card('B', [{ id: 'trigger.creature_etb', axis: 'trigger' }]);
+    const edges = buildEdges([A, B], catalog);
+    expect(edges).toHaveLength(1);
+  });
+});
