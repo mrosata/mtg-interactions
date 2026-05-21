@@ -1,0 +1,94 @@
+// app/src/stores/deckStore.ts
+import { create } from 'zustand';
+import { db, type Deck } from '../lib/db';
+
+type DeckState = {
+  decks: Deck[];
+  activeDeckId: string | null;
+  load: () => Promise<void>;
+  createDeck: (name: string) => Promise<string>;
+  setActiveDeck: (id: string | null) => void;
+  renameDeck: (id: string, name: string) => Promise<void>;
+  deleteDeck: (id: string) => Promise<void>;
+  addCard: (oracleId: string, qty: number) => Promise<void>;
+  removeCard: (oracleId: string, qty: number) => Promise<void>;
+};
+
+function newId(): string {
+  return crypto.randomUUID();
+}
+
+async function persist(deck: Deck): Promise<void> {
+  await db.decks.put(deck);
+}
+
+export const useDeckStore = create<DeckState>((set, get) => ({
+  decks: [],
+  activeDeckId: null,
+
+  load: async () => {
+    const decks = await db.decks.toArray();
+    set({ decks });
+  },
+
+  createDeck: async (name) => {
+    const now = Date.now();
+    const deck: Deck = {
+      id: newId(), name, format: 'standard',
+      cards: [], createdAt: now, updatedAt: now,
+    };
+    await persist(deck);
+    set({ decks: [...get().decks, deck], activeDeckId: deck.id });
+    return deck.id;
+  },
+
+  setActiveDeck: (id) => set({ activeDeckId: id }),
+
+  renameDeck: async (id, name) => {
+    const decks = get().decks.map((d) =>
+      d.id === id ? { ...d, name, updatedAt: Date.now() } : d,
+    );
+    const updated = decks.find((d) => d.id === id);
+    if (updated) await persist(updated);
+    set({ decks });
+  },
+
+  deleteDeck: async (id) => {
+    await db.decks.delete(id);
+    set({
+      decks: get().decks.filter((d) => d.id !== id),
+      activeDeckId: get().activeDeckId === id ? null : get().activeDeckId,
+    });
+  },
+
+  addCard: async (oracleId, qty) => {
+    const id = get().activeDeckId;
+    if (!id) throw new Error('No active deck');
+    const decks = get().decks.map((d) => {
+      if (d.id !== id) return d;
+      const existing = d.cards.find((c) => c.oracleId === oracleId);
+      const cards = existing
+        ? d.cards.map((c) => (c.oracleId === oracleId ? { ...c, count: c.count + qty } : c))
+        : [...d.cards, { oracleId, count: qty }];
+      return { ...d, cards, updatedAt: Date.now() };
+    });
+    const updated = decks.find((d) => d.id === id);
+    if (updated) await persist(updated);
+    set({ decks });
+  },
+
+  removeCard: async (oracleId, qty) => {
+    const id = get().activeDeckId;
+    if (!id) throw new Error('No active deck');
+    const decks = get().decks.map((d) => {
+      if (d.id !== id) return d;
+      const cards = d.cards
+        .map((c) => (c.oracleId === oracleId ? { ...c, count: c.count - qty } : c))
+        .filter((c) => c.count > 0);
+      return { ...d, cards, updatedAt: Date.now() };
+    });
+    const updated = decks.find((d) => d.id === id);
+    if (updated) await persist(updated);
+    set({ decks });
+  },
+}));
