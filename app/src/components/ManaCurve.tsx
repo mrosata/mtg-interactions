@@ -1,19 +1,28 @@
 type Props = { countsByCmc: number[]; max: number };
 
+const CHART_HEIGHT_PX = 96; // h-24 equivalent
+
 export default function ManaCurve({ countsByCmc, max }: Props) {
   const safeMax = Math.max(1, max);
   return (
-    <div className="flex h-24 items-end gap-1">
-      {countsByCmc.map((n, i) => (
-        <div key={i} className="flex w-6 flex-col items-center">
+    <div>
+      <div className="flex items-end gap-1" style={{ height: CHART_HEIGHT_PX }}>
+        {countsByCmc.map((n, i) => (
           <div
-            className="w-full bg-amber-500"
-            style={{ height: `${(n / safeMax) * 100}%` }}
+            key={i}
+            className="w-6 bg-amber-500"
+            style={{ height: Math.round((n / safeMax) * CHART_HEIGHT_PX) }}
             title={`CMC ${i}: ${n}`}
           />
-          <span className="mt-1 text-[10px] text-neutral-400">{i === 7 ? '7+' : i}</span>
-        </div>
-      ))}
+        ))}
+      </div>
+      <div className="mt-1 flex gap-1">
+        {countsByCmc.map((_, i) => (
+          <div key={i} className="w-6 text-center text-[10px] text-neutral-400">
+            {i === 7 ? '7+' : i}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
