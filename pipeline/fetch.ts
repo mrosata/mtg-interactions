@@ -1,0 +1,114 @@
+// pipeline/fetch.ts
+import type { Card, Color, Rarity } from '../shared/types';
+
+type ScryfallFace = {
+  oracle_text?: string;
+  image_uris?: { normal?: string; large?: string };
+};
+
+type ScryfallCard = {
+  oracle_id: string;
+  name: string;
+  set: string;
+  collector_number: string;
+  mana_cost?: string | null;
+  cmc: number;
+  colors?: string[];
+  color_identity?: string[];
+  type_line: string;
+  oracle_text?: string;
+  power?: string | null;
+  toughness?: string | null;
+  keywords?: string[];
+  rarity: string;
+  image_uris?: { normal?: string; large?: string };
+  card_faces?: ScryfallFace[];
+};
+
+type ScryfallPage = {
+  has_more: boolean;
+  next_page?: string;
+  data: ScryfallCard[];
+};
+
+const COLORS: ReadonlySet<string> = new Set(['W', 'U', 'B', 'R', 'G']);
+
+export function stripScryfallCard(raw: ScryfallCard): Card {
+  const { types, subtypes, supertypes } = parseTypeLine(raw.type_line);
+  const image =
+    raw.image_uris?.normal ??
+    raw.image_uris?.large ??
+    raw.card_faces?.[0]?.image_uris?.normal ??
+    raw.card_faces?.[0]?.image_uris?.large ??
+    '';
+
+  // For multi-face cards (DFCs, MDFCs, adventures), Scryfall puts oracle_text on
+  // each face rather than the top level. v0.1 concatenates faces so the regex
+  // extractor sees the full card text. True per-face splitting is deferred to v0.2.
+  const oracleText =
+    raw.oracle_text && raw.oracle_text.length > 0
+      ? raw.oracle_text
+      : (raw.card_faces ?? [])
+          .map((f) => f.oracle_text ?? '')
+          .filter((t) => t.length > 0)
+          .join('\n\n');
+
+  return {
+    oracleId: raw.oracle_id,
+    name: raw.name,
+    set: raw.set,
+    collectorNumber: raw.collector_number,
+    manaCost: raw.mana_cost ?? null,
+    cmc: raw.cmc,
+    colors: (raw.colors ?? []).filter((c): c is Color => COLORS.has(c)),
+    colorIdentity: (raw.color_identity ?? []).filter((c): c is Color => COLORS.has(c)),
+    typeLine: raw.type_line,
+    types,
+    subtypes,
+    supertypes,
+    oracleText,
+    keywords: raw.keywords ?? [],
+    power: raw.power ?? null,
+    toughness: raw.toughness ?? null,
+    rarity: normalizeRarity(raw.rarity),
+    imageUrl: image,
+    tags: [],
+  };
+}
+
+function normalizeRarity(r: string): Rarity {
+  if (r === 'common' || r === 'uncommon' || r === 'rare' || r === 'mythic') return r;
+  return 'common';
+}
+
+const SUPERTYPES = new Set(['Basic', 'Legendary', 'Snow', 'World', 'Ongoing']);
+
+function parseTypeLine(typeLine: string): {
+  types: string[];
+  subtypes: string[];
+  supertypes: string[];
+} {
+  // "Legendary Creature — Human Soldier" → supertypes:[Legendary], types:[Creature], subtypes:[Human,Soldier]
+  const [left, right = ''] = typeLine.split('—').map((s) => s.trim());
+  const leftWords = (left ?? '').split(/\s+/).filter(Boolean);
+  const supertypes = leftWords.filter((w) => SUPERTYPES.has(w));
+  const types = leftWords.filter((w) => !SUPERTYPES.has(w));
+  const subtypes = right ? right.split(/\s+/).filter(Boolean) : [];
+  return { types, subtypes, supertypes };
+}
+
+export async function fetchSetFromScryfall(setCode: string): Promise<Card[]> {
+  const cards: Card[] = [];
+  let url: string | undefined =
+    `https://api.scryfall.com/cards/search?q=set:${encodeURIComponent(setCode)}&unique=cards`;
+  while (url) {
+    const resp = await fetch(url);
+    if (!resp.ok) {
+      throw new Error(`Scryfall fetch failed: ${resp.status} ${resp.statusText}`);
+    }
+    const page = (await resp.json()) as ScryfallPage;
+    for (const raw of page.data) cards.push(stripScryfallCard(raw));
+    url = page.has_more ? page.next_page : undefined;
+  }
+  return cards;
+}
