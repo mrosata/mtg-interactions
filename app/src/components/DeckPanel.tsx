@@ -8,7 +8,11 @@ import { deckToText } from '../lib/deckExport';
 
 const TYPE_ORDER = ['Creature', 'Planeswalker', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Battle', 'Land'];
 
-export default function DeckPanel() {
+type Props = {
+  onCardClick?: (oracleId: string) => void;
+};
+
+export default function DeckPanel({ onCardClick }: Props = {}) {
   const cards = useGraphStore((s) => s.cards);
   const deck = useDeckStore((s) =>
     s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
@@ -122,7 +126,11 @@ export default function DeckPanel() {
                   }}
                   onMouseMove={(ev) => setHover((h) => (h ? { ...h, x: ev.clientX, y: ev.clientY } : null))}
                   onMouseLeave={() => setHover(null)}
-                  className="flex cursor-default justify-between text-sm hover:bg-neutral-900/50"
+                  onClick={() => {
+                    setHover(null);
+                    onCardClick?.(e.oracleId);
+                  }}
+                  className={`flex justify-between text-sm hover:bg-neutral-900/50 ${onCardClick ? 'cursor-pointer' : 'cursor-default'}`}
                 >
                   <span className="flex items-center gap-2">
                     <span>{e.count}</span>

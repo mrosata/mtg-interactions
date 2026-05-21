@@ -8,11 +8,17 @@ import { useGraphStore } from '../stores/graphStore';
 import type { Card } from '@shared/types';
 
 export default function DeckPage() {
-  const cards = useGraphStore((s) => Array.from(s.cards.values()));
+  const cardsMap = useGraphStore((s) => s.cards);
+  const cards = useMemo(() => Array.from(cardsMap.values()), [cardsMap]);
   const [filter, setFilter] = useState<Filter>({});
   const [focused, setFocused] = useState<Card | null>(null);
 
   const filtered = useMemo(() => applyFilter(cards, filter), [cards, filter]);
+
+  const openFromDecklist = (oracleId: string) => {
+    const card = cardsMap.get(oracleId);
+    if (card) setFocused(card);
+  };
 
   return (
     <div className="grid grid-cols-[240px_1fr_360px] h-[calc(100vh-49px)]">
@@ -28,7 +34,7 @@ export default function DeckPage() {
         {focused && <CardDetailDrawer card={focused} onClose={() => setFocused(null)} />}
       </div>
       <div className="overflow-y-auto border-l border-neutral-800">
-        <DeckPanel />
+        <DeckPanel onCardClick={openFromDecklist} />
       </div>
     </div>
   );
