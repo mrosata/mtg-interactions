@@ -3,6 +3,7 @@ import { useGraphStore } from '../stores/graphStore';
 import { useDeckStore } from '../stores/deckStore';
 import { deckLegality } from '../lib/legality';
 import ManaCurve from './ManaCurve';
+import { deckToText } from '../lib/deckExport';
 
 const TYPE_ORDER = ['Creature', 'Planeswalker', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Battle', 'Land'];
 
@@ -51,6 +52,12 @@ export default function DeckPanel() {
       <div>
         <h2 className="text-lg font-semibold">{deck.name}</h2>
         <p className="text-xs text-neutral-400">{total} cards</p>
+        <button
+          onClick={() => navigator.clipboard.writeText(deckToText(deck, cards))}
+          className="mt-1 text-xs text-amber-400 hover:underline"
+        >
+          Copy as text
+        </button>
       </div>
       <ManaCurve countsByCmc={curve} max={Math.max(...curve)} />
       {warnings.length > 0 && (

@@ -1,9 +1,9 @@
-// app/src/components/CardDetailDrawer.tsx
 import { useState } from 'react';
 import type { Card } from '@shared/types';
 import { useGraphStore } from '../stores/graphStore';
 import TagChip from './TagChip';
 import InteractionsPanel from './InteractionsPanel';
+import AddToDeckButton from './AddToDeckButton';
 
 type Props = {
   card: Card;
@@ -21,6 +21,9 @@ export default function CardDetailDrawer({ card: initial, onClose }: Props) {
       <img src={focused.imageUrl} alt={focused.name} className="mt-2 w-full rounded" />
       <h2 className="mt-3 text-lg font-semibold">{focused.name}</h2>
       <p className="text-xs text-neutral-400">{focused.typeLine}</p>
+      <div className="mt-2">
+        <AddToDeckButton oracleId={focused.oracleId} />
+      </div>
       <p className="mt-2 whitespace-pre-wrap text-sm">{focused.oracleText}</p>
       <div className="mt-3 flex flex-wrap gap-1">
         {focused.tags.map((t, i) => (
