@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Bounces or blinks',
   description: 'Returns a permanent to hand, or exiles and returns it (re-triggering ETB).',
-  pairsWith: ['trigger.creature_etb', 'trigger.permanent_leaves_battlefield'],
+  pairsWith: ['trigger.another_creature_etb', 'trigger.permanent_leaves_battlefield'],
 };
 
 export const rule: Rule = {

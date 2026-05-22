@@ -23,7 +23,7 @@ describe('pipeline end-to-end (fixture)', () => {
     expect(tokenMakerTagIds).toContain('effect.create_creature_token');
 
     const etbWatcher = cards.find((c) => c.name === 'ETB Watcher')!;
-    expect(etbWatcher.tags.map((t) => t.tagId)).toContain('trigger.creature_etb');
+    expect(etbWatcher.tags.map((t) => t.tagId)).toContain('trigger.another_creature_etb');
 
     const reanimator = cards.find((c) => c.name === 'Reanimator')!;
     expect(reanimator.tags.map((t) => t.tagId)).toContain('effect.reanimate');
@@ -31,13 +31,13 @@ describe('pipeline end-to-end (fixture)', () => {
     const deathTriggerer = cards.find((c) => c.name === 'Death Triggerer')!;
     expect(deathTriggerer.tags.map((t) => t.tagId)).toContain('trigger.creature_dies');
 
-    // edges: Token Maker → ETB Watcher (effect.create_creature_token → trigger.creature_etb)
+    // edges: Token Maker → ETB Watcher (effect.create_creature_token → trigger.another_creature_etb)
     const tokenToWatcher = edges.find(
       (e) => e.source === tokenMaker.oracleId && e.target === etbWatcher.oracleId,
     );
     expect(tokenToWatcher).toBeDefined();
     expect(tokenToWatcher!.reason.sourceTagId).toBe('effect.create_creature_token');
-    expect(tokenToWatcher!.reason.targetTagId).toBe('trigger.creature_etb');
+    expect(tokenToWatcher!.reason.targetTagId).toBe('trigger.another_creature_etb');
 
     // shape sanity: serializable
     expect(() => JSON.stringify({ cards, edges, tagCatalog, generatedAt: 'frozen', sourceSet: 'tdm', sourceSets: ['tdm'], ruleVersion: RULE_VERSION } satisfies Artifact))

@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Reanimates from graveyard',
   description: 'Returns a card from a graveyard to the battlefield.',
-  pairsWith: ['trigger.creature_etb', 'trigger.creature_leaves_graveyard'],
+  pairsWith: ['trigger.another_creature_etb', 'trigger.creature_leaves_graveyard'],
 };
 
 export const rule: Rule = {

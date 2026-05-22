@@ -7,12 +7,12 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Creates a creature token',
   description: 'Creates a creature token specifically. Tighter than effect.create_token — excludes Treasures, Roles, Foods, etc. that aren\'t creatures.',
-  pairsWith: ['trigger.creature_etb', 'trigger.token_created'],
+  pairsWith: ['trigger.another_creature_etb', 'trigger.token_created'],
 };
 
 // Narrower than effect.create_token — only matches when the produced token is a
 // creature. "Create a Monster Role token" / "Create a Treasure token" don't match,
-// so they don't get incorrectly paired with trigger.creature_etb.
+// so they don't get incorrectly paired with trigger.another_creature_etb.
 const PATTERNS = [
   // Explicit "creature token" templating (the standard wording for creature tokens).
   /create [^.]{0,80}?creature tokens?/,
