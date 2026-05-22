@@ -28,12 +28,14 @@ describe('trigger.land_leaves_battlefield', () => {
   });
 
   it('matchCard: SELF trigger on a land card', () => {
-    const card = makeCard({ types: ['land'], oracleText: 'when __self__ leaves the battlefield, draw a card' });
-    expect(rule.matchCard!(card)).toBeTruthy();
+    const card = makeCard({ types: ['land'] });
+    const normalizedText = 'when __self__ leaves the battlefield, draw a card';
+    expect(rule.matchCard!(card, normalizedText)).toBeTruthy();
   });
 
   it('matchCard: SELF trigger on a non-land card does NOT match', () => {
-    const card = makeCard({ types: ['creature'], oracleText: 'when __self__ leaves the battlefield, draw a card' });
-    expect(rule.matchCard!(card)).toBe(false);
+    const card = makeCard({ types: ['creature'] });
+    const normalizedText = 'when __self__ leaves the battlefield, draw a card';
+    expect(rule.matchCard!(card, normalizedText)).toBe(false);
   });
 });

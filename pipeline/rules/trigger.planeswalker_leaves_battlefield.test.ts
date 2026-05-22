@@ -27,12 +27,14 @@ describe('trigger.planeswalker_leaves_battlefield', () => {
   });
 
   it('matchCard: SELF trigger on a planeswalker card', () => {
-    const card = makeCard({ types: ['planeswalker'], oracleText: 'when __self__ leaves the battlefield, draw a card' });
-    expect(rule.matchCard!(card)).toBeTruthy();
+    const card = makeCard({ types: ['planeswalker'] });
+    const normalizedText = 'when __self__ leaves the battlefield, draw a card';
+    expect(rule.matchCard!(card, normalizedText)).toBeTruthy();
   });
 
   it('matchCard: SELF trigger on a creature card does NOT match', () => {
-    const card = makeCard({ types: ['creature'], oracleText: 'when __self__ leaves the battlefield, draw a card' });
-    expect(rule.matchCard!(card)).toBe(false);
+    const card = makeCard({ types: ['creature'] });
+    const normalizedText = 'when __self__ leaves the battlefield, draw a card';
+    expect(rule.matchCard!(card, normalizedText)).toBe(false);
   });
 });

@@ -28,9 +28,9 @@ export const rule: Rule = {
     const m = t.match(PATTERN_TEXT);
     return m ? { evidence: m[0] } : false;
   },
-  matchCard: (card: Card) => {
+  matchCard: (card: Card, normalizedText: string) => {
     if (!card.types.includes('planeswalker')) return false;
-    const m = card.oracleText.toLowerCase().match(PATTERN_SELF);
+    const m = normalizedText.match(PATTERN_SELF);
     return m ? { evidence: m[0] } : false;
   },
   nearMiss: { anchors: ['leaves the battlefield'], proximity: ['planeswalker'], window: 6 },

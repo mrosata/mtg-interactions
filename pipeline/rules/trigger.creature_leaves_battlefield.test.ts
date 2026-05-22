@@ -30,17 +30,20 @@ describe('trigger.creature_leaves_battlefield', () => {
   });
 
   it('matchCard: SELF trigger on a creature card', () => {
-    const card = makeCard({ types: ['creature'], oracleText: 'when __self__ leaves the battlefield, draw a card' });
-    expect(rule.matchCard!(card)).toBeTruthy();
+    const card = makeCard({ types: ['creature'] });
+    const normalizedText = 'when __self__ leaves the battlefield, draw a card';
+    expect(rule.matchCard!(card, normalizedText)).toBeTruthy();
   });
 
   it('matchCard: SELF trigger on a non-creature card does NOT match', () => {
-    const card = makeCard({ types: ['enchantment'], oracleText: 'when __self__ leaves the battlefield, draw a card' });
-    expect(rule.matchCard!(card)).toBe(false);
+    const card = makeCard({ types: ['enchantment'] });
+    const normalizedText = 'when __self__ leaves the battlefield, draw a card';
+    expect(rule.matchCard!(card, normalizedText)).toBe(false);
   });
 
   it('matchCard: SELF trigger on an artifact-creature DOES match (multi-type)', () => {
-    const card = makeCard({ types: ['artifact', 'creature'], oracleText: 'when __self__ leaves the battlefield, draw a card' });
-    expect(rule.matchCard!(card)).toBeTruthy();
+    const card = makeCard({ types: ['artifact', 'creature'] });
+    const normalizedText = 'when __self__ leaves the battlefield, draw a card';
+    expect(rule.matchCard!(card, normalizedText)).toBeTruthy();
   });
 });
