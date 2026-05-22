@@ -2,11 +2,12 @@
 
 MTG card interaction graph. A build-time Node pipeline ingests Standard sets from Scryfall, runs regex extractors, and emits a JSON artifact. A React/Vite SPA loads that artifact into an in-memory `graphology` graph and serves browsing, interaction lookup, and deck building. No backend.
 
-**Current release:** `v0.7.0` (tag `v0.7.0` at HEAD). 67 tag definitions, 89.5% taggable coverage on 4,446 Standard cards, ~400K interaction edges.
+**Current release:** `v0.8.0` (tag `v0.8.0` at HEAD). 91 tag definitions, ~89.5% taggable coverage on 4,446 Standard cards, ~340K interaction edges (typed permanent split eliminated cross-type false positives).
 
 **Design history (in this repo):**
 - `docs/superpowers/specs/2026-05-21-mechanics-expansion-discovery-design.md` — v0.7 design (mechanics expansion + discovery workflow).
 - `docs/superpowers/plans/2026-05-21-mechanics-expansion-v0.7.md` — v0.7 implementation plan.
+- `docs/superpowers/specs/2026-05-22-typed-permanent-tags-design.md` — v0.8 design (typed permanent tag axis: destroy / exile / bounce / sacrifice / LTB split by permanent type).
 - `pipeline/reports/v0.7-coverage-gap.md` — what's left for v0.8 LLM verification.
 - `pipeline/reports/family-{1..11}-implementer.md` — per-mechanic-family work logs from v0.7.
 
@@ -80,7 +81,7 @@ From `app/`:
 
 - **Pipeline is the source of truth for graph structure.** The app is a read-only viewer over the artifact, plus user-scoped deck state. Rebuilds are cheap and reproducible.
 - **Graph builder is bidirectional** (since v0.7 / Batch B). A pairing declared on either side of an (effect, trigger/condition) pair produces the same single edge; dedupe is by (source, target, effectTag, consumerTag) key.
-- **`ruleVersion`** in the artifact lets the client invalidate IndexedDB caches when the rule set changes. Bump it in `pipeline/catalog.ts` when rules change in ways that should force a re-hydration. Currently `v0.7.0`.
+- **`ruleVersion`** in the artifact lets the client invalidate IndexedDB caches when the rule set changes. Bump it in `pipeline/catalog.ts` when rules change in ways that should force a re-hydration. Currently `v0.8.0`.
 - **No backend in v0.1–v0.7.** When user accounts / shared decks come in (v0.5+), a thin Postgres-backed API drops in behind a single data-access module. Don't anticipate that today.
 
 ## Stage 2+ deferred
