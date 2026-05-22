@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import FilterPanel from '../components/FilterPanel';
 import CardGrid from '../components/CardGrid';
@@ -18,6 +18,21 @@ export default function BrowserPage() {
   const focused = focusedId ? cardsMap.get(focusedId) ?? null : null;
   const urlTags = useMemo(() => searchParams.getAll('tag'), [searchParams]);
 
+  const gridWrapperRef = useRef<HTMLDivElement | null>(null);
+  const [gridSize, setGridSize] = useState({ width: 800, height: 600 });
+
+  useEffect(() => {
+    const el = gridWrapperRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const e = entries[0];
+      if (!e) return;
+      setGridSize({ width: e.contentRect.width, height: e.contentRect.height });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const setFocusedId = (id: string | null) => {
     setSearchParams(
       (prev) => {
@@ -26,7 +41,6 @@ export default function BrowserPage() {
         else next.delete('card');
         return next;
       },
-      // Default push semantics — every card change adds a history entry so back/forward navigates them.
     );
   };
 
@@ -40,7 +54,6 @@ export default function BrowserPage() {
     });
   };
 
-  // URL-driven tag filter is layered on top of the local FilterPanel filter at apply time.
   const effectiveFilter: Filter = useMemo(
     () => (urlTags.length ? { ...filter, tags: [...(filter.tags ?? []), ...urlTags] } : filter),
     [filter, urlTags],
@@ -52,27 +65,33 @@ export default function BrowserPage() {
   if (status === 'error') return <div className="p-8 text-red-400">Failed to load card data.</div>;
 
   return (
-    <div className="grid grid-cols-[240px_1fr] h-[calc(100vh-49px)]">
-      <FilterPanel value={filter} onChange={setFilter} cards={cards} tagCatalog={tagCatalog} />
-      <div className="relative">
+    <div className="flex h-[calc(100vh-49px)]">
+      <div className="w-[240px] shrink-0">
+        <FilterPanel value={filter} onChange={setFilter} cards={cards} tagCatalog={tagCatalog} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-3 px-4 py-2 text-sm text-neutral-400">
           <span>{filtered.length} cards</span>
           <ActiveTagFilter tagIds={urlTags} onRemove={removeUrlTag} />
         </div>
-        <CardGrid
-          cards={filtered}
-          onCardClick={(c) => setFocusedId(c.oracleId)}
-          width={typeof window !== 'undefined' ? window.innerWidth - 240 : 1000}
-          height={typeof window !== 'undefined' ? window.innerHeight - 90 : 600}
-        />
-        {focused && (
+        <div ref={gridWrapperRef} className="min-h-0 flex-1">
+          <CardGrid
+            cards={filtered}
+            onCardClick={(c) => setFocusedId(c.oracleId)}
+            width={gridSize.width}
+            height={gridSize.height}
+          />
+        </div>
+      </div>
+      {focused && (
+        <div className="w-[420px] shrink-0">
           <CardDetailDrawer
             card={focused}
             onFocusCard={setFocusedId}
             onClose={() => setFocusedId(null)}
           />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

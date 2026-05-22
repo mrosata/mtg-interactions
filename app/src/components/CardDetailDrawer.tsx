@@ -30,7 +30,7 @@ export default function CardDetailDrawer({ card, onFocusCard, onClose }: Props) 
   });
 
   return (
-    <aside className="fixed right-0 top-12 h-[calc(100vh-49px)] w-[420px] overflow-y-auto border-l border-neutral-800 bg-neutral-950 p-4">
+    <aside className="h-full w-full overflow-y-auto border-l border-neutral-800 bg-neutral-950 p-4">
       <button onClick={onClose} className="text-sm text-neutral-400 hover:text-white">Close</button>
       <img src={card.imageUrl} alt={card.name} className="mt-2 w-full rounded" />
       <h2 className="mt-3 text-lg font-semibold">{card.name}</h2>
