@@ -1,0 +1,29 @@
+import { describe, it, expect } from 'vitest';
+import { rule } from './effect.exile_creature';
+
+describe('effect.exile_creature', () => {
+  it.each([
+    ['exile target creature'],
+    ['exile target attacking creature'],
+    ['exile all creatures'],
+    ['exile each creature with mana value 3 or less'],
+    // Replacement form
+    ['if a creature would die, exile it instead'],
+    ['if that creature would die this turn, exile it instead'],
+    // Broad / qualified-broad including creature
+    ['exile target permanent'],
+    ['exile target nonland permanent'],
+  ])('matches: %s', (text) => {
+    expect(rule.match!(text)).toBeTruthy();
+  });
+
+  it.each([
+    ['exile target noncreature permanent'],
+    ['exile target artifact'],
+    ['exile target enchantment'],
+    ['destroy target creature'],
+    ['return target creature to its owner\'s hand'],
+  ])('does not match: %s', (text) => {
+    expect(rule.match!(text)).toBe(false);
+  });
+});
