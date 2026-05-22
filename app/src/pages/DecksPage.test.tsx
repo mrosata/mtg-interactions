@@ -67,7 +67,9 @@ describe('DecksPage', () => {
     await useDeckStore.getState().createDeck('Deck B');
     useDeckStore.setState({ activeDeckId: null });
     renderPage();
-    fireEvent.click(screen.getByText('Deck A'));
+    const row = screen.getByText('Deck A').closest('li');
+    expect(row).not.toBeNull();
+    fireEvent.click(row!);
     await waitFor(() => {
       expect(useDeckStore.getState().activeDeckId).toBe(
         useDeckStore.getState().decks.find((d) => d.name === 'Deck A')!.id,

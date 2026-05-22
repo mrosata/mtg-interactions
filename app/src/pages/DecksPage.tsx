@@ -103,10 +103,8 @@ export default function DecksPage() {
                     ) : (
                       <span
                         onClick={(e) => {
-                          if (isActive) {
-                            e.stopPropagation();
-                            setEditingId(d.id);
-                          }
+                          e.stopPropagation();
+                          setEditingId(d.id);
                         }}
                         className="cursor-text text-sm font-semibold hover:underline"
                       >
