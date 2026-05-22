@@ -13,4 +13,4 @@ export const tagCatalog: TagDef[] = new Proxy([] as TagDef[], {
   },
 });
 
-export const RULE_VERSION = 'v0.6.0'; // bumped to v0.7.0 in Phase 2
+export const RULE_VERSION = 'v0.7.0';
