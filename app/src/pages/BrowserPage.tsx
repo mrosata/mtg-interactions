@@ -6,6 +6,7 @@ import { applyFilter, type Filter } from '../lib/filter';
 import { useGraphStore } from '../stores/graphStore';
 import CardDetailDrawer from '../components/CardDetailDrawer';
 import ActiveTagFilter from '../components/ActiveTagFilter';
+import type { Card } from '@shared/types';
 
 export default function BrowserPage() {
   const status = useGraphStore((s) => s.status);
@@ -20,6 +21,11 @@ export default function BrowserPage() {
 
   const gridWrapperRef = useRef<HTMLDivElement | null>(null);
   const [gridSize, setGridSize] = useState({ width: 800, height: 600 });
+  const [hoveredCard, setHoveredCard] = useState<Card | null>(null);
+
+  // Clear hover whenever the drawer state changes so a lingering preview can't
+  // sit on top of a freshly-opened drawer.
+  useEffect(() => { setHoveredCard(null); }, [focused]);
 
   useEffect(() => {
     const el = gridWrapperRef.current;
@@ -78,6 +84,7 @@ export default function BrowserPage() {
           <CardGrid
             cards={filtered}
             onCardClick={(c) => setFocusedId(c.oracleId)}
+            onHoverCard={setHoveredCard}
             width={gridSize.width}
             height={gridSize.height}
           />
@@ -91,6 +98,14 @@ export default function BrowserPage() {
             onClose={() => setFocusedId(null)}
           />
         </div>
+      )}
+      {hoveredCard && (
+        <img
+          src={hoveredCard.imageUrl}
+          alt=""
+          className="pointer-events-none fixed top-1/2 z-40 w-[440px] -translate-y-1/2 rounded shadow-2xl"
+          style={focused ? { right: 440 } : { right: 16 }}
+        />
       )}
     </div>
   );
