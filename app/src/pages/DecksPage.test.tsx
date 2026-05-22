@@ -1,0 +1,117 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import DecksPage from './DecksPage';
+import { useDeckStore } from '../stores/deckStore';
+import { useGraphStore } from '../stores/graphStore';
+import { db } from '../lib/db';
+import type { Card } from '@shared/types';
+
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return { ...actual, useNavigate: () => mockNavigate };
+});
+
+function makeCard(id: string, identity: Card['colorIdentity']): Card {
+  return {
+    oracleId: id, name: id, set: 't', printings: ['t'], collectorNumber: '1',
+    manaCost: null, cmc: 0, colors: [], colorIdentity: identity,
+    typeLine: '', types: [], subtypes: [], supertypes: [],
+    oracleText: '', keywords: [], power: null, toughness: null,
+    rarity: 'common', imageUrl: '', tags: [],
+  };
+}
+
+async function setup() {
+  await db.decks.clear();
+  useDeckStore.setState({ decks: [], activeDeckId: null });
+  useGraphStore.setState({
+    cards: new Map([
+      ['a', makeCard('a', ['W', 'U'])],
+      ['b', makeCard('b', ['R'])],
+    ]),
+    edges: new Map(),
+    edgesInbound: new Map(),
+    tagCatalog: new Map(),
+    ruleVersion: 'test',
+    status: 'ready',
+  });
+  mockNavigate.mockReset();
+}
+
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <DecksPage />
+    </MemoryRouter>,
+  );
+}
+
+describe('DecksPage', () => {
+  beforeEach(setup);
+
+  it('shows empty state when there are no decks', () => {
+    renderPage();
+    expect(screen.getByText(/no decks yet/i)).toBeInTheDocument();
+  });
+
+  it('creates a deck and navigates to /deck', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /new deck/i }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/deck'));
+  });
+
+  it('clicking a deck row activates the deck and navigates', async () => {
+    await useDeckStore.getState().createDeck('Deck A');
+    await useDeckStore.getState().createDeck('Deck B');
+    useDeckStore.setState({ activeDeckId: null });
+    renderPage();
+    fireEvent.click(screen.getByText('Deck A'));
+    await waitFor(() => {
+      expect(useDeckStore.getState().activeDeckId).toBe(
+        useDeckStore.getState().decks.find((d) => d.name === 'Deck A')!.id,
+      );
+      expect(mockNavigate).toHaveBeenCalledWith('/deck');
+    });
+  });
+
+  it('clicking the name text enters edit mode and does not navigate', async () => {
+    await useDeckStore.getState().createDeck('Original Name');
+    renderPage();
+    fireEvent.click(screen.getByText('Original Name'));
+    const input = await screen.findByDisplayValue('Original Name');
+    expect(input).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('renames the deck on blur after editing', async () => {
+    await useDeckStore.getState().createDeck('Old');
+    renderPage();
+    fireEvent.click(screen.getByText('Old'));
+    const input = await screen.findByDisplayValue('Old');
+    fireEvent.change(input, { target: { value: 'New' } });
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(useDeckStore.getState().decks[0]!.name).toBe('New'),
+    );
+  });
+
+  it('shows an "Active" indicator on the active deck', async () => {
+    const id = await useDeckStore.getState().createDeck('Active One');
+    await useDeckStore.getState().createDeck('Other');
+    useDeckStore.getState().setActiveDeck(id);
+    renderPage();
+    const row = screen.getByText('Active One').closest('li');
+    expect(row).not.toBeNull();
+    expect(row!.textContent).toMatch(/active/i);
+  });
+
+  it('delete button on a row does not also activate the deck', async () => {
+    await useDeckStore.getState().createDeck('To Delete');
+    renderPage();
+    const buttons = screen.getAllByRole('button', { name: /delete/i });
+    fireEvent.click(buttons[0]!);
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+});
