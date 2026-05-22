@@ -1,0 +1,37 @@
+// pipeline/rules/effect.bounce_creature.ts
+import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.bounce_creature',
+  axis: 'effect',
+  label: 'Bounces or blinks a creature',
+  description: 'Returns a creature to hand, or exiles and returns it (re-triggering ETB).',
+  pairsWith: [],
+};
+
+// Matches "return target creature to its owner's hand",
+// "return target attacking creature to your hand",
+// "return up to two target creatures to their owners' hands".
+// Explicitly rejects "noncreature" and "creature card" (graveyard recursion).
+const PATTERN_RETURN_OWN =
+  /\breturn(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+)(?:[\w\-]+[,\s]+){0,5}?creatures?\b(?!\s+card)\s[^.]*?\bto\s+(?:its\s+owner'?s|your|their\s+owners'?)\s+hands?\b/;
+
+// Matches blink: "exile target creature, then return" or "exile target creature. return"
+const PATTERN_BLINK_OWN =
+  /\bexile(?:s)?\s+(?:another\s+|target\s+|each\s+|all\s+)?(?:[\w\-]+[,\s]+){0,5}?creatures?[^.]*?(?:,\s*then\s+return|\.\s*return)/;
+
+// Matches broad permanent bounce ("return target permanent to its owner's hand",
+// "return target nonland permanent to its owner's hand") but NOT noncreature.
+const PATTERN_BROAD =
+  /\breturn(?:s)?\s+(?:another\s+|target\s+|each\s+|all\s+)?(?!(?:[\w\-]+\s+){0,5}noncreature\s+)(?:[\w\-]+\s+){0,5}?permanents?[^.]*?\bto\s+(?:its\s+owner'?s|your|their\s+owners'?)\s+hands?\b/;
+
+export const rule: Rule = {
+  id: 'effect.bounce_creature',
+  axis: 'effect',
+  match: (t) => {
+    const m = t.match(PATTERN_RETURN_OWN) ?? t.match(PATTERN_BLINK_OWN) ?? t.match(PATTERN_BROAD);
+    return m ? { evidence: m[0] } : false;
+  },
+  nearMiss: { anchors: ['return', 'exile'], proximity: ['creature', 'permanent', 'hand'], window: 12 },
+};
