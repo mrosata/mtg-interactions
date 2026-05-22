@@ -126,4 +126,41 @@ describe('buildEdges', () => {
     const edges = buildEdges([A, B], catalog);
     expect(edges).toHaveLength(1);
   });
+
+  it('tribe edge only forms when token creature type matches', () => {
+    const humansMaker: Card = {
+      ...card('humans-maker', [{ id: 'effect.create_creature_token', axis: 'effect' }]),
+      tags: [
+        {
+          tagId: 'effect.create_creature_token',
+          axis: 'effect',
+          evidence: 'create a 1/1 white human soldier creature token',
+          metadata: { creatureTypes: ['human', 'soldier'] },
+        },
+      ],
+    };
+    const zombiesMaker: Card = {
+      ...card('zombies-maker', [{ id: 'effect.create_creature_token', axis: 'effect' }]),
+      tags: [
+        {
+          tagId: 'effect.create_creature_token',
+          axis: 'effect',
+          evidence: 'create a 2/2 black zombie creature token',
+          metadata: { creatureTypes: ['zombie'] },
+        },
+      ],
+    };
+    const humansPayoff = card('humans-payoff', [
+      { id: 'condition.cares_tribe.human', axis: 'condition' },
+    ]);
+    const tribeCatalog: TagDef[] = [
+      { tagId: 'effect.create_creature_token', axis: 'effect', label: '', description: '', pairsWith: [] },
+      { tagId: 'condition.cares_tribe.human', axis: 'condition', label: '', description: '',
+        pairsWith: ['effect.create_creature_token'] },
+    ];
+    const edges = buildEdges([humansMaker, zombiesMaker, humansPayoff], tribeCatalog);
+    const tribeEdges = edges.filter((e) => e.reason.targetTagId === 'condition.cares_tribe.human');
+    expect(tribeEdges).toHaveLength(1);
+    expect(tribeEdges[0]?.source).toBe('humans-maker');
+  });
 });

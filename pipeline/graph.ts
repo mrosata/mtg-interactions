@@ -3,6 +3,7 @@ import type { Card, InteractionEdge, TagDef } from '../shared/types';
 
 export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] {
   const tagDefById = new Map(catalog.map((t) => [t.tagId, t]));
+  const cardsByOracleId = new Map(cards.map((c) => [c.oracleId, c]));
   const edges: InteractionEdge[] = [];
   const seen = new Set<string>();
 
@@ -39,6 +40,19 @@ export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] 
     for (const source of sources) {
       for (const target of targets) {
         if (source === target) continue;
+        // Tribe-edge gate: condition.cares_tribe.X edges only form when the
+        // source's effect.create_creature_token tag declares the matching
+        // creature type in metadata.creatureTypes.
+        if (consumerId.startsWith('condition.cares_tribe.')) {
+          const tribe = consumerId.slice('condition.cares_tribe.'.length);
+          const sourceCard = cardsByOracleId.get(source);
+          const tokenTag = sourceCard?.tags.find(
+            (t) => t.tagId === 'effect.create_creature_token',
+          );
+          const types =
+            (tokenTag?.metadata as { creatureTypes?: string[] } | undefined)?.creatureTypes ?? [];
+          if (!types.includes(tribe)) continue;
+        }
         const key = `${source}|${target}|${effectId}|${consumerId}`;
         if (seen.has(key)) continue;
         seen.add(key);
