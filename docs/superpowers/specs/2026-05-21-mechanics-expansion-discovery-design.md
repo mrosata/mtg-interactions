@@ -9,13 +9,13 @@
 
 v0.7 ships two simultaneous deliverables:
 
-1. **27 new tag rules** + **10 generated tribe tags** across 10 mechanic families (Slice 2 of the discovery session), plus fixes for three brittle existing rules (`trigger.creature_etb`, `effect.mill`, `trigger.counter_changed`).
+1. **34 new tag rules** + **10 generated tribe tags** across 11 mechanic families (Slice 2 of the discovery session), plus fixes for three brittle existing rules (`trigger.creature_etb`, `effect.mill`, `trigger.counter_changed`).
 2. **A discovery workflow** — two CLI scripts (`rule:coverage`, `rule:mine`) plus an `isTaggable(card)` helper — that lets implementer and reviewer agents independently verify rule quality and surface missed mechanics.
 
 ### Success criteria
 
 - **Taggable-denominator coverage ≥ 91%** (definition in §3.1) on the current Standard artifact (4,446 cards across 17 sets).
-- All 10 families pass paired implementer ↔ reviewer hand-off (§6).
+- All 11 families pass paired implementer ↔ reviewer hand-off (§6).
 - `npm test` green (pipeline + shared + app). `npm run build:cards -- --standard` succeeds.
 - `RULE_VERSION` bumped to `v0.7.0`.
 
@@ -55,13 +55,12 @@ export function isTaggable(card: Card): boolean {
   const normalized = normalizeOracleText(card.oracleText, card.name);
   if (normalized.length === 0) return false;            // true vanilla
   if (isBasicLand(card)) return false;                  // Plains, Island, etc.
-  if (isSingleEvergreenKeyword(normalized)) return false; // just "flying" etc.
   if (isPlainManaTapLand(card, normalized)) return false; // "{t}: add {g}"
   return true;
 }
 ```
 
-**Evergreen keyword list** (treated as trivial when present alone): `flying, deathtouch, defender, double strike, first strike, haste, hexproof, indestructible, lifelink, menace, reach, trample, vigilance, flash`, plus `ward N`. A normalized text of *exactly* one such keyword (after stripping keyword-helper noise like reminder text) is treated as trivial. Two-keyword vanilla creatures (e.g., "Flying, lifelink") are considered taggable — the combination starts being deck-relevant.
+**Vanilla-keyword creatures are taggable.** A card whose entire oracle text is "Flying" is still deck-relevant (Azorius Skies, Esper Flyers). Family 11 (§4) introduces `effect.has_<keyword>` tags driven off `card.keywords[]`, so these cards *will* receive tags — they don't need to be excluded from the denominator. There is no `isSingleEvergreenKeyword` exclusion.
 
 **`isPlainManaTapLand`:** the card is a Land *and* its normalized text matches `^(\{t\}: add [^.]+\.?)+$` — one or more mana-tap clauses only. Lands with any other ability (ETB, scry, drain, etc.) are taggable.
 
@@ -222,12 +221,33 @@ All four condition tags declare their pairings from the *condition side* (`pairs
 
 `condition.bargain` matches the keyword "Bargain" on the card. `condition.adventure_matters` references "Adventure" outside of being one (i.e., the card is not itself a multi-face adventure card — checked structurally, not by regex).
 
+### Family 11 — Keyword properties (7 rules)
+
+Driven off the existing `card.keywords[]` field in the artifact — *no oracle-text regex required*. Each rule checks for keyword presence in structured data and emits a tag (with metadata noting which keyword variant matched, when relevant).
+
+| Tag | Axis | Matched keywords | Pairs with |
+|---|---|---|---|
+| `effect.has_evasion` | effect | `flying`, `menace`, `intimidate`, `unblockable` (and explicit "can't be blocked" static abilities — keyword-level only) | `condition.cares_evasion` |
+| `effect.has_deathtouch` | effect | `deathtouch` | `condition.cares_deathtouch` |
+| `effect.has_lifelink` | effect | `lifelink` | existing `condition.cares_lifegain` (Family 8) |
+| `effect.has_first_strike` | effect | `first strike`, `double strike` (metadata flag `{ doubleStrike: true }` when the latter) | *(none — labeled for drawer / archetype filter)* |
+| `effect.has_trample` | effect | `trample` | *(none — labeled for drawer / archetype filter)* |
+| `condition.cares_evasion` | condition | *(text-based — "creatures with flying", "flying creatures you control", etc.)* | `effect.has_evasion` |
+| `condition.cares_deathtouch` | condition | *(text-based — "creatures you control with deathtouch", etc.)* | `effect.has_deathtouch` |
+
+**Why no `tutors_keyword`:** keyword tutors are rare in Standard; defer to v0.8 if a real card surfaces the need.
+
+**`nearMiss` for keyword effects:** uses anchors that are the keyword name itself (e.g., `anchors: ['flying']`, `proximity: ['flying']` is degenerate); for these rules the `nearMiss` field is `null` and the coverage script skips the near-miss section. The keyword presence check is unambiguous and doesn't need that audit layer.
+
+**Defensive keywords intentionally skipped in v0.7:** `ward`, `hexproof`, `indestructible`, `shroud`, `vigilance`, `reach`, `haste`, `defender`, `flash`. These either don't anchor recognized Standard archetypes (`ward`, `shroud`) or are too narrow in scope to justify a tag in this slice (`haste` matters for aggro but the deck-theme tag is more naturally captured at a higher level). Revisit in v0.8 if mining or LLM verification surfaces clear payoffs.
+
 ### Family count summary
 
-- 10 implementer agents, 10 reviewer agents.
-- 27 new rule-file tags (5+4+0+2+4+2+3+1+4+2) + 10 generated tribe tags = **37 new tag defs**.
+- 11 implementer agents, 11 reviewer agents.
+- 34 new rule-file tags (5+4+0+2+4+2+3+1+4+2+7) + 10 generated tribe tags = **44 new tag defs**.
 - 3 brittle fixes are Phase 0 work (§6.1), not family work — they reshape tag IDs other families' pairings reference.
 - Family 3 additionally extends `effect.create_creature_token` metadata (rule enhancement, not new tag).
+- Family 11's biggest coverage win: vanilla-keyword creatures (a card whose oracle text is just "Flying") now receive a tag and contribute to coverage rather than appearing as untagged-but-trivial.
 
 ## 5. Registry refactor (Phase 0 prerequisite)
 
@@ -327,7 +347,7 @@ export type Rule = {
    - `trigger.counter_changed` → broaden phrasing.
    - Each brittle-fix change comes with new `nearMiss` and adds positive + false-positive-resist + edge-case fixture tests.
 
-**Phase 1 — Family work (parallel, 10 implementer + 10 reviewer):**
+**Phase 1 — Family work (parallel, 11 implementer + 11 reviewer):**
 
 - Each family runs in its own git worktree (`superpowers:using-git-worktrees`), branched off the Phase 0 commit.
 - Implementer and reviewer for a given family share the worktree.
@@ -412,7 +432,7 @@ Before bumping `RULE_VERSION`:
 ## 8. Open questions
 
 - **`subagent_type` choice for reviewer agents:** pin in the implementation plan, not here. Candidates: `code-reviewer`, `general-purpose` with a strict reviewer prompt, or a custom `mtg-rule-reviewer` spawned with a focused brief.
-- **Worktree vs. branch-only isolation for parallel families:** the `using-git-worktrees` skill is the default; if 10 worktrees becomes operationally heavy, fall back to one branch per family with serialized merges.
+- **Worktree vs. branch-only isolation for parallel families:** the `using-git-worktrees` skill is the default; if 11 worktrees becomes operationally heavy, fall back to one branch per family with serialized merges.
 
 ## 9. Implementation plan
 
