@@ -38,3 +38,26 @@ describe('tag catalog', () => {
     }
   });
 });
+
+describe('TagDef.children consistency', () => {
+  const byId = new Map(tagCatalog.map((d) => [d.tagId, d] as const));
+
+  it('every child id referenced in a parent.children list exists in the catalog', () => {
+    for (const def of tagCatalog) {
+      if (!def.children) continue;
+      for (const childId of def.children) {
+        expect(byId.has(childId), `${def.tagId} declares child ${childId} which is not in the catalog`).toBe(true);
+      }
+    }
+  });
+
+  it('children do not themselves declare children (single-level expansion only)', () => {
+    for (const def of tagCatalog) {
+      if (!def.children) continue;
+      for (const childId of def.children) {
+        const child = byId.get(childId);
+        expect(child?.children, `${childId} (a child of ${def.tagId}) must not have its own children`).toBeFalsy();
+      }
+    }
+  });
+});
