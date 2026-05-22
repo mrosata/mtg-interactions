@@ -88,4 +88,42 @@ describe('buildEdges', () => {
     const edges = buildEdges([A, B], catalog);
     expect(edges).toHaveLength(1);
   });
+
+  it('emits an edge when only the condition side declares the pairing', () => {
+    // The effect has empty pairsWith; only the condition declares it.
+    const oneSidedCatalog: TagDef[] = [
+      { tagId: 'effect.life_changed', axis: 'effect', label: '', description: '', pairsWith: [] },
+      { tagId: 'condition.cares_lifegain', axis: 'condition', label: '', description: '',
+        pairsWith: ['effect.life_changed'] },
+    ];
+    const A = card('A', [{ id: 'effect.life_changed', axis: 'effect' }]);
+    const B = card('B', [{ id: 'condition.cares_lifegain', axis: 'condition' }]);
+    const edges = buildEdges([A, B], oneSidedCatalog);
+    expect(edges).toHaveLength(1);
+    expect(edges[0]).toMatchObject({
+      source: 'A',
+      target: 'B',
+      reason: { sourceTagId: 'effect.life_changed', targetTagId: 'condition.cares_lifegain' },
+    });
+  });
+
+  it('emits an edge when only the trigger side declares the pairing', () => {
+    const oneSidedCatalog: TagDef[] = [
+      { tagId: 'effect.create_token', axis: 'effect', label: '', description: '', pairsWith: [] },
+      { tagId: 'trigger.creature_etb', axis: 'trigger', label: '', description: '',
+        pairsWith: ['effect.create_token'] },
+    ];
+    const A = card('A', [{ id: 'effect.create_token', axis: 'effect' }]);
+    const B = card('B', [{ id: 'trigger.creature_etb', axis: 'trigger' }]);
+    const edges = buildEdges([A, B], oneSidedCatalog);
+    expect(edges).toHaveLength(1);
+  });
+
+  it('does not duplicate edges when both sides declare the pairing', () => {
+    // catalog (top of file) already declares the pairing on both sides.
+    const A = card('A', [{ id: 'effect.create_token', axis: 'effect' }]);
+    const B = card('B', [{ id: 'trigger.creature_etb', axis: 'trigger' }]);
+    const edges = buildEdges([A, B], catalog);
+    expect(edges).toHaveLength(1);
+  });
 });
