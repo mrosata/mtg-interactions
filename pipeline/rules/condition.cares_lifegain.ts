@@ -12,15 +12,16 @@ export const tagDef: TagDef = {
 
 // "Cares about life being gained" — distinct from effect.life_changed which is
 // the *act* of gaining/losing life. Common phrasings:
-//   "whenever you gain life..."          (the trigger workhorse)
-//   "whenever a player gains life..."
+//   "whenever you gain life..."             (trigger workhorse)
 //   "whenever you gain N or more life..."
-//   "if you gained life this turn..."
+//   "if you've gained life this turn..."    (apostrophe form — common in 2024+)
+//   "as long as you gained life this turn..." (infusion-style scaling)
 //   "for each life you gained this turn..."
 // Must NOT match "gains lifelink" (keyword-gain, false-positive bait).
 const PATTERNS = [
-  // "whenever/if/when ... gain(s|ed) [N|X] [or more] life"
-  /\b(?:whenever|if|when) [\w\s]+? gain(?:ed|s)? (?:\d+ |x )?(?:or more )?life\b/,
+  // "whenever/if/when/as long as ... gain(s|ed) [N|X] [or more] life"
+  // Character class includes apostrophes to match contractions ("you've gained").
+  /\b(?:whenever|if|when|as long as) [\w\s'’]+? gain(?:ed|s)? (?:\d+ |x )?(?:or more )?life\b/,
   // "for each [N] life ... gained" — quantity-scaling phrasing
   /\bfor each (?:\d+ )?life [\w\s]+? gained\b/,
 ];

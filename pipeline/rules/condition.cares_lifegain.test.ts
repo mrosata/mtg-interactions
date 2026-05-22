@@ -8,6 +8,8 @@ describe('condition.cares_lifegain', () => {
     ['whenever you gain 3 or more life, create a soldier token'],
     ['if you gained life this turn, this creature gets +2/+2'],
     ['for each 1 life you gained this turn, scry 1'],
+    ["if you've gained 3 or more life this turn, draw a card"],
+    ['as long as you gained life this turn, this creature has trample'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });
@@ -16,6 +18,7 @@ describe('condition.cares_lifegain', () => {
     ['gain 3 life'],                                  // effect, not condition
     ['target player gains 5 life'],                   // effect, not condition
     ['this creature gains lifelink'],                 // keyword-gain, not life-gain
+    ['whenever a player loses life'],                 // life-loss, not life-gain
     ['draw a card'],                                  // unrelated
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
