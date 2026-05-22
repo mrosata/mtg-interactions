@@ -1,0 +1,35 @@
+// pipeline/rules/effect.copy_spell.ts
+import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.copy_spell',
+  axis: 'effect',
+  label: 'Copies a spell',
+  description: 'Creates a copy of a spell.',
+  // Copying a spell IS casting in graph terms: the copy goes on the stack
+  // and resolves like a real cast, so spell-cast triggers should fire.
+  pairsWith: ['trigger.spell_cast'],
+};
+
+// "copy [target|that|the] [adjectives] (spell|instant|sorcery)".
+// The trailing \b prevents "spellbook" / "spellcraft" partial matches.
+// Excludes "copy target creature/permanent" — those belong to effect.copy_permanent.
+const PATTERN = /\bcopy (?:target |that |the )?(?:[\w\-]+ )?(?:spell|instant|sorcery|instant or sorcery spell|sorcery or instant spell)\b/;
+
+// Pronoun phrasing: "whenever you cast … spell …, copy it" — the antecedent is a
+// just-cast spell. We require a "cast" verb and a "spell"-ish noun both in
+// proximity to "copy it" so we don't capture "copy it" after a creature/permanent
+// antecedent (those belong to effect.copy_permanent).
+const CAST_SPELL_THEN_COPY_IT = /\bcast(?:s|ing)?\b[^.]{0,60}?\b(?:instant|sorcery|spell|lesson)s?\b[^.]{0,160}?\bcopy it\b/;
+const COPY_IT_FOR_EACH_SPELL = /\bcopy it (?:for each|once for each|twice|.{0,40}?\b(?:instant|sorcery|spell)s?\b)/;
+
+export const rule: Rule = {
+  id: 'effect.copy_spell',
+  axis: 'effect',
+  match: (t) => {
+    const m = t.match(PATTERN) ?? t.match(CAST_SPELL_THEN_COPY_IT) ?? t.match(COPY_IT_FOR_EACH_SPELL);
+    return m ? { evidence: m[0] } : false;
+  },
+  nearMiss: { anchors: ['copy'], proximity: ['spell', 'instant', 'sorcery'], window: 6 },
+};
