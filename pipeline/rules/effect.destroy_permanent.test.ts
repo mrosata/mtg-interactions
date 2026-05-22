@@ -1,27 +1,36 @@
 import { describe, it, expect } from 'vitest';
 import { rule } from './effect.destroy_permanent';
 
-describe('effect.destroy_permanent', () => {
+describe('effect.destroy_permanent (parent, universal-only)', () => {
   it.each([
-    ['destroy target artifact'],
-    ['destroy target enchantment or artifact'],
-    ['destroy target nonland permanent'],
-    ['destroy target planeswalker'],
-    ['destroy up to one target artifact and up to one target enchantment'],
-    ['destroy target nonbasic land'],
+    // Truly universal — no type-restricting modifier
+    ['destroy target permanent'],
+    ['destroy all permanents'],
+    ['destroy each permanent'],
+    ['destroy up to two target permanents'],
+    // nontoken doesn't restrict type, so universal applies
     ['destroy target nontoken permanent'],
   ])('matches: %s', (text) => {
-    expect(rule.match(text)).toBeTruthy();
+    expect(rule.match!(text)).toBeTruthy();
   });
 
   it.each([
+    // Type-restricting modifiers — parent must NOT match these
+    ['destroy target nonland permanent'],
+    ['destroy target nonartifact permanent'],
+    ['destroy target nonenchantment permanent'],
+    ['destroy target noncreature permanent'],
+    ['destroy target nonplaneswalker permanent'],
+    // Type-specific — parent must NOT match these
     ['destroy target creature'],
-    ['exile target artifact'],
-    ['return target permanent to its owners hand'],
-    ['target creature gets -3/-3 until end of turn'],
-    ['counter target spell'],
-    ['draw a card'],
+    ['destroy target artifact'],
+    ['destroy target enchantment'],
+    ['destroy target planeswalker'],
+    ['destroy target land'],
+    // Wrong verb
+    ['exile target permanent'],
+    ['return target permanent to its owner\'s hand'],
   ])('does not match: %s', (text) => {
-    expect(rule.match(text)).toBe(false);
+    expect(rule.match!(text)).toBe(false);
   });
 });
