@@ -7,7 +7,7 @@ export function applyRules(normalizedText: string, card: Card, rules: Rule[]): C
   for (const rule of rules) {
     const textResult: boolean | TagMatch = rule.match ? rule.match(normalizedText) : false;
     const cardResult: boolean | TagMatch =
-      !textResult && rule.matchCard ? rule.matchCard(card) : false;
+      !textResult && rule.matchCard ? rule.matchCard(card, normalizedText) : false;
     const result = textResult || cardResult;
     if (!result) continue;
     if (result === true) {

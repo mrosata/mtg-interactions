@@ -1,21 +1,25 @@
 import { describe, it, expect } from 'vitest';
 import { rule } from './effect.bounce_or_blink';
 
-describe('effect.bounce_or_blink', () => {
+describe('effect.bounce_or_blink (parent, universal-only)', () => {
   it.each([
-    ["return target creature to its owner's hand"],
-    ["return target permanent to its owner's hand"],
-    ["return target nonland permanent to your hand"],
-    ['exile target creature, then return it to the battlefield'],
-    ['exile target creature. return it to the battlefield'],
+    ['return target permanent to its owner\'s hand'],
+    ['return all permanents to their owners\' hands'],
+    ['return each permanent to its owner\'s hand'],
+    ['exile target permanent, then return that permanent to the battlefield'],
+    ['return target nontoken permanent to its owner\'s hand'],
   ])('matches: %s', (text) => {
-    expect(rule.match(text)).toBeTruthy();
+    expect(rule.match!(text)).toBeTruthy();
   });
+
   it.each([
-    ['exile target creature card from a graveyard'],
-    ['exile target artifact'],
-    ['destroy target creature'],
+    ['return target nonland permanent to its owner\'s hand'],
+    ['return target noncreature permanent to its owner\'s hand'],
+    ['return target creature to its owner\'s hand'],
+    ['return target artifact to its owner\'s hand'],
+    ['return target enchantment to its owner\'s hand'],
+    ['return target creature card from your graveyard to your hand'],
   ])('does not match: %s', (text) => {
-    expect(rule.match(text)).toBe(false);
+    expect(rule.match!(text)).toBe(false);
   });
 });

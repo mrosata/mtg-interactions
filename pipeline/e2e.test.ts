@@ -5,15 +5,18 @@ import { allRules } from './rules';
 import { tagCatalog, RULE_VERSION } from './catalog';
 import { buildEdges } from './graph';
 import { normalizeOracleText } from './normalize';
+import { expandChildren } from './tag-expansion';
 import { stripScryfallCard } from './fetch';
 import fixture from './fixtures/scryfall-tdm-sample.json' with { type: 'json' };
 import type { Artifact } from '../shared/types';
+
+const tagDefById = Object.fromEntries(tagCatalog.map((d) => [d.tagId, d]));
 
 describe('pipeline end-to-end (fixture)', () => {
   it('produces a stable artifact from the fixture set', () => {
     const cards = fixture.data
       .map((raw: any) => stripScryfallCard(raw))
-      .map((c) => ({ ...c, tags: applyRules(normalizeOracleText(c.oracleText, c.name), c, allRules) }));
+      .map((c) => ({ ...c, tags: expandChildren(applyRules(normalizeOracleText(c.oracleText, c.name), c, allRules), tagDefById) }));
     const edges = buildEdges(cards, tagCatalog);
 
     // assertions against known shapes
@@ -42,5 +45,30 @@ describe('pipeline end-to-end (fixture)', () => {
     // shape sanity: serializable
     expect(() => JSON.stringify({ cards, edges, tagCatalog, generatedAt: 'frozen', sourceSet: 'tdm', sourceSets: ['tdm'], ruleVersion: RULE_VERSION } satisfies Artifact))
       .not.toThrow();
+  });
+
+  describe('typed permanent tags', () => {
+    it('Disenchant does not produce an edge to a creature-LTB trigger', () => {
+      const cards = fixture.data
+        .map((raw: any) => stripScryfallCard(raw))
+        .map((c) => ({ ...c, tags: expandChildren(applyRules(normalizeOracleText(c.oracleText, c.name), c, allRules), tagDefById) }));
+      const edges = buildEdges(cards, tagCatalog);
+      const fromDisenchant = edges.filter((e) => e.source === 'fixture-disenchant');
+      const creatureLtbTargets = fromDisenchant.filter(
+        (e) => e.target === 'fixture-creature-ltb',
+      );
+      expect(creatureLtbTargets, 'Disenchant must not pair with a creature-LTB trigger').toEqual([]);
+    });
+
+    it('Vindicate pairs with both the broad and the creature-LTB triggers', () => {
+      const cards = fixture.data
+        .map((raw: any) => stripScryfallCard(raw))
+        .map((c) => ({ ...c, tags: expandChildren(applyRules(normalizeOracleText(c.oracleText, c.name), c, allRules), tagDefById) }));
+      const edges = buildEdges(cards, tagCatalog);
+      const fromVindicate = edges.filter((e) => e.source === 'fixture-vindicate');
+      const targets = new Set(fromVindicate.map((e) => e.target));
+      expect(targets.has('fixture-broad-ltb')).toBe(true);
+      expect(targets.has('fixture-creature-ltb')).toBe(true);
+    });
   });
 });

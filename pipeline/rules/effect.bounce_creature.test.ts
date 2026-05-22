@@ -1,0 +1,24 @@
+import { describe, it, expect } from 'vitest';
+import { rule } from './effect.bounce_creature';
+
+describe('effect.bounce_creature', () => {
+  it.each([
+    ['return target creature to its owner\'s hand'],
+    ['return target attacking creature to your hand'],
+    ['return up to two target creatures to their owners\' hands'],
+    ['exile target creature, then return that creature to the battlefield under its owner\'s control'],
+    ['return target permanent to its owner\'s hand'],
+    ['return target nonland permanent to its owner\'s hand'],
+  ])('matches: %s', (text) => {
+    expect(rule.match!(text)).toBeTruthy();
+  });
+
+  it.each([
+    ['return target noncreature permanent to its owner\'s hand'],
+    ['return target artifact to its owner\'s hand'],
+    ['return target creature card from your graveyard'],
+    ['destroy target creature'],
+  ])('does not match: %s', (text) => {
+    expect(rule.match!(text)).toBe(false);
+  });
+});

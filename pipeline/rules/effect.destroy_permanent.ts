@@ -5,18 +5,22 @@ import type { TagDef } from '../../shared/types';
 export const tagDef: TagDef = {
   tagId: 'effect.destroy_permanent',
   axis: 'effect',
-  label: 'Destroys a permanent',
-  description:
-    'Destroys a target non-creature permanent (artifact, enchantment, planeswalker, land).',
+  label: 'Destroys any permanent',
+  description: 'Destroys a permanent without type restriction (e.g., "destroy target permanent", Vindicate-style). Type-specific destruction is tagged on the typed children (effect.destroy_creature / _artifact / _enchantment / _planeswalker / _land), which the tag-expansion post-pass applies alongside this parent.',
   pairsWith: ['trigger.permanent_leaves_battlefield'],
+  children: [
+    'effect.destroy_creature',
+    'effect.destroy_artifact',
+    'effect.destroy_enchantment',
+    'effect.destroy_planeswalker',
+    'effect.destroy_land',
+  ],
 };
 
-// "destroy target <adjectives ...> <noun>" where noun is non-creature.
-// We accept artifact / enchantment / planeswalker / land / various nonX permanent variants.
-// Allow commas and "or"/"and" between adjectives so phrases like
-// "destroy target creature, enchantment, or planeswalker" also match.
+// Match "destroy ... permanent" only when no type-restricting `non<type>` modifier
+// appears in the preceding ~5 tokens.
 const PATTERN =
-  /\bdestroy(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+)(?:[\w\-]+[,\s]+){0,6}?(?:artifact|enchantment|planeswalker|land|nonland\s+permanent|nontoken\s+permanent|nonland\s+nontoken\s+permanent|permanent)(?:s)?\b/;
+  /\bdestroy(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+)(?!(?:[\w\-]+\s+){0,5}(?:noncreature|nonartifact|nonenchantment|nonplaneswalker|nonland)\s+)(?:[\w\-]+\s+){0,5}?permanents?\b/;
 
 export const rule: Rule = {
   id: 'effect.destroy_permanent',
@@ -27,7 +31,7 @@ export const rule: Rule = {
   },
   nearMiss: {
     anchors: ['destroy'],
-    proximity: ['artifact', 'enchantment', 'permanent', 'planeswalker', 'land'],
+    proximity: ['permanent'],
     window: 8,
   },
 };

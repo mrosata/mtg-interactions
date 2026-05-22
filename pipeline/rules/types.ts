@@ -25,7 +25,11 @@ export type Rule = {
    * Match against structured card fields (e.g. `keywords`, `subtypes`) that
    * aren't reliably recoverable from the oracle text. Use sparingly — text
    * matching is the convention.
+   *
+   * The second argument is the normalized oracle text (same value passed to
+   * `match`), so matchCard implementations can use `__self__` substitution
+   * without re-running normalization.
    */
-  matchCard?: (card: Card) => boolean | TagMatch;
+  matchCard?: (card: Card, normalizedText: string) => boolean | TagMatch;
   nearMiss?: NearMissSpec; // optional on legacy v0.6 rules; required on all rules added in v0.7
 };

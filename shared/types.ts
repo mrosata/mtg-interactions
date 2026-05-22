@@ -57,6 +57,10 @@ export type TagDef = {
   // strategy enabler/payoff (e.g. tutoring a Shrine for a Shrines-matter deck). Defaults
   // to 'interaction' when unset.
   category?: TagCategory;
+  // Typed children. When this parent tag is applied, the tag-expansion post-pass
+  // also applies each child id with inherited evidence. Children of children are
+  // not supported (single-level expansion). See `pipeline/tag-expansion.ts`.
+  children?: string[];
 };
 
 export type Artifact = {

@@ -6,6 +6,7 @@ import TagChip from './TagChip';
 import InteractionsPanel from './InteractionsPanel';
 import AddToDeckButton from './AddToDeckButton';
 import OracleText from './OracleText';
+import { collapseParentChildChips } from './CardDetailDrawer.chip-collapse';
 
 type Props = {
   card: Card;
@@ -46,7 +47,7 @@ export default function CardDetailDrawer({ card, onFocusCard, onClose }: Props) 
         <OracleText text={card.oracleText} />
       </p>
       <div className="mt-3 flex flex-wrap gap-1">
-        {card.tags.map((t, i) => (
+        {collapseParentChildChips(card.tags, tagCatalog).map((t, i) => (
           <TagChip key={`${t.tagId}-${i}`} tag={t} def={tagCatalog.get(t.tagId)} />
         ))}
       </div>

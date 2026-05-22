@@ -1,21 +1,26 @@
 import { describe, it, expect } from 'vitest';
 import { rule } from './effect.sacrifice_permanent';
 
-describe('effect.sacrifice_permanent', () => {
+describe('effect.sacrifice_permanent (parent, universal-only)', () => {
   it.each([
-    ['sacrifice a creature'],
-    ['sacrifice target artifact'],
-    ['sacrifice an enchantment'],
     ['sacrifice a permanent'],
-    ['sacrifice a land'],
-    ['sacrifice a planeswalker'],
+    ['sacrifice another permanent'],
+    ['sacrifice target permanent'],
+    ['sacrifice three permanents'],
+    ['sacrifice a nontoken permanent'],
   ])('matches: %s', (text) => {
-    expect(rule.match(text)).toBeTruthy();
+    expect(rule.match!(text)).toBeTruthy();
   });
+
   it.each([
-    ['destroy target creature'],
-    ['exile target artifact'],
+    ['sacrifice a nonland permanent'],
+    ['sacrifice a noncreature permanent'],
+    ['sacrifice a creature'],
+    ['sacrifice an artifact'],
+    ['sacrifice an enchantment'],
+    ['sacrifice a land'],
+    ['destroy target permanent'],
   ])('does not match: %s', (text) => {
-    expect(rule.match(text)).toBe(false);
+    expect(rule.match!(text)).toBe(false);
   });
 });
