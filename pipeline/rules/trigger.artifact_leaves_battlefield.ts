@@ -1,0 +1,37 @@
+// pipeline/rules/trigger.artifact_leaves_battlefield.ts
+import type { Rule } from './types';
+import type { Card, TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'trigger.artifact_leaves_battlefield',
+  axis: 'trigger',
+  label: 'Triggers when an artifact leaves the battlefield',
+  description: 'Triggers when an artifact leaves the battlefield (covers destroy, exile, bounce, sacrifice).',
+  pairsWith: [
+    'effect.destroy_artifact',
+    'effect.exile_artifact',
+    'effect.sacrifice_artifact',
+    'effect.bounce_artifact',
+  ],
+};
+
+const PATTERN_TEXT =
+  /\bwhen(?:ever)?\s+(?:a\s+|an\s+|another\s+|the\s+|each\s+|each\s+other\s+|an?\s+equipped\s+)?(?:[\w\-]+\s+){0,3}?artifact(?:\s+[\w\-]+){0,4}?\s+leaves the battlefield\b/;
+
+const PATTERN_SELF =
+  /\bwhen(?:ever)?\s+(?:this\s+\w+\s+|__self__\s+)leaves the battlefield\b/;
+
+export const rule: Rule = {
+  id: 'trigger.artifact_leaves_battlefield',
+  axis: 'trigger',
+  match: (t) => {
+    const m = t.match(PATTERN_TEXT);
+    return m ? { evidence: m[0] } : false;
+  },
+  matchCard: (card: Card) => {
+    if (!card.types.includes('artifact')) return false;
+    const m = card.oracleText.toLowerCase().match(PATTERN_SELF);
+    return m ? { evidence: m[0] } : false;
+  },
+  nearMiss: { anchors: ['leaves the battlefield'], proximity: ['artifact'], window: 6 },
+};
