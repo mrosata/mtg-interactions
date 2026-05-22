@@ -8,6 +8,9 @@ describe('effect.life_changed', () => {
     ['target player loses 4 life'],
     ['you lose 1 life'],
     ['you gain 1 life'],
+    // "may" between pronoun and verb is common (e.g. Ancient Cornucopia).
+    [", you may gain 1 life for each of that spell's colors"],
+    ['you may gain 2 life'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

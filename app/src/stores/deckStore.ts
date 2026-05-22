@@ -2,6 +2,27 @@
 import { create } from 'zustand';
 import { db, type Deck } from '../lib/db';
 
+const ACTIVE_DECK_KEY = 'mtg-graph:activeDeckId';
+
+function readActiveDeckId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(ACTIVE_DECK_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeActiveDeckId(id: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (id) window.localStorage.setItem(ACTIVE_DECK_KEY, id);
+    else window.localStorage.removeItem(ACTIVE_DECK_KEY);
+  } catch {
+    // ignore — localStorage can be unavailable in private mode
+  }
+}
+
 type DeckState = {
   decks: Deck[];
   activeDeckId: string | null;
@@ -24,11 +45,17 @@ async function persist(deck: Deck): Promise<void> {
 
 export const useDeckStore = create<DeckState>((set, get) => ({
   decks: [],
-  activeDeckId: null,
+  // Restored synchronously from localStorage so the first render sees the previous
+  // active deck. load() will validate it once decks come back from Dexie.
+  activeDeckId: readActiveDeckId(),
 
   load: async () => {
     const decks = await db.decks.toArray();
-    set({ decks });
+    // If the persisted active deck no longer exists, drop it.
+    const stored = readActiveDeckId();
+    const activeDeckId = stored && decks.some((d) => d.id === stored) ? stored : null;
+    if (activeDeckId !== stored) writeActiveDeckId(activeDeckId);
+    set({ decks, activeDeckId });
   },
 
   createDeck: async (name) => {
@@ -38,11 +65,15 @@ export const useDeckStore = create<DeckState>((set, get) => ({
       cards: [], createdAt: now, updatedAt: now,
     };
     await persist(deck);
+    writeActiveDeckId(deck.id);
     set({ decks: [...get().decks, deck], activeDeckId: deck.id });
     return deck.id;
   },
 
-  setActiveDeck: (id) => set({ activeDeckId: id }),
+  setActiveDeck: (id) => {
+    writeActiveDeckId(id);
+    set({ activeDeckId: id });
+  },
 
   renameDeck: async (id, name) => {
     const decks = get().decks.map((d) =>
@@ -55,9 +86,11 @@ export const useDeckStore = create<DeckState>((set, get) => ({
 
   deleteDeck: async (id) => {
     await db.decks.delete(id);
+    const nextActive = get().activeDeckId === id ? null : get().activeDeckId;
+    if (nextActive !== get().activeDeckId) writeActiveDeckId(nextActive);
     set({
       decks: get().decks.filter((d) => d.id !== id),
-      activeDeckId: get().activeDeckId === id ? null : get().activeDeckId,
+      activeDeckId: nextActive,
     });
   },
 

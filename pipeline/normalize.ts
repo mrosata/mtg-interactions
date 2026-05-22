@@ -14,5 +14,7 @@ export function replaceSelfReferences(text: string, cardName: string): string {
 export function normalizeOracleText(text: string, cardName: string): string {
   const stripped = stripReminderText(text);
   const selfed = replaceSelfReferences(stripped, cardName);
-  return selfed.toLowerCase();
+  // Collapse newlines so rules anchored on sentence boundaries don't miss
+  // effects on a separate line (e.g. "...this turn.\nDraw three cards.").
+  return selfed.toLowerCase().replace(/\s*\n+\s*/g, ' ');
 }

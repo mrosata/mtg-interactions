@@ -9,7 +9,7 @@ describe('shared types', () => {
 
   it('Card has required fields', () => {
     const c: Card = {
-      oracleId: 'x', name: 'x', set: 'x', collectorNumber: '1',
+      oracleId: 'x', name: 'x', set: 'x', printings: ['x'], collectorNumber: '1',
       manaCost: '{1}', cmc: 1, colors: [], colorIdentity: [],
       typeLine: 'Creature', types: ['Creature'], subtypes: [], supertypes: [],
       oracleText: '', keywords: [], power: null, toughness: null,

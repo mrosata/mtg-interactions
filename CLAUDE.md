@@ -26,7 +26,9 @@ app/             Vite + React + TS SPA. Reads the artifact from /data/cards-<SET
 
 From repo root:
 - `npm test` — pipeline + shared types
-- `npm run build:cards -- --set <CODE>` — run the pipeline against a Scryfall set, writes `app/public/data/cards-<CODE>.json` (gitignored)
+- `npm run build:cards -- --set <CODE>` — single set → `app/public/data/cards-<CODE>.json`
+- `npm run build:cards -- --sets a,b,c` — multiple sets, merged + deduped by `oracleId` → `cards-multi.json` (or `cards-<code>.json` if a single code is given)
+- `npm run build:cards -- --standard` — all 15 Standard sets (see `shared/sets.ts`) → `cards-standard.json`. This is what the app loads by default.
 
 From `app/`:
 - `npm test` — app unit + component tests
@@ -36,7 +38,7 @@ From `app/`:
 
 ## Conventions
 
-- **`oracleId` is the primary key everywhere.** Stable across reprints. Edges, deck card entries, traversal — all keyed on it.
+- **`oracleId` is the primary key everywhere.** Stable across reprints. Edges, deck card entries, traversal — all keyed on it. When a card is in multiple Standard sets (e.g. FDN reprints from BLB), the merge step keeps the first-seen printing's `set`/`imageUrl`/`collectorNumber` and records all set codes in `printings: string[]`. Set filtering matches against `printings`.
 - **Rules target normalized text.** Oracle text is lowercased, reminder text stripped, `~` and the card's own name replaced with `__SELF__` before any rule runs. Don't write regex against raw card text.
 - **Adding a new interaction relationship:** edit `pipeline/catalog.ts` and add the tag id to the relevant `pairsWith` array. No code change needed.
 - **Adding a new tag:** create `pipeline/rules/<axis>.<id>.ts` and `.test.ts`, register in `pipeline/rules/index.ts`, add a matching entry to `tagCatalog` in `catalog.ts`. The catalog consistency test will fail until both sides agree.
@@ -45,7 +47,7 @@ From `app/`:
 
 ## Gotchas
 
-- **The artifact is gitignored.** A fresh checkout won't have `cards-tdm.json`. Run `npm run build:cards -- --set tdm` (or whatever set) before `npm run dev`. The app shows a "Failed to load card data" error otherwise.
+- **The artifact is gitignored.** A fresh checkout won't have `cards-standard.json`. Run `npm run build:cards -- --standard` before `npm run dev`. The app shows a "Failed to load card data" error otherwise. The single-set form (`--set tdm`) still works if you want a smaller artifact for local debugging; override `VITE_SET_CODE=tdm` to load it.
 - **Multi-face cards (DFCs, MDFCs, adventures):** Scryfall puts oracle text on `card_faces[]` rather than the top level. `stripScryfallCard` concatenates the faces with `\n\n`. True per-face splitting (separate records sharing `oracleId`) is deferred to v0.2.
 - **`fake-indexeddb`** is loaded in `app/tests/setup.ts` for jsdom Dexie testing. Don't remove the import or deckStore tests will silently no-op.
 - **`globals: true`** in `app/vite.config.ts`'s `test` block is required so React Testing Library's auto-cleanup runs between tests. Removing it makes component tests interfere with each other.

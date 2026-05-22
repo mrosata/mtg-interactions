@@ -7,7 +7,7 @@ import type { Card } from '@shared/types';
 
 function card(id: string, name: string, types: string[], cmc: number): Card {
   return {
-    oracleId: id, name, set: 't', collectorNumber: '1',
+    oracleId: id, name, set: 't', printings: ['t'], collectorNumber: '1',
     manaCost: null, cmc, colors: [], colorIdentity: [],
     typeLine: '', types, subtypes: [], supertypes: [],
     oracleText: '', keywords: [], power: null, toughness: null,

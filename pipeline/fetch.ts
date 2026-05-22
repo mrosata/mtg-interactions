@@ -57,6 +57,7 @@ export function stripScryfallCard(raw: ScryfallCard): Card {
     oracleId: raw.oracle_id,
     name: raw.name,
     set: raw.set,
+    printings: [raw.set],
     collectorNumber: raw.collector_number,
     manaCost: raw.mana_cost ?? null,
     cmc: raw.cmc,
@@ -97,12 +98,29 @@ function parseTypeLine(typeLine: string): {
   return { types, subtypes, supertypes };
 }
 
+async function fetchWithBackoff(url: string): Promise<Response> {
+  let backoff = 1000;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const resp = await fetch(url);
+    if (resp.status !== 429) return resp;
+    const retryAfter = Number(resp.headers.get('Retry-After'));
+    const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : backoff;
+    await new Promise((r) => setTimeout(r, wait));
+    backoff *= 2;
+  }
+  return fetch(url);
+}
+
 export async function fetchSetFromScryfall(setCode: string): Promise<Card[]> {
   const cards: Card[] = [];
   let url: string | undefined =
     `https://api.scryfall.com/cards/search?q=set:${encodeURIComponent(setCode)}&unique=cards`;
+  let firstRequest = true;
   while (url) {
-    const resp = await fetch(url);
+    // Scryfall asks for 50–100ms between requests; otherwise we hit 429s on full-Standard runs.
+    if (!firstRequest) await new Promise((r) => setTimeout(r, 150));
+    firstRequest = false;
+    const resp = await fetchWithBackoff(url);
     if (!resp.ok) {
       throw new Error(`Scryfall fetch failed: ${resp.status} ${resp.statusText}`);
     }

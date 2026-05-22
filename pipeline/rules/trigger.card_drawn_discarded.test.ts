@@ -6,6 +6,11 @@ describe('trigger.card_drawn_discarded', () => {
   it.each([
     ['whenever you draw a card'],
     ['whenever an opponent discards a card'],
+    // Nth-draw triggers are a recurring set theme (e.g. MKM).
+    ['whenever you draw your second card each turn'],
+    ['whenever you draw your first card each turn'],
+    ['whenever you draw your third card each turn'],
+    ['whenever a player draws their second card each turn'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

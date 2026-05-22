@@ -8,7 +8,9 @@ export type Filter = {
   subtypes?: string[];
   keywords?: string[];
   rarities?: Rarity[];
+  sets?: string[];
   text?: string;
+  tags?: string[];
 };
 
 export function applyFilter(cards: Card[], f: Filter): Card[] {
@@ -23,7 +25,12 @@ export function applyFilter(cards: Card[], f: Filter): Card[] {
       if (!f.keywords.some((k) => lowerKw.includes(k.toLowerCase()))) return false;
     }
     if (f.rarities?.length && !f.rarities.includes(c.rarity)) return false;
+    if (f.sets?.length && !c.printings.some((p) => f.sets!.includes(p))) return false;
     if (f.text && !c.oracleText.toLowerCase().includes(f.text.toLowerCase())) return false;
+    if (f.tags?.length) {
+      const cardTagIds = new Set(c.tags.map((t) => t.tagId));
+      if (!f.tags.some((id) => cardTagIds.has(id))) return false;
+    }
     return true;
   });
 }

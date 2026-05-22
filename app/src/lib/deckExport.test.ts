@@ -4,8 +4,8 @@ import type { Card } from '@shared/types';
 import type { Deck } from './db';
 
 const cards = new Map<string, Card>([
-  ['a', { oracleId: 'a', name: 'Lightning Bolt', set: 't', collectorNumber: '1', manaCost: '{R}', cmc: 1, colors: ['R'], colorIdentity: ['R'], typeLine: 'Instant', types: ['Instant'], subtypes: [], supertypes: [], oracleText: '', keywords: [], power: null, toughness: null, rarity: 'common', imageUrl: '', tags: [] }],
-  ['b', { oracleId: 'b', name: 'Counterspell', set: 't', collectorNumber: '2', manaCost: '{U}{U}', cmc: 2, colors: ['U'], colorIdentity: ['U'], typeLine: 'Instant', types: ['Instant'], subtypes: [], supertypes: [], oracleText: '', keywords: [], power: null, toughness: null, rarity: 'common', imageUrl: '', tags: [] }],
+  ['a', { oracleId: 'a', name: 'Lightning Bolt', set: 't', printings: ['t'], collectorNumber: '1', manaCost: '{R}', cmc: 1, colors: ['R'], colorIdentity: ['R'], typeLine: 'Instant', types: ['Instant'], subtypes: [], supertypes: [], oracleText: '', keywords: [], power: null, toughness: null, rarity: 'common', imageUrl: '', tags: [] }],
+  ['b', { oracleId: 'b', name: 'Counterspell', set: 't', printings: ['t'], collectorNumber: '2', manaCost: '{U}{U}', cmc: 2, colors: ['U'], colorIdentity: ['U'], typeLine: 'Instant', types: ['Instant'], subtypes: [], supertypes: [], oracleText: '', keywords: [], power: null, toughness: null, rarity: 'common', imageUrl: '', tags: [] }],
 ]);
 
 const deck: Deck = {

@@ -1,0 +1,31 @@
+import { describe, it, expect } from 'vitest';
+import { rule } from './effect.plus_one_counter';
+
+describe('effect.plus_one_counter', () => {
+  it.each([
+    ['put a +1/+1 counter on target creature'],
+    ['put two +1/+1 counters on each creature you control'],
+    ['put a +1/+1 counter on it'],
+    ['puts a +1/+1 counter on each creature'],
+    ['put x +1/+1 counters on target creature'],
+    ['put up to two +1/+1 counters on target creature'],
+    ['__self__ enters with a +1/+1 counter on it'],
+    ['this creature enters with a +1/+1 counter on it if an opponent lost life this turn'],
+    ['enters the battlefield with a +1/+1 counter on it'],
+    ['return it to the battlefield under its owner\'s control with a +1/+1 counter on it'],
+    ['double the number of +1/+1 counters on it'],
+  ])('matches: %s', (text) => {
+    expect(rule.match(text)).toBeTruthy();
+  });
+
+  it.each([
+    ['if it has a +1/+1 counter on it'],
+    ['whenever a creature you control with a +1/+1 counter on it attacks'],
+    ['as long as __self__ has a +1/+1 counter'],
+    ['__self__ deals 2 damage to any target'],
+    ['draw a card'],
+    ['put a charge counter on target artifact'],
+  ])('does not match: %s', (text) => {
+    expect(rule.match(text)).toBe(false);
+  });
+});

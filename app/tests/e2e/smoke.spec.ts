@@ -7,8 +7,8 @@ test('browse → open card → interactions → add to deck', async ({ page }) =
   // Wait for hydration: the "X cards" counter renders after status === 'ready'
   await expect(page.getByText(/^\d+ cards$/)).toBeVisible({ timeout: 15_000 });
 
-  // Filter by text to narrow to the token maker
-  await page.getByLabel('Oracle text').fill('create');
+  // Filter by oracle text unique to Abzan Monument
+  await page.getByLabel('Oracle text').fill('greatest toughness among creatures');
   // Wait for filter to apply
   await page.waitForTimeout(200);
 
@@ -23,11 +23,9 @@ test('browse → open card → interactions → add to deck', async ({ page }) =
   // Interactions panel renders
   await expect(page.getByText(/Interactions/)).toBeVisible();
 
-  // Auto-confirm the "create a new deck?" prompt
-  page.on('dialog', (d) => d.accept());
-
-  // Add to deck
+  // Add to deck — shows ConfirmModal since no deck exists yet
   await page.getByRole('button', { name: /Add to deck/ }).click();
+  await page.getByRole('button', { name: 'Create deck' }).click();
 
   // Navigate to Active Deck
   await page.getByRole('link', { name: 'Active Deck' }).click();

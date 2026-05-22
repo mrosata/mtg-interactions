@@ -8,6 +8,11 @@ describe('effect.draws_or_discards', () => {
     ['you draw a card'],
     ['you discard a card'],
     ['draw 2 cards'],
+    // Scryfall oracle text spells out small counts.
+    ['draw three cards'],
+    ['draw two cards'],
+    ['draw seven cards'],
+    ['discard three cards'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

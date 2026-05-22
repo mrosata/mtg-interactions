@@ -10,9 +10,12 @@ const catalog: TagDef[] = [
     pairsWith: ['effect.create_token'] },
 ];
 
-function card(oracleId: string, tagIds: { id: string; axis: 'trigger' | 'effect' }[]): Card {
+function card(
+  oracleId: string,
+  tagIds: { id: string; axis: 'trigger' | 'effect' | 'condition' }[],
+): Card {
   return {
-    oracleId, name: oracleId, set: 't', collectorNumber: '1',
+    oracleId, name: oracleId, set: 't', printings: ['t'], collectorNumber: '1',
     manaCost: null, cmc: 0, colors: [], colorIdentity: [],
     typeLine: '', types: [], subtypes: [], supertypes: [],
     oracleText: '', keywords: [], power: null, toughness: null,
@@ -58,6 +61,22 @@ describe('buildEdges', () => {
       { id: 'trigger.creature_etb', axis: 'trigger' },
     ]);
     expect(buildEdges([A], catalog)).toEqual([]);
+  });
+
+  it('creates edges from effect-bearing card to condition-bearing card', () => {
+    const conditionCatalog: TagDef[] = [
+      { tagId: 'effect.plus_one_counter', axis: 'effect', label: '', description: '',
+        pairsWith: ['condition.cares_plus_one_counter'] },
+      { tagId: 'condition.cares_plus_one_counter', axis: 'condition', label: '', description: '',
+        pairsWith: ['effect.plus_one_counter'] },
+    ];
+    const A = card('A', [{ id: 'effect.plus_one_counter', axis: 'effect' }]);
+    const B = card('B', [{ id: 'condition.cares_plus_one_counter', axis: 'condition' }]);
+    const edges = buildEdges([A, B], conditionCatalog);
+    expect(edges).toHaveLength(1);
+    expect(edges[0].source).toBe('A');
+    expect(edges[0].target).toBe('B');
+    expect(edges[0].reason.targetTagId).toBe('condition.cares_plus_one_counter');
   });
 
   it('produces no duplicate edges for the same tag pair', () => {

@@ -1,0 +1,25 @@
+// pipeline/rules/effect.plus_one_counter.ts
+import type { Rule } from './types';
+
+const PATTERNS = [
+  // direct put: "put a/N +1/+1 counter(s) on ..."
+  /\bputs? (?:a |an |another |\d+ |that many |x |one |two |three |four |five |six |seven |eight |target |any number of |up to (?:a |an |\d+ |one |two |three )?)?\+1\/\+1 counters? on/,
+  // ETB modifier: "enters [the battlefield] with a/N +1/+1 counter(s) on"
+  /enters? (?:the battlefield )?with (?:a |an |another |\d+ |one |two |three )?\+1\/\+1 counters?/,
+  // blink/return-with: "return ... with a +1/+1 counter on"
+  /\breturns? [^.]{0,80}? with (?:a |an |\d+ )?\+1\/\+1 counter/,
+  // doubling: "double the number of +1/+1 counters on"
+  /double the number of \+1\/\+1 counters? on/,
+];
+
+export const rule: Rule = {
+  id: 'effect.plus_one_counter',
+  axis: 'effect',
+  match: (t) => {
+    for (const re of PATTERNS) {
+      const m = t.match(re);
+      if (m) return { evidence: m[0] };
+    }
+    return false;
+  },
+};

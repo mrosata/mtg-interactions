@@ -5,7 +5,7 @@ import type { Deck } from '../lib/db';
 
 function card(id: string, types: string[], subtypes: string[] = []): Card {
   return {
-    oracleId: id, name: id, set: 't', collectorNumber: '1',
+    oracleId: id, name: id, set: 't', printings: ['t'], collectorNumber: '1',
     manaCost: null, cmc: 0, colors: [], colorIdentity: [],
     typeLine: '', types, subtypes, supertypes: [],
     oracleText: '', keywords: [], power: null, toughness: null,

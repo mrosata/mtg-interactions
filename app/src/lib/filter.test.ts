@@ -4,7 +4,7 @@ import type { Card } from '@shared/types';
 
 function card(overrides: Partial<Card>): Card {
   return {
-    oracleId: 'x', name: 'X', set: 't', collectorNumber: '1',
+    oracleId: 'x', name: 'X', set: 't', printings: ['t'], collectorNumber: '1',
     manaCost: null, cmc: 0, colors: [], colorIdentity: [],
     typeLine: '', types: [], subtypes: [], supertypes: [],
     oracleText: '', keywords: [], power: null, toughness: null,
@@ -52,6 +52,36 @@ describe('applyFilter', () => {
       card({ oracleId: 'b', oracleText: 'Sacrifice a permanent' }),
     ];
     expect(applyFilter(cards, { text: 'creature' }).map((c) => c.oracleId)).toEqual(['a']);
+  });
+
+  it('filters by set (matches against printings)', () => {
+    const cards = [
+      card({ oracleId: 'a', set: 'blb', printings: ['blb'] }),
+      card({ oracleId: 'b', set: 'fdn', printings: ['fdn'] }),
+      card({ oracleId: 'c', set: 'blb', printings: ['blb', 'fdn'] }),
+    ];
+    expect(applyFilter(cards, { sets: ['fdn'] }).map((c) => c.oracleId))
+      .toEqual(['b', 'c']);
+  });
+
+  it('returns all cards when sets filter is empty array', () => {
+    const cards = [
+      card({ oracleId: 'a', set: 'blb', printings: ['blb'] }),
+      card({ oracleId: 'b', set: 'fdn', printings: ['fdn'] }),
+    ];
+    expect(applyFilter(cards, { sets: [] })).toHaveLength(2);
+  });
+
+  it('filters by tag id (any match)', () => {
+    const cards = [
+      card({ oracleId: 'a', tags: [{ tagId: 'effect.create_token', axis: 'effect', evidence: '' }] }),
+      card({ oracleId: 'b', tags: [{ tagId: 'effect.deals_damage', axis: 'effect', evidence: '' }] }),
+      card({ oracleId: 'c', tags: [] }),
+    ];
+    expect(applyFilter(cards, { tags: ['effect.create_token'] }).map((c) => c.oracleId))
+      .toEqual(['a']);
+    expect(applyFilter(cards, { tags: ['effect.create_token', 'effect.deals_damage'] })
+      .map((c) => c.oracleId)).toEqual(['a', 'b']);
   });
 
   it('combines filters with AND semantics', () => {

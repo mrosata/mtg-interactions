@@ -1,5 +1,6 @@
 import type { Filter } from '../lib/filter';
 import type { Color } from '@shared/types';
+import { STANDARD_SETS } from '@shared/sets';
 
 const COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
 
@@ -17,8 +18,16 @@ export default function FilterPanel({ value, onChange }: Props) {
     });
   };
 
+  const toggleSet = (code: string) => {
+    const sets = value.sets ?? [];
+    onChange({
+      ...value,
+      sets: sets.includes(code) ? sets.filter((s) => s !== code) : [...sets, code],
+    });
+  };
+
   return (
-    <div className="space-y-3 border-r border-neutral-800 p-4">
+    <div className="space-y-3 overflow-y-auto border-r border-neutral-800 p-4">
       <div>
         <label className="block text-xs uppercase tracking-wide text-neutral-400">Colors</label>
         <div className="mt-1 flex gap-1">
@@ -54,6 +63,39 @@ export default function FilterPanel({ value, onChange }: Props) {
           onChange={(e) => onChange({ ...value, text: e.target.value || undefined })}
           className="mt-1 w-full bg-neutral-900 px-2 py-1"
         />
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between">
+          <label className="block text-xs uppercase tracking-wide text-neutral-400">Sets</label>
+          {value.sets?.length ? (
+            <button
+              onClick={() => onChange({ ...value, sets: undefined })}
+              className="text-xs text-neutral-500 hover:text-neutral-300"
+            >
+              Clear
+            </button>
+          ) : null}
+        </div>
+        <ul className="mt-1 space-y-1">
+          {STANDARD_SETS.map((s) => {
+            const checked = value.sets?.includes(s.code) ?? false;
+            return (
+              <li key={s.code}>
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleSet(s.code)}
+                    className="h-3.5 w-3.5"
+                  />
+                  <span className="font-mono text-xs uppercase text-neutral-500">{s.code}</span>
+                  <span className="truncate text-neutral-200">{s.name}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ export type Color = 'W' | 'U' | 'B' | 'R' | 'G';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'mythic';
 
-export type TagAxis = 'trigger' | 'effect';
+export type TagAxis = 'trigger' | 'effect' | 'condition';
 
 export type CardTag = {
   tagId: string;
@@ -16,6 +16,7 @@ export type Card = {
   oracleId: string;
   name: string;
   set: string;
+  printings: string[];
   collectorNumber: string;
   manaCost: string | null;
   cmc: number;
@@ -44,12 +45,18 @@ export type InteractionEdge = {
   };
 };
 
+export type TagCategory = 'interaction' | 'theme';
+
 export type TagDef = {
   tagId: string;
   axis: TagAxis;
   label: string;
   description: string;
   pairsWith: string[];
+  // Display grouping. 'interaction' = rules-based trigger/effect chain; 'theme' = deck-
+  // strategy enabler/payoff (e.g. tutoring a Shrine for a Shrines-matter deck). Defaults
+  // to 'interaction' when unset.
+  category?: TagCategory;
 };
 
 export type Artifact = {
@@ -58,5 +65,6 @@ export type Artifact = {
   tagCatalog: TagDef[];
   generatedAt: string;
   sourceSet: string;
+  sourceSets: string[];
   ruleVersion: string;
 };

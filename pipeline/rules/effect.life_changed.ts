@@ -5,7 +5,9 @@ export const rule: Rule = {
   id: 'effect.life_changed',
   axis: 'effect',
   match: (t) => {
-    const m = t.match(/(?:^|\.|,) ?(?:you |target player |target opponent )?(?:gains?|loses?) \d+ life/);
+    const m = t.match(
+      /(?:^|\.|,) ?(?:(?:you|target player|target opponent) (?:may )?)?(?:gains?|loses?) \d+ life/,
+    );
     return m ? { evidence: m[0] } : false;
   },
 };

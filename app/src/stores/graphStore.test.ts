@@ -6,7 +6,7 @@ import type { Artifact } from '@shared/types';
 const fixtureArtifact: Artifact = {
   cards: [
     {
-      oracleId: 'a', name: 'A', set: 't', collectorNumber: '1',
+      oracleId: 'a', name: 'A', set: 't', printings: ['t'], collectorNumber: '1',
       manaCost: null, cmc: 0, colors: [], colorIdentity: [],
       typeLine: 'Creature', types: ['Creature'], subtypes: [], supertypes: [],
       oracleText: '', keywords: [], power: '1', toughness: '1',
@@ -17,6 +17,7 @@ const fixtureArtifact: Artifact = {
   tagCatalog: [],
   generatedAt: '2026-01-01T00:00:00Z',
   sourceSet: 't',
+  sourceSets: ['t'],
   ruleVersion: 'test',
 };
 

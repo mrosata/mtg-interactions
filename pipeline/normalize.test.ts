@@ -43,4 +43,14 @@ describe('normalizeOracleText', () => {
     );
     expect(result).toBe('flying  when __self__ enters, draw a card.');
   });
+
+  it('collapses newlines so cross-line effects are reachable by sentence-anchored rules', () => {
+    const result = normalizeOracleText(
+      'This spell costs {1} less to cast for each creature that attacked this turn.\nDraw three cards.',
+      'Rowdy Research',
+    );
+    expect(result).toBe(
+      'this spell costs {1} less to cast for each creature that attacked this turn. draw three cards.',
+    );
+  });
 });

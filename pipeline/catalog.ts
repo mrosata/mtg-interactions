@@ -1,18 +1,23 @@
 import type { TagDef } from '../shared/types';
+import { THEME_SUBTYPES, capitalize, pluralize } from './themes';
 
 export const tagCatalog: TagDef[] = [
   // ---- triggers ----
   { tagId: 'trigger.creature_etb', axis: 'trigger', label: 'Triggers on creature ETB',
     description: 'Has an ability that triggers when a creature enters the battlefield.',
-    pairsWith: ['effect.create_token', 'effect.reanimate', 'effect.bounce_or_blink'] },
+    pairsWith: ['effect.create_creature_token', 'effect.reanimate', 'effect.bounce_or_blink'] },
 
   { tagId: 'trigger.creature_dies', axis: 'trigger', label: 'Triggers on creature death',
     description: 'Has an ability that triggers when a creature dies.',
-    pairsWith: ['effect.sacrifice_permanent', 'effect.deals_damage'] },
+    pairsWith: ['effect.sacrifice_permanent', 'effect.deals_damage', 'effect.exile_from_battlefield'] },
 
   { tagId: 'trigger.creature_leaves_graveyard', axis: 'trigger', label: 'Triggers on cards leaving graveyard',
     description: 'Triggers when cards leave or are exiled from a graveyard.',
     pairsWith: ['effect.reanimate', 'effect.exile_from_graveyard'] },
+
+  { tagId: 'trigger.permanent_leaves_battlefield', axis: 'trigger', label: 'Triggers when a permanent leaves the battlefield',
+    description: 'Triggers when a permanent leaves the battlefield (broader than death; covers exile and bounce too).',
+    pairsWith: ['effect.exile_from_battlefield', 'effect.sacrifice_permanent', 'effect.bounce_or_blink', 'effect.deals_damage'] },
 
   { tagId: 'trigger.token_created', axis: 'trigger', label: 'Triggers on token creation',
     description: 'Triggers when one or more tokens are created.',
@@ -48,7 +53,11 @@ export const tagCatalog: TagDef[] = [
 
   // ---- effects ----
   { tagId: 'effect.create_token', axis: 'effect', label: 'Creates tokens',
-    description: 'Creates one or more token creatures or other tokens.',
+    description: 'Creates one or more tokens of any kind (creatures, Treasures, Roles, etc.).',
+    pairsWith: ['trigger.token_created'] },
+
+  { tagId: 'effect.create_creature_token', axis: 'effect', label: 'Creates a creature token',
+    description: 'Creates a creature token specifically. Tighter than effect.create_token — excludes Treasures, Roles, Foods, etc. that aren\'t creatures.',
     pairsWith: ['trigger.creature_etb', 'trigger.token_created'] },
 
   { tagId: 'effect.reanimate', axis: 'effect', label: 'Reanimates from graveyard',
@@ -59,9 +68,13 @@ export const tagCatalog: TagDef[] = [
     description: 'Removes cards from a graveyard by exiling them.',
     pairsWith: ['trigger.creature_leaves_graveyard'] },
 
+  { tagId: 'effect.exile_from_battlefield', axis: 'effect', label: 'Exiles from the battlefield',
+    description: 'Exiles a creature or permanent from the battlefield, including replacement effects that exile instead of die.',
+    pairsWith: ['trigger.creature_dies', 'trigger.permanent_leaves_battlefield'] },
+
   { tagId: 'effect.sacrifice_permanent', axis: 'effect', label: 'Sacrifices a permanent',
     description: 'Sacrifices a permanent as part of its cost or effect.',
-    pairsWith: ['trigger.creature_dies'] },
+    pairsWith: ['trigger.creature_dies', 'trigger.permanent_leaves_battlefield'] },
 
   { tagId: 'effect.deals_damage', axis: 'effect', label: 'Deals damage',
     description: 'Deals damage to a player, permanent, or planeswalker.',
@@ -81,11 +94,46 @@ export const tagCatalog: TagDef[] = [
 
   { tagId: 'effect.bounce_or_blink', axis: 'effect', label: 'Bounces or blinks',
     description: 'Returns a permanent to hand, or exiles and returns it (re-triggering ETB).',
-    pairsWith: ['trigger.creature_etb'] },
+    pairsWith: ['trigger.creature_etb', 'trigger.permanent_leaves_battlefield'] },
 
   { tagId: 'effect.mill', axis: 'effect', label: 'Mills cards',
     description: 'Puts cards from a library into a graveyard.',
     pairsWith: [] },
+
+  { tagId: 'effect.plus_one_counter', axis: 'effect', label: 'Puts +1/+1 counters',
+    description: 'Puts +1/+1 counters on creatures (direct, ETB-with, blink-with, or doubling).',
+    pairsWith: ['condition.cares_plus_one_counter'] },
+
+  { tagId: 'effect.grants_stat_buff', axis: 'effect', label: 'Grants stat buff',
+    description: 'Grants an anthem-style +N/+N buff to one or more creatures (no counter involved).',
+    pairsWith: [] },
+
+  // ---- conditions ----
+  { tagId: 'condition.cares_plus_one_counter', axis: 'condition', label: 'Cares about +1/+1 counters',
+    description: 'Has an effect or trigger that checks whether a creature has a +1/+1 counter.',
+    pairsWith: ['effect.plus_one_counter'] },
 ];
 
-export const RULE_VERSION = 'v0.1.0';
+// ---- themes (subtype tutor ↔ cares pairs) ----
+for (const subtype of THEME_SUBTYPES) {
+  const cap = capitalize(subtype);
+  const plural = capitalize(pluralize(subtype));
+  tagCatalog.push({
+    tagId: `effect.tutors_subtype.${subtype}`,
+    axis: 'effect',
+    label: `Tutors a ${cap}`,
+    description: `Searches library for a ${cap} card.`,
+    pairsWith: [`condition.cares_subtype.${subtype}`],
+    category: 'theme',
+  });
+  tagCatalog.push({
+    tagId: `condition.cares_subtype.${subtype}`,
+    axis: 'condition',
+    label: `Cares about ${plural}`,
+    description: `References the ${cap} subtype.`,
+    pairsWith: [`effect.tutors_subtype.${subtype}`],
+    category: 'theme',
+  });
+}
+
+export const RULE_VERSION = 'v0.6.0';

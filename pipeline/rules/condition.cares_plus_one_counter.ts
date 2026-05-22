@@ -1,0 +1,23 @@
+// pipeline/rules/condition.cares_plus_one_counter.ts
+import type { Rule } from './types';
+
+const PATTERNS = [
+  // noun + "with a +1/+1 counter": "creature(s) you control with a +1/+1 counter on it/them"
+  /(?:creature|permanent|attacker|blocker|spell|card)s? (?:you control |an opponent controls |target [a-z]+ |another [a-z]+ |)?with (?:a |an |\d+ |one or more |another )?\+1\/\+1 counters?/,
+  // conditional clauses: "if/whenever/when/as long as ... has/had/have a +1/+1 counter"
+  /(?:\bif|whenever|\bwhen|as long as)\b[^.]{0,80}?(?:has|had|have) (?:a |an |\d+ |one or more )?\+1\/\+1 counters?/,
+  // "for each +1/+1 counter on"
+  /for each \+1\/\+1 counter on/,
+];
+
+export const rule: Rule = {
+  id: 'condition.cares_plus_one_counter',
+  axis: 'condition',
+  match: (t) => {
+    for (const re of PATTERNS) {
+      const m = t.match(re);
+      if (m) return { evidence: m[0] };
+    }
+    return false;
+  },
+};

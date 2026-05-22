@@ -1,5 +1,6 @@
 // app/src/components/InteractionsPanel.tsx
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useGraphStore } from '../stores/graphStore';
 import { useDeckStore } from '../stores/deckStore';
 import { getNeighbors } from '../lib/traversal';
@@ -13,11 +14,14 @@ type Props = {
   onFocusCard: (oracleId: string) => void;
 };
 
+type TabKey = 'interactions' | 'themes';
+
 export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
   const cards = useGraphStore((s) => s.cards);
   const outbound = useGraphStore((s) => s.edges);
   const inbound = useGraphStore((s) => s.edgesInbound);
   const tagCatalog = useGraphStore((s) => s.tagCatalog);
+  const navigate = useNavigate();
 
   const activeDeck = useDeckStore((s) =>
     s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
@@ -27,24 +31,118 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
     return activeDeck?.cards.find((c) => c.oracleId === id)?.count ?? 0;
   }
 
+  const [tab, setTab] = useState<TabKey>('interactions');
   const [filter, setFilter] = useState<Filter>({});
+  const [hoverUrl, setHoverUrl] = useState<string | null>(null);
 
   const neighbors = useMemo(() => getNeighbors(oracleId, outbound, inbound), [oracleId, outbound, inbound]);
-  const filtered = useMemo(() => {
-    const neighborCards = neighbors
+
+  // Either tag's category determines the reason's section. Theme edges always have
+  // theme tags on both ends, so checking either side is sufficient.
+  function reasonCategory(sourceTagId: string, targetTagId: string): 'interaction' | 'theme' {
+    if (tagCatalog.get(sourceTagId)?.category === 'theme') return 'theme';
+    if (tagCatalog.get(targetTagId)?.category === 'theme') return 'theme';
+    return 'interaction';
+  }
+
+  // Split each neighbor's reasons by category; a neighbor with both kinds of reasons
+  // appears in both tabs, each list showing only the relevant reasons.
+  const { interactionNeighbors, themeNeighbors } = useMemo(() => {
+    const interaction: typeof neighbors = [];
+    const theme: typeof neighbors = [];
+    for (const n of neighbors) {
+      const iReasons = n.reasons.filter((r) => reasonCategory(r.sourceTagId, r.targetTagId) === 'interaction');
+      const tReasons = n.reasons.filter((r) => reasonCategory(r.sourceTagId, r.targetTagId) === 'theme');
+      if (iReasons.length) interaction.push({ ...n, reasons: iReasons });
+      if (tReasons.length) theme.push({ ...n, reasons: tReasons });
+    }
+    return { interactionNeighbors: interaction, themeNeighbors: theme };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [neighbors, tagCatalog]);
+
+  function tagCounts(ns: typeof neighbors): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const n of ns) {
+      const seen = new Set<string>();
+      for (const r of n.reasons) {
+        const neighborTag = r.direction === 'outbound' ? r.targetTagId : r.sourceTagId;
+        if (seen.has(neighborTag)) continue;
+        seen.add(neighborTag);
+        counts.set(neighborTag, (counts.get(neighborTag) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }
+
+  const interactionTypeCounts = useMemo(() => tagCounts(interactionNeighbors), [interactionNeighbors]);
+  const themeTypeCounts = useMemo(() => tagCounts(themeNeighbors), [themeNeighbors]);
+
+  function applyColorCmc(ns: typeof neighbors) {
+    const neighborCards = ns
       .map((n) => cards.get(n.oracleId))
       .filter((c): c is NonNullable<typeof c> => !!c);
     const matching = new Set(applyFilter(neighborCards, filter).map((c) => c.oracleId));
-    return neighbors.filter((n) => matching.has(n.oracleId));
-  }, [neighbors, cards, filter]);
+    return ns.filter((n) => matching.has(n.oracleId));
+  }
+
+  const filteredInteractions = useMemo(() => applyColorCmc(interactionNeighbors), [interactionNeighbors, cards, filter]);
+  const filteredThemes = useMemo(() => applyColorCmc(themeNeighbors), [themeNeighbors, cards, filter]);
+
+  function navigateToTag(tagId: string) {
+    const params = new URLSearchParams();
+    params.append('tag', tagId);
+    params.set('card', oracleId);
+    navigate(`/?${params.toString()}`);
+  }
+
+  const activeNeighbors = tab === 'interactions' ? filteredInteractions : filteredThemes;
+  const activeCounts = tab === 'interactions' ? interactionTypeCounts : themeTypeCounts;
+  const activeTone =
+    tab === 'themes'
+      ? 'border-violet-700 text-violet-200 hover:border-violet-400 hover:bg-violet-950'
+      : 'border-neutral-700 text-neutral-300 hover:border-amber-500 hover:bg-amber-950/40 hover:text-amber-200';
+  const reasonTone = tab === 'themes' ? 'text-violet-300' : 'text-neutral-400';
 
   return (
     <div className="mt-4 border-t border-neutral-800 pt-3">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-neutral-400">
-          Interactions ({filtered.length})
-        </h3>
+      <div className="mb-2 flex gap-1 border-b border-neutral-800">
+        <TabButton
+          active={tab === 'interactions'}
+          onClick={() => setTab('interactions')}
+          label={`Interactions (${filteredInteractions.length})`}
+        />
+        <TabButton
+          active={tab === 'themes'}
+          onClick={() => setTab('themes')}
+          label={`Deck themes (${filteredThemes.length})`}
+          accent="violet"
+        />
       </div>
+
+      {activeCounts.size > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1">
+          {Array.from(activeCounts.entries())
+            .sort((a, b) => b[1] - a[1])
+            .map(([tagId, count]) => {
+              const label = tagCatalog.get(tagId)?.label ?? tagId;
+              const def = tagCatalog.get(tagId);
+              return (
+                <button
+                  key={tagId}
+                  onClick={() => navigateToTag(tagId)}
+                  // No hover popup — `title` is intentionally omitted so the description
+                  // doesn't appear as a native tooltip. Hover feedback is purely visual.
+                  className={`rounded border px-1.5 py-0.5 text-[11px] transition-colors ${activeTone}`}
+                  aria-label={`Show all cards tagged ${label}`}
+                  aria-description={def?.description}
+                >
+                  {label} <span className="opacity-70">{count}</span>
+                </button>
+              );
+            })}
+        </div>
+      )}
+
       <div className="mb-2 flex flex-wrap gap-1">
         {COLORS.map((c) => (
           <button
@@ -73,13 +171,21 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
           className="w-16 bg-neutral-900 px-1 text-sm"
         />
       </div>
+
       <ul className="space-y-1">
-        {filtered.map((n) => {
+        {activeNeighbors.map((n) => {
           const card = cards.get(n.oracleId)!;
           return (
             <li key={n.oracleId}>
               <button
-                onClick={() => onFocusCard(n.oracleId)}
+                onClick={() => {
+                  setHoverUrl(null);
+                  onFocusCard(n.oracleId);
+                }}
+                onMouseEnter={() => {
+                  if (card.imageUrl) setHoverUrl(card.imageUrl);
+                }}
+                onMouseLeave={() => setHoverUrl(null)}
                 className="flex w-full items-center gap-2 rounded p-1 text-left hover:bg-neutral-900"
               >
                 <img src={card.imageUrl} alt="" className="h-12 w-9 rounded object-contain" />
@@ -92,7 +198,7 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
                       </span>
                     )}
                   </div>
-                  <div className="truncate text-xs text-neutral-400">
+                  <div className={`truncate text-xs ${reasonTone}`}>
                     {n.reasons.map((r, i) => {
                       const src = tagCatalog.get(r.sourceTagId)?.label ?? r.sourceTagId;
                       const tgt = tagCatalog.get(r.targetTagId)?.label ?? r.targetTagId;
@@ -111,6 +217,40 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
           );
         })}
       </ul>
+
+      {hoverUrl && (
+        // Anchored to the left of the 420px drawer rather than tracking the mouse,
+        // so the preview stays put while the user scans rows.
+        <img
+          src={hoverUrl}
+          alt=""
+          className="pointer-events-none fixed right-[440px] top-1/2 z-50 w-80 -translate-y-1/2 rounded shadow-2xl"
+        />
+      )}
     </div>
+  );
+}
+
+function TabButton({
+  active,
+  onClick,
+  label,
+  accent = 'amber',
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  accent?: 'amber' | 'violet';
+}) {
+  const activeColor = accent === 'violet' ? 'border-violet-500 text-violet-200' : 'border-amber-500 text-amber-200';
+  return (
+    <button
+      onClick={onClick}
+      className={`-mb-px border-b-2 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ${
+        active ? activeColor : 'border-transparent text-neutral-400 hover:text-neutral-200'
+      }`}
+    >
+      {label}
+    </button>
   );
 }
