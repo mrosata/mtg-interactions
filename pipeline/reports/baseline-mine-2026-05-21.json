@@ -1,0 +1,232 @@
+{
+  "generatedAt": "2026-05-22T12:02:33.811Z",
+  "minFreq": 30,
+  "twoGrams": [
+    {
+      "ngram": "creature enters,",
+      "count": 256
+    },
+    {
+      "ngram": "{t}: add",
+      "count": 256
+    },
+    {
+      "ngram": "land enters",
+      "count": 124
+    },
+    {
+      "ngram": "enters tapped.",
+      "count": 116
+    },
+    {
+      "ngram": "where x",
+      "count": 84
+    },
+    {
+      "ngram": "mana value",
+      "count": 81
+    },
+    {
+      "ngram": "activate only",
+      "count": 76
+    },
+    {
+      "ngram": "{t}, sacrifice",
+      "count": 67
+    },
+    {
+      "ngram": "tapped. {t}:",
+      "count": 59
+    },
+    {
+      "ngram": "creature card",
+      "count": 56
+    },
+    {
+      "ngram": "land enters,",
+      "count": 52
+    },
+    {
+      "ngram": "basic land",
+      "count": 50
+    },
+    {
+      "ngram": "surveil 1.",
+      "count": 49
+    },
+    {
+      "ngram": "— •",
+      "count": 48
+    },
+    {
+      "ngram": "random order.",
+      "count": 42
+    },
+    {
+      "ngram": "opponent controls.",
+      "count": 39
+    },
+    {
+      "ngram": "add {c}.",
+      "count": 38
+    },
+    {
+      "ngram": "land card,",
+      "count": 36
+    },
+    {
+      "ngram": "base power",
+      "count": 36
+    },
+    {
+      "ngram": "opponent loses",
+      "count": 35
+    },
+    {
+      "ngram": "spell costs",
+      "count": 35
+    },
+    {
+      "ngram": "creature cards",
+      "count": 34
+    },
+    {
+      "ngram": "top card",
+      "count": 34
+    },
+    {
+      "ngram": "mana only",
+      "count": 34
+    },
+    {
+      "ngram": "{1} less",
+      "count": 33
+    },
+    {
+      "ngram": "deals damage",
+      "count": 33
+    },
+    {
+      "ngram": "owner's hand.",
+      "count": 32
+    },
+    {
+      "ngram": "damage equal",
+      "count": 32
+    },
+    {
+      "ngram": "2 life.",
+      "count": 32
+    },
+    {
+      "ngram": "creature enters",
+      "count": 32
+    },
+    {
+      "ngram": "enters, choose",
+      "count": 32
+    },
+    {
+      "ngram": "creature can't",
+      "count": 31
+    },
+    {
+      "ngram": "enters tapped",
+      "count": 31
+    },
+    {
+      "ngram": "creature dies,",
+      "count": 31
+    },
+    {
+      "ngram": "additional cost",
+      "count": 31
+    },
+    {
+      "ngram": "nonland permanent",
+      "count": 30
+    }
+  ],
+  "threeGrams": [
+    {
+      "ngram": "land enters tapped.",
+      "count": 97
+    },
+    {
+      "ngram": "search your library",
+      "count": 82
+    },
+    {
+      "ngram": "creature an opponent",
+      "count": 61
+    },
+    {
+      "ngram": "add one mana",
+      "count": 59
+    },
+    {
+      "ngram": "enters tapped. {t}:",
+      "count": 59
+    },
+    {
+      "ngram": "tapped. {t}: add",
+      "count": 59
+    },
+    {
+      "ngram": "onto the battlefield",
+      "count": 53
+    },
+    {
+      "ngram": "power and toughness",
+      "count": 42
+    },
+    {
+      "ngram": "instant or sorcery",
+      "count": 42
+    },
+    {
+      "ngram": "draw a card.",
+      "count": 41
+    },
+    {
+      "ngram": "choose one —",
+      "count": 39
+    },
+    {
+      "ngram": "{t}: add {c}.",
+      "count": 38
+    },
+    {
+      "ngram": "basic land card,",
+      "count": 34
+    },
+    {
+      "ngram": "spend this mana",
+      "count": 34
+    },
+    {
+      "ngram": "enters, it deals",
+      "count": 34
+    },
+    {
+      "ngram": "can't be blocked",
+      "count": 32
+    },
+    {
+      "ngram": "sacrifice this artifact:",
+      "count": 31
+    },
+    {
+      "ngram": "less to cast",
+      "count": 31
+    },
+    {
+      "ngram": "hand, then shuffle.",
+      "count": 30
+    },
+    {
+      "ngram": "sacrifice this creature:",
+      "count": 30
+    }
+  ]
+}
