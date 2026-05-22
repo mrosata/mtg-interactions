@@ -1,0 +1,23 @@
+import { describe, it, expect } from 'vitest';
+import { rule } from './condition.cares_lifegain';
+
+describe('condition.cares_lifegain', () => {
+  it.each([
+    ['whenever you gain life, draw a card'],
+    ['whenever a player gains life, that player draws a card'],
+    ['whenever you gain 3 or more life, create a soldier token'],
+    ['if you gained life this turn, this creature gets +2/+2'],
+    ['for each 1 life you gained this turn, scry 1'],
+  ])('matches: %s', (text) => {
+    expect(rule.match(text)).toBeTruthy();
+  });
+
+  it.each([
+    ['gain 3 life'],                                  // effect, not condition
+    ['target player gains 5 life'],                   // effect, not condition
+    ['this creature gains lifelink'],                 // keyword-gain, not life-gain
+    ['draw a card'],                                  // unrelated
+  ])('does not match: %s', (text) => {
+    expect(rule.match(text)).toBe(false);
+  });
+});
