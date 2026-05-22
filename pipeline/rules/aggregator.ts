@@ -17,19 +17,40 @@ function ruleFiles(): string[] {
     .sort();
 }
 
-type RuleModule = {
+export type RuleModule = {
   rule?: Rule;
   rules?: Rule[];
   tagDef?: TagDef;
   tagDefs?: TagDef[];
 };
 
-async function loadAll(): Promise<RuleModule[]> {
-  const mods: RuleModule[] = [];
+// Exported for direct unit testing.
+export function collectModule(
+  file: string,
+  mod: RuleModule,
+  rules: Rule[],
+  tagDefs: TagDef[],
+): void {
+  const hasRule = mod.rule != null || (mod.rules?.length ?? 0) > 0;
+  const hasTagDef = mod.tagDef != null || (mod.tagDefs?.length ?? 0) > 0;
+  if (!hasRule && !hasTagDef) {
+    throw new Error(
+      `pipeline/rules/${file}: rule file exports neither 'rule'/'rules' nor 'tagDef'/'tagDefs'. ` +
+        `Every rule file must contribute at least a Rule and a TagDef.`,
+    );
+  }
+  if (mod.rule) rules.push(mod.rule);
+  if (mod.rules) rules.push(...mod.rules);
+  if (mod.tagDef) tagDefs.push(mod.tagDef);
+  if (mod.tagDefs) tagDefs.push(...mod.tagDefs);
+}
+
+async function loadAll(): Promise<Array<{ file: string; mod: RuleModule }>> {
+  const mods: Array<{ file: string; mod: RuleModule }> = [];
   for (const f of ruleFiles()) {
     const url = pathToFileURL(join(here, f)).href;
-    const m = (await import(url)) as RuleModule;
-    mods.push(m);
+    const mod = (await import(url)) as RuleModule;
+    mods.push({ file: f, mod });
   }
   return mods;
 }
@@ -42,11 +63,8 @@ async function warm(): Promise<void> {
   const mods = await loadAll();
   const rules: Rule[] = [];
   const tagDefs: TagDef[] = [];
-  for (const m of mods) {
-    if (m.rule) rules.push(m.rule);
-    if (m.rules) rules.push(...m.rules);
-    if (m.tagDef) tagDefs.push(m.tagDef);
-    if (m.tagDefs) tagDefs.push(...m.tagDefs);
+  for (const { file, mod } of mods) {
+    collectModule(file, mod, rules, tagDefs);
   }
   rules.sort((a, b) => a.id.localeCompare(b.id));
   tagDefs.sort((a, b) => a.tagId.localeCompare(b.tagId));

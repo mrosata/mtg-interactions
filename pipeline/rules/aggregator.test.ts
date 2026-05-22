@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { aggregateRules, aggregateTagDefs } from './aggregator';
+import { aggregateRules, aggregateTagDefs, collectModule } from './aggregator';
 
 describe('aggregateRules', () => {
   it('collects all rules from rule files', async () => {
@@ -32,5 +32,32 @@ describe('aggregateTagDefs', () => {
     for (const r of rules) {
       expect(defIds.has(r.id), `rule ${r.id} missing tagDef`).toBe(true);
     }
+  });
+});
+
+describe('collectModule', () => {
+  it('throws when a module has no rule and no tagDef', () => {
+    expect(() => collectModule('effect.broken.ts', {}, [], [])).toThrow(
+      /effect\.broken\.ts.*neither 'rule'\/'rules' nor 'tagDef'\/'tagDefs'/,
+    );
+  });
+
+  it('throws when a module has empty rules array and empty tagDefs array', () => {
+    expect(() =>
+      collectModule('effect.empty.ts', { rules: [], tagDefs: [] }, [], []),
+    ).toThrow(/effect\.empty\.ts/);
+  });
+
+  it('accepts a module with only a rule (no tagDef yet)', () => {
+    const rules: Parameters<typeof collectModule>[2] = [];
+    const tagDefs: Parameters<typeof collectModule>[3] = [];
+    collectModule(
+      'effect.x.ts',
+      { rule: { id: 'effect.x', axis: 'effect', match: () => false } },
+      rules,
+      tagDefs,
+    );
+    expect(rules).toHaveLength(1);
+    expect(tagDefs).toHaveLength(0);
   });
 });
