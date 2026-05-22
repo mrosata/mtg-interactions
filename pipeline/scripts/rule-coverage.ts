@@ -70,8 +70,13 @@ async function main() {
   }
 
   mkdirSync(resolve(process.cwd(), 'pipeline/reports'), { recursive: true });
+  // Per-rule invocations write to a per-rule file to avoid clobbering the
+  // `--all` snapshot that reviewers rely on.
+  const outName = isAll
+    ? 'rule-coverage.json'
+    : `rule-coverage-${(targetIds[0] ?? 'unknown').replace(/[^a-z0-9._-]/gi, '_')}.json`;
   writeFileSync(
-    resolve(process.cwd(), 'pipeline/reports/rule-coverage.json'),
+    resolve(process.cwd(), 'pipeline/reports', outName),
     JSON.stringify(reports, null, 2),
   );
 }

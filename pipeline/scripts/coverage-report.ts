@@ -33,9 +33,17 @@ export type RuleCoverage = {
   naivePct: number;
 };
 
+// Deterministic shuffle via splitmix-style mixing. `seed` actually changes order
+// (the original `(i+1) * 2654435761 ^ seed` was XOR with a small int, which only
+// flipped the low bits and never changed the sort).
 function pickRandom<T>(arr: T[], n: number, seed: number): T[] {
   return [...arr]
-    .map((v, i) => ({ v, k: ((i + 1) * 2654435761) ^ seed }))
+    .map((v, i) => {
+      let x = (i + 1) * 2654435761;
+      x = (x ^ (seed * 2246822519)) >>> 0;
+      x = (x ^ (x >>> 13)) * 3266489917;
+      return { v, k: x >>> 0 };
+    })
     .sort((a, b) => a.k - b.k)
     .slice(0, n)
     .map((x) => x.v);

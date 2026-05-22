@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-05-22T12:02:33.811Z",
+  "generatedAt": "2026-05-22T12:14:21.799Z",
   "minFreq": 30,
   "twoGrams": [
     {
@@ -103,7 +103,15 @@
       "count": 33
     },
     {
+      "ngram": "card, put",
+      "count": 33
+    },
+    {
       "ngram": "deals damage",
+      "count": 33
+    },
+    {
+      "ngram": "creature gains",
       "count": 33
     },
     {
@@ -177,6 +185,10 @@
       "count": 53
     },
     {
+      "ngram": "put the rest",
+      "count": 44
+    },
+    {
       "ngram": "power and toughness",
       "count": 42
     },
@@ -222,6 +234,10 @@
     },
     {
       "ngram": "hand, then shuffle.",
+      "count": 30
+    },
+    {
+      "ngram": "put it onto",
       "count": 30
     },
     {

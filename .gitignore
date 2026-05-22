@@ -5,6 +5,7 @@ dist/
 pipeline/raw-cards.json
 pipeline/verification-report.json
 pipeline/reports/rule-coverage.json
+pipeline/reports/rule-coverage-*.json
 pipeline/reports/rule-mine.json
 app/public/data/*.json
 .env

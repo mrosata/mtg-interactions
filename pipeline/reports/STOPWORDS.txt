@@ -73,8 +73,3 @@ over
 out
 off
 also
-gain
-gains
-gained
-put
-puts
