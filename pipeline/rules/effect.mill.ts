@@ -10,11 +10,18 @@ export const tagDef: TagDef = {
   pairsWith: [],
 };
 
+const NUM = '(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty)';
+
 export const rule: Rule = {
   id: 'effect.mill',
   axis: 'effect',
   match: (t) => {
-    const m = t.match(/mill \d+ cards?|(?:put|mill) (?:the top )?(?:\d+|[a-z]+) cards? (?:of [\w\s]+? library )?into (?:[\w\s]+? )?graveyard/);
+    const re = new RegExp(
+      `\\bmills? ${NUM} cards?\\b` +
+      `|\\bputs? the top ${NUM} cards? of [\\w\\s]+? library into [\\w\\s]+? graveyard`,
+    );
+    const m = t.match(re);
     return m ? { evidence: m[0] } : false;
   },
+  nearMiss: { anchors: ['mill', 'graveyard'], proximity: ['cards'], window: 8 },
 };
