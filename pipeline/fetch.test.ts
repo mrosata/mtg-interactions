@@ -7,6 +7,8 @@ import { stripScryfallCard, fetchSetFromScryfall } from './fetch';
 import { writeCachedSet } from './cache';
 import fixture from './fixtures/scryfall-tdm-sample.json' with { type: 'json' };
 
+const FIXTURE_COUNT = fixture.data.length;
+
 describe('stripScryfallCard', () => {
   it('keeps only the fields we care about', () => {
     const raw = fixture.data[0];
@@ -58,7 +60,7 @@ describe('fetchSetFromScryfall', () => {
       json: async () => fixture,
     }));
     const cards = await fetchSetFromScryfall('tdm', { cacheDir: null });
-    expect(cards).toHaveLength(5);
+    expect(cards).toHaveLength(FIXTURE_COUNT);
     expect(cards[0].name).toBe('Token Maker');
   });
 
@@ -93,7 +95,7 @@ describe('fetchSetFromScryfall caching', () => {
 
     const cards = await fetchSetFromScryfall('tdm', { cacheDir: dir });
     expect(fetchSpy).toHaveBeenCalledTimes(1); // unchanged — cache hit
-    expect(cards).toHaveLength(5);
+    expect(cards).toHaveLength(FIXTURE_COUNT);
     expect(cards[0].name).toBe('Token Maker');
   });
 
@@ -103,10 +105,10 @@ describe('fetchSetFromScryfall caching', () => {
     vi.stubGlobal('fetch', fetchSpy);
     const cards = await fetchSetFromScryfall('tdm', { cacheDir: dir, refresh: true });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(cards).toHaveLength(5);
+    expect(cards).toHaveLength(FIXTURE_COUNT);
     // verify the file was overwritten with fresh data
     const cards2 = await fetchSetFromScryfall('tdm', { cacheDir: dir });
-    expect(cards2).toHaveLength(5);
+    expect(cards2).toHaveLength(FIXTURE_COUNT);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
