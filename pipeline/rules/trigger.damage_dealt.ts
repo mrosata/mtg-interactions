@@ -1,5 +1,14 @@
 // pipeline/rules/trigger.damage_dealt.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'trigger.damage_dealt',
+  axis: 'trigger',
+  label: 'Triggers on damage dealt',
+  description: 'Triggers when damage is dealt.',
+  pairsWith: ['effect.deals_damage'],
+};
 
 export const rule: Rule = {
   id: 'trigger.damage_dealt',

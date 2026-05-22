@@ -1,6 +1,16 @@
 // pipeline/rules/condition.cares_subtype.ts
 import type { Rule } from './types';
-import { THEME_SUBTYPES, subtypePattern } from '../themes';
+import type { TagDef } from '../../shared/types';
+import { THEME_SUBTYPES, subtypePattern, capitalize, pluralize } from '../themes';
+
+export const tagDefs: TagDef[] = THEME_SUBTYPES.map((subtype) => ({
+  tagId: `condition.cares_subtype.${subtype}`,
+  axis: 'condition',
+  label: `Cares about ${capitalize(pluralize(subtype))}`,
+  description: `References the ${capitalize(subtype)} subtype.`,
+  pairsWith: [`effect.tutors_subtype.${subtype}`],
+  category: 'theme',
+}));
 
 // Matches any mention of the subtype word in normalized oracle text. The rule is
 // intentionally broad — even a single reference is enough signal that the card cares

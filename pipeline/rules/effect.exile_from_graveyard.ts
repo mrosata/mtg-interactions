@@ -1,5 +1,14 @@
 // pipeline/rules/effect.exile_from_graveyard.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.exile_from_graveyard',
+  axis: 'effect',
+  label: 'Exiles from graveyard',
+  description: 'Removes cards from a graveyard by exiling them.',
+  pairsWith: ['trigger.creature_leaves_graveyard'],
+};
 
 export const rule: Rule = {
   id: 'effect.exile_from_graveyard',

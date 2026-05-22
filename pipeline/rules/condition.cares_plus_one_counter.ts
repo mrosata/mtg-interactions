@@ -1,5 +1,14 @@
 // pipeline/rules/condition.cares_plus_one_counter.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'condition.cares_plus_one_counter',
+  axis: 'condition',
+  label: 'Cares about +1/+1 counters',
+  description: 'Has an effect or trigger that checks whether a creature has a +1/+1 counter.',
+  pairsWith: ['effect.plus_one_counter'],
+};
 
 const PATTERNS = [
   // noun + "with a +1/+1 counter": "creature(s) you control with a +1/+1 counter on it/them"

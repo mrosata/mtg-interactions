@@ -1,5 +1,14 @@
 // pipeline/rules/trigger.token_created.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'trigger.token_created',
+  axis: 'trigger',
+  label: 'Triggers on token creation',
+  description: 'Triggers when one or more tokens are created.',
+  pairsWith: ['effect.create_token'],
+};
 
 export const rule: Rule = {
   id: 'trigger.token_created',

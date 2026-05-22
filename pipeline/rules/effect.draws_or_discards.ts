@@ -1,5 +1,14 @@
 // pipeline/rules/effect.draws_or_discards.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.draws_or_discards',
+  axis: 'effect',
+  label: 'Draws or discards cards',
+  description: 'Draws or discards cards.',
+  pairsWith: ['trigger.card_drawn_discarded'],
+};
 
 export const rule: Rule = {
   id: 'effect.draws_or_discards',

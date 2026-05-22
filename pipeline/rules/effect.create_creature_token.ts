@@ -1,5 +1,14 @@
 // pipeline/rules/effect.create_creature_token.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.create_creature_token',
+  axis: 'effect',
+  label: 'Creates a creature token',
+  description: 'Creates a creature token specifically. Tighter than effect.create_token — excludes Treasures, Roles, Foods, etc. that aren\'t creatures.',
+  pairsWith: ['trigger.creature_etb', 'trigger.token_created'],
+};
 
 // Narrower than effect.create_token — only matches when the produced token is a
 // creature. "Create a Monster Role token" / "Create a Treasure token" don't match,

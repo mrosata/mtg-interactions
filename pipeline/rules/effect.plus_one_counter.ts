@@ -1,5 +1,14 @@
 // pipeline/rules/effect.plus_one_counter.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.plus_one_counter',
+  axis: 'effect',
+  label: 'Puts +1/+1 counters',
+  description: 'Puts +1/+1 counters on creatures (direct, ETB-with, blink-with, or doubling).',
+  pairsWith: ['condition.cares_plus_one_counter'],
+};
 
 const PATTERNS = [
   // direct put: "put a/N +1/+1 counter(s) on ..."

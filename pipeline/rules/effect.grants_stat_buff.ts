@@ -1,5 +1,14 @@
 // pipeline/rules/effect.grants_stat_buff.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.grants_stat_buff',
+  axis: 'effect',
+  label: 'Grants stat buff',
+  description: 'Grants an anthem-style +N/+N buff to one or more creatures (no counter involved).',
+  pairsWith: [],
+};
 
 // Matches anthem-style stat buffs: "[creatures|target X] get(s) +N/+N".
 // Only positive buffs — negative pumps (e.g. "-3/-3") read as combat tricks/removal.

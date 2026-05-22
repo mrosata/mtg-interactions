@@ -1,5 +1,14 @@
 // pipeline/rules/effect.counter_modified.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.counter_modified',
+  axis: 'effect',
+  label: 'Adds or removes counters',
+  description: 'Places or removes counters.',
+  pairsWith: ['trigger.counter_changed'],
+};
 
 export const rule: Rule = {
   id: 'effect.counter_modified',

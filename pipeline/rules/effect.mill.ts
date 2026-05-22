@@ -1,5 +1,14 @@
 // pipeline/rules/effect.mill.ts
 import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.mill',
+  axis: 'effect',
+  label: 'Mills cards',
+  description: 'Puts cards from a library into a graveyard.',
+  pairsWith: [],
+};
 
 export const rule: Rule = {
   id: 'effect.mill',
