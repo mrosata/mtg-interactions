@@ -18,10 +18,15 @@ export const tagDef: TagDef = {
 //   - "whenever you cast an adventure (spell)" — explicit trigger
 //   - "adventure spell(s)" — anywhere (catches "adventure spells you cast cost...")
 //   - "adventure card(s)" — anywhere (catches "return target adventure card...")
+//   - "has/have an adventure" — references a card that has an Adventure as a
+//     category condition (e.g., "permanent spells you cast that have an adventure",
+//     "card that has an adventure"). This is the WOE-block phrasing for Adventure
+//     payoffs that don't use the "Adventure spell" wording.
 const PATTERNS = [
   /\bwhenever [\w\s']+? cast(?:s|ed)?\s+(?:an?|one|another)\s+adventure\b/,
   /\badventure spells?\b/,
   /\badventure cards?\b/,
+  /\b(?:has|have) an adventure\b/,
 ];
 
 export const rule: Rule = {
