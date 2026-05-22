@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build:cards": "tsx pipeline/index.ts",
+    "rule:coverage": "tsx pipeline/scripts/rule-coverage.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . --ext .ts,.tsx",
