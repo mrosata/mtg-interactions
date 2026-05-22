@@ -72,7 +72,7 @@ describe('applyFilter', () => {
     expect(applyFilter(cards, { sets: [] })).toHaveLength(2);
   });
 
-  it('filters by tag id (any match)', () => {
+  it('filters by tag id (requires single tag match)', () => {
     const cards = [
       card({ oracleId: 'a', tags: [{ tagId: 'effect.create_token', axis: 'effect', evidence: '' }] }),
       card({ oracleId: 'b', tags: [{ tagId: 'effect.deals_damage', axis: 'effect', evidence: '' }] }),
@@ -80,8 +80,29 @@ describe('applyFilter', () => {
     ];
     expect(applyFilter(cards, { tags: ['effect.create_token'] }).map((c) => c.oracleId))
       .toEqual(['a']);
-    expect(applyFilter(cards, { tags: ['effect.create_token', 'effect.deals_damage'] })
-      .map((c) => c.oracleId)).toEqual(['a', 'b']);
+  });
+
+  it('filters by tag id with AND semantics across multiple tags', () => {
+    const cards = [
+      card({
+        oracleId: 'both',
+        tags: [
+          { tagId: 'effect.create_token', axis: 'effect', evidence: '' },
+          { tagId: 'effect.deals_damage', axis: 'effect', evidence: '' },
+        ],
+      }),
+      card({
+        oracleId: 'only_token',
+        tags: [{ tagId: 'effect.create_token', axis: 'effect', evidence: '' }],
+      }),
+      card({
+        oracleId: 'only_damage',
+        tags: [{ tagId: 'effect.deals_damage', axis: 'effect', evidence: '' }],
+      }),
+    ];
+    expect(
+      applyFilter(cards, { tags: ['effect.create_token', 'effect.deals_damage'] }).map((c) => c.oracleId),
+    ).toEqual(['both']);
   });
 
   it('combines filters with AND semantics', () => {

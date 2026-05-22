@@ -29,7 +29,7 @@ export function applyFilter(cards: Card[], f: Filter): Card[] {
     if (f.text && !c.oracleText.toLowerCase().includes(f.text.toLowerCase())) return false;
     if (f.tags?.length) {
       const cardTagIds = new Set(c.tags.map((t) => t.tagId));
-      if (!f.tags.some((id) => cardTagIds.has(id))) return false;
+      if (!f.tags.every((id) => cardTagIds.has(id))) return false;
     }
     return true;
   });
