@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
+import 'mana-font/css/mana.css';
 import { useGraphStore } from './stores/graphStore';
 import { useDeckStore } from './stores/deckStore';
 
