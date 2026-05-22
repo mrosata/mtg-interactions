@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Exiles an artifact',
   description: 'Exiles a target artifact from the battlefield, including multi-type "artifact or enchantment" effects.',
-  pairsWith: [],
+  pairsWith: ['trigger.artifact_leaves_battlefield'],
 };
 
 const PATTERN_OWN =

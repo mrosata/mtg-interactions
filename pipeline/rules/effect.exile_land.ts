@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Exiles a land',
   description: 'Exiles a target land from the battlefield.',
-  pairsWith: [],
+  pairsWith: ['trigger.land_leaves_battlefield'],
 };
 
 const PATTERN_OWN =

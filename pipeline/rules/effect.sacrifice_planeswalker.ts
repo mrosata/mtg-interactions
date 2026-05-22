@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Sacrifices a planeswalker',
   description: 'Sacrifices a planeswalker as part of its cost or effect.',
-  pairsWith: [],
+  pairsWith: ['trigger.planeswalker_leaves_battlefield'],
 };
 
 const PATTERN_OWN =

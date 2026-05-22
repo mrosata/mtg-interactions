@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Sacrifices an artifact',
   description: 'Sacrifices an artifact as part of its cost or effect. Includes broad "sacrifice a permanent" phrasing.',
-  pairsWith: [],
+  pairsWith: ['trigger.artifact_leaves_battlefield'],
 };
 
 const PATTERN_OWN =

@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Bounces or blinks a planeswalker',
   description: 'Returns a planeswalker to hand, or exiles and returns it.',
-  pairsWith: [],
+  pairsWith: ['trigger.planeswalker_leaves_battlefield'],
 };
 
 const PATTERN_RETURN_OWN =

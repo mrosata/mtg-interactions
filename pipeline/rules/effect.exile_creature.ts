@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Exiles a creature',
   description: 'Exiles a target creature from the battlefield, including replacement effects that exile instead of die.',
-  pairsWith: [],
+  pairsWith: ['trigger.creature_dies', 'trigger.creature_leaves_battlefield'],
 };
 
 const PATTERN_OWN =

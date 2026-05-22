@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Bounces or blinks an enchantment',
   description: 'Returns an enchantment to hand, or exiles and returns it.',
-  pairsWith: [],
+  pairsWith: ['trigger.enchantment_leaves_battlefield'],
 };
 
 const PATTERN_RETURN_OWN =

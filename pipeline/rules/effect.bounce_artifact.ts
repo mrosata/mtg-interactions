@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Bounces or blinks an artifact',
   description: 'Returns an artifact to hand, or exiles and returns it.',
-  pairsWith: [],
+  pairsWith: ['trigger.artifact_leaves_battlefield'],
 };
 
 const PATTERN_RETURN_OWN =

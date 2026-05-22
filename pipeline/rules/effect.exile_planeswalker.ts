@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Exiles a planeswalker',
   description: 'Exiles a target planeswalker from the battlefield, including "creature or planeswalker" effects.',
-  pairsWith: [],
+  pairsWith: ['trigger.planeswalker_leaves_battlefield'],
 };
 
 const PATTERN_OWN =

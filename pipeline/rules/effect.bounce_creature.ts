@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Bounces or blinks a creature',
   description: 'Returns a creature to hand, or exiles and returns it (re-triggering ETB).',
-  pairsWith: [],
+  pairsWith: ['trigger.creature_dies', 'trigger.creature_leaves_battlefield', 'trigger.another_creature_etb'],
 };
 
 // Matches "return target creature to its owner's hand",

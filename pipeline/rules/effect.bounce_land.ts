@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Bounces or blinks a land',
   description: 'Returns a land to hand, or exiles and returns it.',
-  pairsWith: [],
+  pairsWith: ['trigger.land_leaves_battlefield'],
 };
 
 const PATTERN_RETURN_OWN =

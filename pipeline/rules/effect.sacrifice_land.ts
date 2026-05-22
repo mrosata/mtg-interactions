@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Sacrifices a land',
   description: 'Sacrifices a land as part of its cost or effect.',
-  pairsWith: [],
+  pairsWith: ['trigger.land_leaves_battlefield'],
 };
 
 const PATTERN_OWN =

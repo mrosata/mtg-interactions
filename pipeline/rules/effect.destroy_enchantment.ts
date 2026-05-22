@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Destroys an enchantment',
   description: 'Destroys a target enchantment — directly, in an "artifact or enchantment" effect, or via a broad effect like "destroy target permanent".',
-  pairsWith: [],
+  pairsWith: ['trigger.enchantment_leaves_battlefield'],
 };
 
 // Pattern A: own type (and common multi-type "artifact or enchantment" phrasing).

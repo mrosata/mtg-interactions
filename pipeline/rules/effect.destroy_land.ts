@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Destroys a land',
   description: 'Destroys a target land — directly, via a basic/nonbasic land destruction effect, or via a broad effect like "destroy target permanent".',
-  pairsWith: [],
+  pairsWith: ['trigger.land_leaves_battlefield'],
 };
 
 const PATTERN_OWN =
