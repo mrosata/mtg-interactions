@@ -25,4 +25,26 @@ describe('effect.create_creature_token', () => {
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });
+
+  it('populates metadata.creatureTypes for a humans token', () => {
+    const out = rule.match('create a 1/1 white human soldier creature token');
+    expect(out).toBeTruthy();
+    expect((out as { metadata?: { creatureTypes?: string[] } }).metadata?.creatureTypes).toEqual(
+      expect.arrayContaining(['human']),
+    );
+  });
+
+  it('populates metadata.creatureTypes for an elves token (plural form)', () => {
+    // unlikely token text, but tests the plural pluralization fallback path
+    const out = rule.match('create two 1/1 green elf druid creature tokens');
+    expect((out as { metadata?: { creatureTypes?: string[] } }).metadata?.creatureTypes).toEqual(
+      expect.arrayContaining(['elf']),
+    );
+  });
+
+  it('omits metadata when no known tribe in the token type-line', () => {
+    const out = rule.match('create a 4/4 black demon creature token');
+    expect(out).toBeTruthy();
+    expect((out as { metadata?: unknown }).metadata).toBeUndefined();
+  });
 });
