@@ -31,3 +31,18 @@ export function subtypePattern(s: string): string {
   if (s.endsWith('s')) return `${s}(?:es)?`;
   return `${s}s?`;
 }
+
+export const THEME_TRIBES = [
+  'human', 'elf', 'faerie', 'goblin', 'knight',
+  'wizard', 'dwarf', 'zombie', 'vampire', 'merfolk',
+] as const;
+
+export type ThemeTribe = (typeof THEME_TRIBES)[number];
+
+// Simple noun-plural pattern for tribes; tribes never end in 's' in MTG.
+// Special-cased F-pluralization for elf/elves and dwarf/dwarves.
+export function tribePattern(s: string): string {
+  if (s === 'elf') return 'el(?:f|ves)';
+  if (s === 'dwarf') return 'dwar(?:f|ves)';
+  return `${s}s?`;
+}
