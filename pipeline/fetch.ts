@@ -1,12 +1,13 @@
 // pipeline/fetch.ts
 import type { Card, Color, Rarity } from '../shared/types';
+import { DEFAULT_CACHE_DIR, readCachedSet, writeCachedSet } from './cache';
 
 type ScryfallFace = {
   oracle_text?: string;
   image_uris?: { normal?: string; large?: string };
 };
 
-type ScryfallCard = {
+export type ScryfallCard = {
   oracle_id: string;
   name: string;
   set: string;
@@ -111,8 +112,22 @@ async function fetchWithBackoff(url: string): Promise<Response> {
   return fetch(url);
 }
 
-export async function fetchSetFromScryfall(setCode: string): Promise<Card[]> {
-  const cards: Card[] = [];
+export type FetchOptions = {
+  /**
+   * Directory to read/write raw Scryfall responses. Set to `null` to disable
+   * caching entirely (tests use this so mocked fetch responses aren't bypassed).
+   * Defaults to `<cwd>/.cache/scryfall`.
+   */
+  cacheDir?: string | null;
+  /**
+   * When true, ignore any cached file on read but still write the fresh response.
+   * Wired to the CLI's `--refresh` flag.
+   */
+  refresh?: boolean;
+};
+
+async function fetchRawSet(setCode: string): Promise<ScryfallCard[]> {
+  const raw: ScryfallCard[] = [];
   let url: string | undefined =
     `https://api.scryfall.com/cards/search?q=set:${encodeURIComponent(setCode)}&unique=cards`;
   let firstRequest = true;
@@ -125,8 +140,22 @@ export async function fetchSetFromScryfall(setCode: string): Promise<Card[]> {
       throw new Error(`Scryfall fetch failed: ${resp.status} ${resp.statusText}`);
     }
     const page = (await resp.json()) as ScryfallPage;
-    for (const raw of page.data) cards.push(stripScryfallCard(raw));
+    raw.push(...page.data);
     url = page.has_more ? page.next_page : undefined;
   }
-  return cards;
+  return raw;
+}
+
+export async function fetchSetFromScryfall(
+  setCode: string,
+  opts: FetchOptions = {},
+): Promise<Card[]> {
+  const cacheDir = opts.cacheDir === undefined ? DEFAULT_CACHE_DIR : opts.cacheDir;
+  if (cacheDir && !opts.refresh) {
+    const cached = readCachedSet(cacheDir, setCode);
+    if (cached) return cached.map((raw) => stripScryfallCard(raw as ScryfallCard));
+  }
+  const raw = await fetchRawSet(setCode);
+  if (cacheDir) writeCachedSet(cacheDir, setCode, raw);
+  return raw.map(stripScryfallCard);
 }

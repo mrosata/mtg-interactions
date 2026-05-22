@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build:cards": "tsx pipeline/index.ts",
+    "refresh:cards": "tsx pipeline/index.ts --refresh",
     "rule:coverage": "tsx pipeline/scripts/rule-coverage.ts",
     "rule:mine": "tsx pipeline/scripts/rule-mine.ts",
     "test": "vitest run",

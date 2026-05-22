@@ -1,6 +1,10 @@
 // pipeline/fetch.test.ts
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { stripScryfallCard, fetchSetFromScryfall } from './fetch';
+import { writeCachedSet } from './cache';
 import fixture from './fixtures/scryfall-tdm-sample.json' with { type: 'json' };
 
 describe('stripScryfallCard', () => {
@@ -53,7 +57,7 @@ describe('fetchSetFromScryfall', () => {
       ok: true,
       json: async () => fixture,
     }));
-    const cards = await fetchSetFromScryfall('tdm');
+    const cards = await fetchSetFromScryfall('tdm', { cacheDir: null });
     expect(cards).toHaveLength(5);
     expect(cards[0].name).toBe('Token Maker');
   });
@@ -64,6 +68,45 @@ describe('fetchSetFromScryfall', () => {
       status: 503,
       statusText: 'Service Unavailable',
     }));
-    await expect(fetchSetFromScryfall('tdm')).rejects.toThrow(/503/);
+    await expect(fetchSetFromScryfall('tdm', { cacheDir: null })).rejects.toThrow(/503/);
+  });
+});
+
+describe('fetchSetFromScryfall caching', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    dir = mkdtempSync(join(tmpdir(), 'mtg-graph-fetch-'));
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('skips fetch and uses cached data on subsequent calls', async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, json: async () => fixture });
+    vi.stubGlobal('fetch', fetchSpy);
+    await fetchSetFromScryfall('tdm', { cacheDir: dir });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(existsSync(join(dir, 'tdm.json'))).toBe(true);
+
+    const cards = await fetchSetFromScryfall('tdm', { cacheDir: dir });
+    expect(fetchSpy).toHaveBeenCalledTimes(1); // unchanged — cache hit
+    expect(cards).toHaveLength(5);
+    expect(cards[0].name).toBe('Token Maker');
+  });
+
+  it('refresh=true bypasses cache read but still writes', async () => {
+    writeCachedSet(dir, 'tdm', []); // pretend old cache is empty
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, json: async () => fixture });
+    vi.stubGlobal('fetch', fetchSpy);
+    const cards = await fetchSetFromScryfall('tdm', { cacheDir: dir, refresh: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(cards).toHaveLength(5);
+    // verify the file was overwritten with fresh data
+    const cards2 = await fetchSetFromScryfall('tdm', { cacheDir: dir });
+    expect(cards2).toHaveLength(5);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });

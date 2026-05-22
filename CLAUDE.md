@@ -40,7 +40,8 @@ From repo root:
 - `npm test` — pipeline + shared types
 - `npm run build:cards -- --set <CODE>` — single set → `app/public/data/cards-<CODE>.json`
 - `npm run build:cards -- --sets a,b,c` — multiple sets, merged + deduped by `oracleId`
-- `npm run build:cards -- --standard` — all 17 Standard sets (see `shared/sets.ts`) → `cards-standard.json`. This is what the app loads by default.
+- `npm run build:cards -- --standard` — all 17 Standard sets (see `shared/sets.ts`) → `cards-standard.json`. This is what the app loads by default. Reads from `.cache/scryfall/<set>.json` if present; otherwise hits Scryfall and writes the cache.
+- `npm run refresh:cards -- --standard` — same as `build:cards` but bypasses the cache to force a re-download.
 - `npm run rule:coverage -- <tagId>` — per-rule audit: match count, 10 random positives, 20 near-miss unmatched cards (uses each rule's `nearMiss` lexicon).
 - `npm run rule:coverage -- --all` — one-line summary per rule + aggregate "taggable %" at the bottom.
 - `npm run rule:coverage -- --pairings` — validate that every `pairsWith` reference resolves to a real tag id.

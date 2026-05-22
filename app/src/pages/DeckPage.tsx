@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import FilterPanel from '../components/FilterPanel';
 import CardGrid from '../components/CardGrid';
@@ -16,20 +16,24 @@ export default function DeckPage() {
   const focusedId = searchParams.get('card');
   const focused = focusedId ? cardsMap.get(focusedId) ?? null : null;
 
-  const gridWrapperRef = useRef<HTMLDivElement | null>(null);
-  const [gridSize, setGridSize] = useState({ width: 800, height: 600 });
+  const [gridSize, setGridSize] = useState({ width: 0, height: 0 });
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
-  useEffect(() => {
-    const el = gridWrapperRef.current;
+  const gridWrapperRef = useCallback((el: HTMLDivElement | null) => {
+    resizeObserverRef.current?.disconnect();
+    resizeObserverRef.current = null;
     if (!el) return;
-    const ro = new ResizeObserver((entries) => {
-      const e = entries[0];
-      if (!e) return;
-      setGridSize({ width: e.contentRect.width, height: e.contentRect.height });
-    });
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      setGridSize({ width: rect.width, height: rect.height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+    resizeObserverRef.current = ro;
   }, []);
+
+  useEffect(() => () => resizeObserverRef.current?.disconnect(), []);
 
   const setFocusedId = (id: string | null) => {
     setSearchParams((prev) => {
@@ -43,13 +47,16 @@ export default function DeckPage() {
   const filtered = useMemo(() => applyFilter(cards, filter), [cards, filter]);
 
   return (
-    <div className="flex h-[calc(100vh-49px)]">
-      <div className="w-[240px] shrink-0">
+    <div className="flex h-full min-h-0">
+      <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-neutral-800 bg-[#0c0c0c]">
         <FilterPanel value={filter} onChange={setFilter} cards={cards} tagCatalog={tagCatalog} />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="px-4 py-2 text-sm text-neutral-400">{filtered.length} cards</div>
-        <div ref={gridWrapperRef} className="min-h-0 flex-1">
+      </aside>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center gap-3 border-b border-neutral-900 px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-neutral-500">
+          <span className="font-mono text-neutral-300">{filtered.length.toLocaleString()}</span>
+          <span>cards</span>
+        </div>
+        <div ref={gridWrapperRef} className="min-h-0 min-w-0 flex-1 overflow-hidden">
           <CardGrid
             cards={filtered}
             onCardClick={(c) => setFocusedId(c.oracleId)}
@@ -59,7 +66,7 @@ export default function DeckPage() {
         </div>
       </div>
       {focused && (
-        <div className="w-[420px] shrink-0">
+        <div className="h-full w-[420px] shrink-0 border-l border-neutral-800">
           <CardDetailDrawer
             card={focused}
             onFocusCard={setFocusedId}
@@ -67,7 +74,7 @@ export default function DeckPage() {
           />
         </div>
       )}
-      <div className="w-[360px] shrink-0 overflow-y-auto border-l border-neutral-800">
+      <div className="scrollbar-slim h-full w-[360px] shrink-0 overflow-y-auto border-l border-neutral-800">
         <DeckPanel onCardClick={setFocusedId} />
       </div>
     </div>

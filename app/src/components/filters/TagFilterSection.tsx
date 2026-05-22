@@ -108,9 +108,17 @@ export default function TagFilterSection({
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
-          className="text-xs uppercase tracking-wide text-neutral-400 hover:text-neutral-200"
+          className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400 hover:text-neutral-200"
         >
-          <span aria-hidden="true">{collapsed ? '▸' : '▾'}</span> <span>{title}</span>
+          <span aria-hidden="true" className="inline-block w-3 text-neutral-500">
+            {collapsed ? '▸' : '▾'}
+          </span>
+          <span>{title}</span>
+          {selected.length > 0 && (
+            <span className="ml-1 rounded bg-amber-500/15 px-1.5 text-[10px] tracking-normal text-amber-400">
+              {selected.length}
+            </span>
+          )}
         </button>
       </div>
       <SelectedTagChips
@@ -125,9 +133,9 @@ export default function TagFilterSection({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${title.toLowerCase()}…`}
-            className="mt-1 w-full bg-neutral-900 px-2 py-1 text-sm"
+            className="mt-2 w-full rounded border border-neutral-800 bg-neutral-900 px-2 py-1 text-sm focus:border-neutral-600 focus:outline-none"
           />
-          {renderBody()}
+          <div className="scrollbar-slim max-h-72 overflow-y-auto pr-1">{renderBody()}</div>
         </>
       )}
     </div>

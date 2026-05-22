@@ -13,7 +13,7 @@ describe('pipeline end-to-end (fixture)', () => {
   it('produces a stable artifact from the fixture set', () => {
     const cards = fixture.data
       .map((raw: any) => stripScryfallCard(raw))
-      .map((c) => ({ ...c, tags: applyRules(normalizeOracleText(c.oracleText, c.name), allRules) }));
+      .map((c) => ({ ...c, tags: applyRules(normalizeOracleText(c.oracleText, c.name), c, allRules) }));
     const edges = buildEdges(cards, tagCatalog);
 
     // assertions against known shapes

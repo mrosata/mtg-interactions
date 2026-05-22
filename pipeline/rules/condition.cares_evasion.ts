@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'condition',
   label: 'Cares about evasion',
   description: 'References creatures with flying, menace, or intimidate as a payoff group.',
-  pairsWith: ['effect.has_evasion'],
+  pairsWith: ['effect.has_evasion_intrinsic', 'effect.grants_evasion'],
 };
 
 // Payoff phrasings that scope to a group of evasion-keyworded creatures:

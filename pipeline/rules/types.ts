@@ -1,5 +1,5 @@
 // pipeline/rules/types.ts
-import type { TagAxis } from '../../shared/types';
+import type { Card, TagAxis } from '../../shared/types';
 
 export type TagMatch = {
   evidence: string;
@@ -15,6 +15,17 @@ export type NearMissSpec = {
 export type Rule = {
   id: string;            // matches a TagDef.tagId
   axis: TagAxis;
-  match: (normalizedText: string) => boolean | TagMatch;
+  /**
+   * Match against the normalized oracle text. The common case. Either `match`
+   * or `matchCard` must be defined; if both are defined, the rule fires when
+   * EITHER produces a match (the text result wins on dual hits).
+   */
+  match?: (normalizedText: string) => boolean | TagMatch;
+  /**
+   * Match against structured card fields (e.g. `keywords`, `subtypes`) that
+   * aren't reliably recoverable from the oracle text. Use sparingly — text
+   * matching is the convention.
+   */
+  matchCard?: (card: Card) => boolean | TagMatch;
   nearMiss?: NearMissSpec; // optional on legacy v0.6 rules; required on all rules added in v0.7
 };

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { Filter } from '../lib/filter';
 import { applyFilter } from '../lib/filter';
 import type { Card, Color, TagDef } from '@shared/types';
@@ -74,98 +74,140 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
   }, [baseFiltered]);
 
   const selectedTags = value.tags ?? [];
+  const [setsCollapsed, setSetsCollapsed] = useState(false);
 
   return (
-    <div className="space-y-3 overflow-y-auto border-r border-neutral-800 p-4">
-      <div>
-        <label className="block text-xs uppercase tracking-wide text-neutral-400">Colors</label>
-        <div className="mt-1 flex gap-1">
+    <div className="scrollbar-slim flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-4">
+      <section>
+        <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+          Colors
+        </label>
+        <div className="mt-2 flex gap-1">
           {COLORS.map((c) => (
             <button
               key={c}
               onClick={() => toggleColor(c)}
-              className={`h-7 w-7 rounded border ${value.colors?.includes(c) ? 'bg-amber-500 text-black' : 'border-neutral-700'}`}
+              className={`h-7 w-7 rounded border text-sm font-semibold transition ${
+                value.colors?.includes(c)
+                  ? 'border-amber-500 bg-amber-500 text-black'
+                  : 'border-neutral-800 text-neutral-300 hover:border-neutral-600'
+              }`}
             >
               {c}
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
-      <div>
-        <label className="block text-xs uppercase tracking-wide text-neutral-400">CMC max</label>
+      <section>
+        <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+          CMC max
+        </label>
         <input
           type="number"
-          min={0} max={20}
+          min={0}
+          max={20}
           value={value.cmcMax ?? ''}
-          onChange={(e) => onChange({ ...value, cmcMax: e.target.value === '' ? undefined : Number(e.target.value) })}
-          className="mt-1 w-20 bg-neutral-900 px-2 py-1"
+          onChange={(e) =>
+            onChange({
+              ...value,
+              cmcMax: e.target.value === '' ? undefined : Number(e.target.value),
+            })
+          }
+          className="mt-2 w-20 rounded border border-neutral-800 bg-neutral-900 px-2 py-1 text-sm focus:border-neutral-600 focus:outline-none"
         />
-      </div>
+      </section>
 
-      <div>
-        <label htmlFor="text-filter" className="block text-xs uppercase tracking-wide text-neutral-400">Oracle text</label>
+      <section>
+        <label
+          htmlFor="text-filter"
+          className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500"
+        >
+          Oracle text
+        </label>
         <input
           id="text-filter"
           type="text"
           value={value.text ?? ''}
           onChange={(e) => onChange({ ...value, text: e.target.value || undefined })}
-          className="mt-1 w-full bg-neutral-900 px-2 py-1"
+          className="mt-2 w-full rounded border border-neutral-800 bg-neutral-900 px-2 py-1 text-sm focus:border-neutral-600 focus:outline-none"
         />
-      </div>
+      </section>
 
-      <div>
+      <section className="border-t border-neutral-900 pt-3">
         <div className="flex items-center justify-between">
-          <label className="block text-xs uppercase tracking-wide text-neutral-400">Sets</label>
+          <button
+            type="button"
+            onClick={() => setSetsCollapsed((c) => !c)}
+            className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400 hover:text-neutral-200"
+          >
+            <span aria-hidden="true" className="inline-block w-3 text-neutral-500">
+              {setsCollapsed ? '▸' : '▾'}
+            </span>
+            <span>Sets</span>
+            {value.sets?.length ? (
+              <span className="ml-1 rounded bg-amber-500/15 px-1.5 text-[10px] tracking-normal text-amber-400">
+                {value.sets.length}
+              </span>
+            ) : null}
+          </button>
           {value.sets?.length ? (
             <button
               onClick={() => onChange({ ...value, sets: undefined })}
-              className="text-xs text-neutral-500 hover:text-neutral-300"
+              className="text-[10px] uppercase tracking-wider text-neutral-500 hover:text-neutral-300"
             >
               Clear
             </button>
           ) : null}
         </div>
-        <ul className="mt-1 space-y-1">
-          {STANDARD_SETS.map((s) => {
-            const checked = value.sets?.includes(s.code) ?? false;
-            return (
-              <li key={s.code}>
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleSet(s.code)}
-                    className="h-3.5 w-3.5"
-                  />
-                  <span className="font-mono text-xs uppercase text-neutral-500">{s.code}</span>
-                  <span className="truncate text-neutral-200">{s.name}</span>
-                </label>
-              </li>
-            );
+        {!setsCollapsed && (
+          <ul className="scrollbar-slim mt-2 max-h-64 space-y-1 overflow-y-auto pr-1">
+            {STANDARD_SETS.map((s) => {
+              const checked = value.sets?.includes(s.code) ?? false;
+              return (
+                <li key={s.code}>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleSet(s.code)}
+                      className="h-3.5 w-3.5 accent-amber-500"
+                    />
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-neutral-500">
+                      {s.code}
+                    </span>
+                    <span className="truncate text-neutral-200">{s.name}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="border-t border-neutral-900 pt-3">
+        <TagFilterSection
+          title="Interactions"
+          tags={interactionTags}
+          groupByAxis
+          selected={selectedTags.filter((id) => {
+            const def = tagCatalog.get(id);
+            return def && (def.category ?? 'interaction') !== 'theme';
           })}
-        </ul>
-      </div>
+          onToggle={toggleTag}
+        />
+      </section>
 
-      <TagFilterSection
-        title="Interactions"
-        tags={interactionTags}
-        groupByAxis
-        selected={selectedTags.filter((id) => {
-          const def = tagCatalog.get(id);
-          return def && (def.category ?? 'interaction') !== 'theme';
-        })}
-        onToggle={toggleTag}
-      />
-
-      <TagFilterSection
-        title="Deck themes"
-        tags={themeTags}
-        pinnedTagIds={pinnedThemeIds}
-        selected={selectedTags.filter((id) => tagCatalog.get(id)?.category === 'theme')}
-        onToggle={toggleTag}
-        zeroResultPreview={themeZeroResult}
-      />
+      <section className="border-t border-neutral-900 pt-3">
+        <TagFilterSection
+          title="Deck themes"
+          tags={themeTags}
+          pinnedTagIds={pinnedThemeIds}
+          selected={selectedTags.filter((id) => tagCatalog.get(id)?.category === 'theme')}
+          onToggle={toggleTag}
+          zeroResultPreview={themeZeroResult}
+        />
+      </section>
     </div>
   );
 }
