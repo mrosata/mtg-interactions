@@ -52,6 +52,7 @@ export default function ManaSymbol({ token }: Props) {
   if (!KNOWN.test(inner)) {
     return (
       <span
+        role="img"
         className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-neutral-700 px-1 text-[9px] font-bold text-neutral-100"
         aria-label={inner}
       >
