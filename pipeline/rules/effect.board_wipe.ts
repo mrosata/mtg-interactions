@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Sweeps the board',
   description: 'Destroys or exiles all creatures (or all of a category) at once.',
-  pairsWith: ['trigger.creature_dies', 'trigger.permanent_leaves_battlefield'],
+  pairsWith: ['trigger.creature_dies', 'trigger.creature_leaves_battlefield', 'trigger.permanent_leaves_battlefield'],
 };
 
 // "destroy|exile all|each [adjectives ...] (creatures|permanents|artifacts|enchantments|...)"

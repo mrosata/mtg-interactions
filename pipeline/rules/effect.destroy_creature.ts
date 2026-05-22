@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Destroys a creature',
   description: 'Destroys a target creature — directly, in a board wipe scoped to creatures, or via a broad effect like "destroy target permanent" that necessarily covers creatures.',
-  pairsWith: ['trigger.creature_dies', 'trigger.permanent_leaves_battlefield'],
+  pairsWith: ['trigger.creature_dies', 'trigger.creature_leaves_battlefield'],
 };
 
 // Pattern A: own type.
