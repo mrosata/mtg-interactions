@@ -1,15 +1,28 @@
+import { useMemo } from 'react';
 import type { Filter } from '../lib/filter';
-import type { Color } from '@shared/types';
+import { applyFilter } from '../lib/filter';
+import type { Card, Color, TagDef } from '@shared/types';
 import { STANDARD_SETS } from '@shared/sets';
+import { useDeckStore } from '../stores/deckStore';
+import { useGraphStore } from '../stores/graphStore';
+import { deckThemes } from '../lib/deckThemes';
+import TagFilterSection from './filters/TagFilterSection';
 
 const COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
 
 type Props = {
   value: Filter;
   onChange: (next: Filter) => void;
+  cards: Card[];
+  tagCatalog: Map<string, TagDef>;
 };
 
-export default function FilterPanel({ value, onChange }: Props) {
+export default function FilterPanel({ value, onChange, cards, tagCatalog }: Props) {
+  const activeDeck = useDeckStore((s) =>
+    s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
+  );
+  const graphCards = useGraphStore((s) => s.cards);
+
   const toggleColor = (c: Color) => {
     const colors = value.colors ?? [];
     onChange({
@@ -25,6 +38,42 @@ export default function FilterPanel({ value, onChange }: Props) {
       sets: sets.includes(code) ? sets.filter((s) => s !== code) : [...sets, code],
     });
   };
+
+  const toggleTag = (id: string) => {
+    const tags = value.tags ?? [];
+    onChange({
+      ...value,
+      tags: tags.includes(id) ? tags.filter((t) => t !== id) : [...tags, id],
+    });
+  };
+
+  const allTags = useMemo(() => Array.from(tagCatalog.values()), [tagCatalog]);
+  const interactionTags = useMemo(
+    () => allTags.filter((t) => (t.category ?? 'interaction') !== 'theme'),
+    [allTags],
+  );
+  const themeTags = useMemo(
+    () => allTags.filter((t) => t.category === 'theme'),
+    [allTags],
+  );
+  const pinnedThemeIds = useMemo(
+    () => (activeDeck ? deckThemes(activeDeck, graphCards, tagCatalog) : []),
+    [activeDeck, graphCards, tagCatalog],
+  );
+
+  const baseFiltered = useMemo(() => applyFilter(cards, value), [cards, value]);
+  const themeZeroResult = useMemo(() => {
+    const cache = new Map<string, boolean>();
+    return (tagId: string) => {
+      const cached = cache.get(tagId);
+      if (cached !== undefined) return cached;
+      const result = !baseFiltered.some((c) => c.tags.some((t) => t.tagId === tagId));
+      cache.set(tagId, result);
+      return result;
+    };
+  }, [baseFiltered]);
+
+  const selectedTags = value.tags ?? [];
 
   return (
     <div className="space-y-3 overflow-y-auto border-r border-neutral-800 p-4">
@@ -97,6 +146,26 @@ export default function FilterPanel({ value, onChange }: Props) {
           })}
         </ul>
       </div>
+
+      <TagFilterSection
+        title="Interactions"
+        tags={interactionTags}
+        groupByAxis
+        selected={selectedTags.filter((id) => {
+          const def = tagCatalog.get(id);
+          return def && (def.category ?? 'interaction') !== 'theme';
+        })}
+        onToggle={toggleTag}
+      />
+
+      <TagFilterSection
+        title="Deck themes"
+        tags={themeTags}
+        pinnedTagIds={pinnedThemeIds}
+        selected={selectedTags.filter((id) => tagCatalog.get(id)?.category === 'theme')}
+        onToggle={toggleTag}
+        zeroResultPreview={themeZeroResult}
+      />
     </div>
   );
 }

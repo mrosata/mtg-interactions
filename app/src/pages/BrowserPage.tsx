@@ -10,6 +10,7 @@ import ActiveTagFilter from '../components/ActiveTagFilter';
 export default function BrowserPage() {
   const status = useGraphStore((s) => s.status);
   const cardsMap = useGraphStore((s) => s.cards);
+  const tagCatalog = useGraphStore((s) => s.tagCatalog);
   const cards = useMemo(() => Array.from(cardsMap.values()), [cardsMap]);
   const [filter, setFilter] = useState<Filter>({});
   const [searchParams, setSearchParams] = useSearchParams();
@@ -52,7 +53,7 @@ export default function BrowserPage() {
 
   return (
     <div className="grid grid-cols-[240px_1fr] h-[calc(100vh-49px)]">
-      <FilterPanel value={filter} onChange={setFilter} />
+      <FilterPanel value={filter} onChange={setFilter} cards={cards} tagCatalog={tagCatalog} />
       <div className="relative">
         <div className="flex items-center gap-3 px-4 py-2 text-sm text-neutral-400">
           <span>{filtered.length} cards</span>
