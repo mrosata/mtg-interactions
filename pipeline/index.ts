@@ -1,6 +1,6 @@
 // pipeline/index.ts
 import { resolve } from 'node:path';
-import type { Artifact, Card } from '../shared/types';
+import type { Artifact, Card, TagDef } from '../shared/types';
 import { STANDARD_SET_CODES } from '../shared/sets';
 import { fetchSetFromScryfall } from './fetch';
 import { DEFAULT_CACHE_DIR } from './cache';
@@ -14,6 +14,7 @@ import { normalizeOracleText } from './normalize';
 import { applyRules } from './rules/runner';
 import { allRules } from './rules';
 import { tagCatalog, RULE_VERSION } from './catalog';
+import { expandChildren } from './tag-expansion';
 import { buildEdges } from './graph';
 import { mergeCardsAcrossSets } from './merge';
 import { writeArtifact } from './emit';
@@ -48,9 +49,12 @@ function parseArgs(argv: string[]): Args {
 }
 
 function tagCards(cards: Card[]): Card[] {
+  const tagDefById: Record<string, TagDef> = Object.fromEntries(
+    tagCatalog.map((d) => [d.tagId, d]),
+  );
   return cards.map((c) => {
     const normalized = normalizeOracleText(c.oracleText, c.name);
-    const tags = applyRules(normalized, c, allRules);
+    const tags = expandChildren(applyRules(normalized, c, allRules), tagDefById);
     return { ...c, tags };
   });
 }
