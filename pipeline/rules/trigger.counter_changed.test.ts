@@ -15,4 +15,13 @@ describe('trigger.counter_changed', () => {
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });
+
+  it.each([
+    ['whenever a +1/+1 counter is put on a creature you control'],
+    ['whenever one or more counters are placed on a permanent'],
+    ['whenever a counter is removed from a creature'],
+    ['whenever you put a counter on a permanent'],
+  ])('matches (added): %s', (text) => {
+    expect(rule.match(text)).toBeTruthy();
+  });
 });
