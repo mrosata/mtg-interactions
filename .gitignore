@@ -15,3 +15,4 @@ shared/*.js
 app/tests/**/*.js
 app/test-results/
 app/tsconfig.tsbuildinfo
+.superpowers/
