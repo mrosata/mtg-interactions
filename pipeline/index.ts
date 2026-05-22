@@ -48,6 +48,8 @@ function tagCards(cards: Card[]): Card[] {
 }
 
 async function main() {
+  const { ensureWarmed } = await import('./rules');
+  await ensureWarmed();
   const args = parseArgs(process.argv.slice(2));
 
   const fetched: Card[] = [];
