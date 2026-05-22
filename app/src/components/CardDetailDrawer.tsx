@@ -5,6 +5,7 @@ import { useDeckStore } from '../stores/deckStore';
 import TagChip from './TagChip';
 import InteractionsPanel from './InteractionsPanel';
 import AddToDeckButton from './AddToDeckButton';
+import OracleText from './OracleText';
 
 type Props = {
   card: Card;
@@ -41,7 +42,9 @@ export default function CardDetailDrawer({ card, onFocusCard, onClose }: Props) 
           <span className="text-xs text-amber-400">{inDeckCount} in deck</span>
         )}
       </div>
-      <p className="mt-2 whitespace-pre-wrap text-sm">{card.oracleText}</p>
+      <p className="mt-2 whitespace-pre-wrap text-sm">
+        <OracleText text={card.oracleText} />
+      </p>
       <div className="mt-3 flex flex-wrap gap-1">
         {card.tags.map((t, i) => (
           <TagChip key={`${t.tagId}-${i}`} tag={t} def={tagCatalog.get(t.tagId)} />
