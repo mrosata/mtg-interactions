@@ -42,8 +42,14 @@ describe('graphStore.hydrate', () => {
   });
 
   it('sets status to error on fetch failure', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, statusText: 'Internal Server Error' }));
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await useGraphStore.getState().hydrate('/data/cards-t.json');
     expect(useGraphStore.getState().status).toBe('error');
+    expect(errSpy).toHaveBeenCalledWith(
+      '[graphStore] hydrate failed: response not ok',
+      500,
+      'Internal Server Error',
+    );
   });
 });

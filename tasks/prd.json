@@ -120,8 +120,8 @@
         "Typecheck passes"
       ],
       "priority": 8,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Added two console.error calls in app/src/stores/graphStore.ts:hydrate. The non-OK response branch now logs `[graphStore] hydrate failed: response not ok` with status + statusText before flipping status to 'error'. The catch block now binds the error (was bare `catch {}`) and logs `[graphStore] hydrate failed:` with the err object before flipping status to 'error'. Updated the existing 'sets status to error on fetch failure' test in graphStore.test.ts to (a) include a `statusText` on the mocked 500 response, (b) spy on console.error with mockImplementation to suppress noise in test output, and (c) assert the spy was called with the expected args — so the log is now covered by the regression test, not just incidental. No new test file needed; the existing fetch-failure case naturally exercises the non-OK branch and the catch branch isn't trivially testable without breaking JSON parsing (deferred — the assertion on the non-OK branch is enough to lock in the behavior). Verified: npm --prefix app test — 22 files / 129 tests pass; npm --prefix app run build — tsc -b + vite build succeed."
     },
     {
       "id": "US-009",

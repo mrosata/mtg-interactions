@@ -122,3 +122,24 @@
 - To add typed metadata for a new tag, add an entry to `TagMetadataMap` in `shared/types.ts` and use `hasTagId(tag, '<new.id>')` at the consumer call site. Don't reintroduce `tag.metadata as { ... }` casts — they defeat the whole point of the map.
 - The rule-side type (`TagMatch.metadata: Record<string, unknown>`) is intentionally unchanged. Rules emit metadata loosely; only consumers narrow on tagId. If you want stricter rule-side typing too, that's a follow-up — it would require touching every rule that emits metadata.
 - `effect.has_first_strike` still emits `{ doubleStrike: true }` metadata and is **not** in `TagMetadataMap`. The graph builder doesn't consume that metadata, so there's no consumer cast to remove. If a future consumer reads `doubleStrike`, add the entry then.
+
+## US-008 — Log hydration errors in graphStore (done 2026-05-23)
+
+**What changed**
+- `app/src/stores/graphStore.ts`: `hydrate` previously swallowed both failure paths silently — the non-OK response branch just flipped status to `'error'`, and the outer `try { } catch { }` was bare. Both now log first.
+  - Non-OK response: `console.error('[graphStore] hydrate failed: response not ok', resp.status, resp.statusText)`.
+  - Outer catch: bound the error (`catch (err)`) and `console.error('[graphStore] hydrate failed:', err)`.
+- `app/src/stores/graphStore.test.ts`: the existing `'sets status to error on fetch failure'` test now (a) sets `statusText: 'Internal Server Error'` on the mocked 500, (b) spies on `console.error` with a `mockImplementation` to keep the assertion output clean, and (c) asserts the spy was called with the exact 3-arg log shape. That locks in the non-OK log under regression and keeps the test runner output noise-free.
+
+**Scope choices**
+- US-007 (artifact cache wiring) sits right behind this in priority and **will** add code paths that can throw (Dexie read, schema mismatch). Landing the logging first means when US-007 lands you'll see the actual error, not a silent `status: 'error'`.
+- The catch branch is not explicitly tested — provoking it would require breaking JSON parsing or the post-fetch mapping in a way that's far enough from the public API that the test mostly exercises mock plumbing. The non-OK assertion is enough to lock the log-then-set-error ordering; the catch branch is a one-liner that mirrors it. If you wanted to test it, mock `fetch` to return `{ ok: true, json: async () => { throw new Error('boom'); } }` and assert the spy got `'[graphStore] hydrate failed:'` + an Error — that's the smallest reasonable case if a future bug demands coverage.
+- Did **not** touch the silent `db.artifactCache.put(...).catch(() => undefined)` — that's intentional fire-and-forget cache writes; surfacing those would be a different (and probably wrong) design choice.
+
+**Verification**
+- `npm --prefix app test` — 22 files, 129/129 tests pass.
+- `npm --prefix app run build` — tsc -b + vite build succeed.
+
+**Note for the next person**
+- US-007 is up next. The hydrate function now has clean failure logs; when you add the IndexedDB read path, route any Dexie errors through the same `catch (err) { console.error('[graphStore] hydrate failed:', err); ... }` shape so the diagnostics stay consistent. Don't introduce a separate `[graphStore] cache miss:` log for the *expected* cache-miss case — that's not an error, that's the happy path on first load or after a `ruleVersion` bump.
+- If you ever need to silence the fetch-failure log in a test (e.g. parameterized tests that intentionally probe error paths), use the same `vi.spyOn(console, 'error').mockImplementation(() => {})` pattern shown in `graphStore.test.ts` — don't stub `console.error` globally in `setup.ts`; that would hide real errors elsewhere.

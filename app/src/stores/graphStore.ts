@@ -25,6 +25,7 @@ export const useGraphStore = create<GraphState>((set) => ({
     try {
       const resp = await fetch(url);
       if (!resp.ok) {
+        console.error('[graphStore] hydrate failed: response not ok', resp.status, resp.statusText);
         set({ status: 'error' });
         return;
       }
@@ -55,7 +56,8 @@ export const useGraphStore = create<GraphState>((set) => ({
         ruleVersion: artifact.ruleVersion,
         status: 'ready',
       });
-    } catch {
+    } catch (err) {
+      console.error('[graphStore] hydrate failed:', err);
       set({ status: 'error' });
     }
   },
