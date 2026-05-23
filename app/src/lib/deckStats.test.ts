@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { typeCounts, manaCurveBuckets } from './deckStats';
+import { typeCounts, manaCurveBuckets, colorPipDistribution } from './deckStats';
 import type { Card } from '@shared/types';
 import type { Deck } from './db';
 
@@ -73,5 +73,63 @@ describe('manaCurveBuckets', () => {
       { oracleId: 'land', count: 24 },
     ]);
     expect(manaCurveBuckets(d, cards)).toEqual([1, 0, 0, 2, 0, 0, 0, 2]);
+  });
+});
+
+describe('colorPipDistribution', () => {
+  const zero = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+
+  it('returns all zeros for an empty deck', () => {
+    expect(colorPipDistribution(deck([]), new Map())).toEqual(zero);
+  });
+
+  it('counts pure pips weighted by entry count', () => {
+    const cards = new Map<string, Card>([
+      ['bolt', card('bolt', ['Instant'], { manaCost: '{R}' })],
+      ['rage', card('rage', ['Sorcery'], { manaCost: '{2}{R}{R}' })],
+    ]);
+    const d = deck([
+      { oracleId: 'bolt', count: 4 },
+      { oracleId: 'rage', count: 2 },
+    ]);
+    expect(colorPipDistribution(d, cards)).toEqual({ W: 0, U: 0, B: 0, R: 8, G: 0 });
+  });
+
+  it('hybrid pips contribute 0.5 to each side', () => {
+    const cards = new Map<string, Card>([
+      ['hybrid', card('hybrid', ['Creature'], { manaCost: '{W/U}' })],
+    ]);
+    const d = deck([{ oracleId: 'hybrid', count: 2 }]);
+    expect(colorPipDistribution(d, cards)).toEqual({ W: 1, U: 1, B: 0, R: 0, G: 0 });
+  });
+
+  it('phyrexian pips count fully toward the color', () => {
+    const cards = new Map<string, Card>([
+      ['gitaxian', card('gitaxian', ['Sorcery'], { manaCost: '{U/P}' })],
+    ]);
+    const d = deck([{ oracleId: 'gitaxian', count: 4 }]);
+    expect(colorPipDistribution(d, cards)).toEqual({ W: 0, U: 4, B: 0, R: 0, G: 0 });
+  });
+
+  it('ignores lands, colorless, and generic mana', () => {
+    const cards = new Map<string, Card>([
+      ['land', card('land', ['Land'], { manaCost: null })],
+      ['gen', card('gen', ['Artifact'], { manaCost: '{3}{C}' })],
+      ['mox', card('mox', ['Artifact'], { manaCost: null })],
+    ]);
+    const d = deck([
+      { oracleId: 'land', count: 24 },
+      { oracleId: 'gen', count: 4 },
+      { oracleId: 'mox', count: 1 },
+    ]);
+    expect(colorPipDistribution(d, cards)).toEqual(zero);
+  });
+
+  it('2-brid pips contribute 0.5 to the colored side only', () => {
+    const cards = new Map<string, Card>([
+      ['flagstones', card('flagstones', ['Creature'], { manaCost: '{2/W}{2/W}' })],
+    ]);
+    const d = deck([{ oracleId: 'flagstones', count: 4 }]);
+    expect(colorPipDistribution(d, cards)).toEqual({ W: 4, U: 0, B: 0, R: 0, G: 0 });
   });
 });

@@ -1,4 +1,4 @@
-import type { Card } from '@shared/types';
+import type { Card, Color } from '@shared/types';
 import type { Deck } from './db';
 
 export const TYPE_ORDER = [
@@ -49,4 +49,49 @@ export function manaCurveBuckets(
     buckets[idx] += entry.count;
   }
   return buckets;
+}
+
+const WUBRG: readonly Color[] = ['W', 'U', 'B', 'R', 'G'];
+
+function pipContribution(symbol: string): Partial<Record<Color, number>> {
+  const s = symbol.toLowerCase();
+  if (WUBRG.map((c) => c.toLowerCase()).includes(s)) {
+    return { [s.toUpperCase() as Color]: 1 };
+  }
+  if (/^[wubrg]\/p$/.test(s)) {
+    const c = (s[0] as string).toUpperCase() as Color;
+    return { [c]: 1 };
+  }
+  if (/^2\/[wubrg]$/.test(s)) {
+    const c = (s[2] as string).toUpperCase() as Color;
+    return { [c]: 0.5 };
+  }
+  if (/^[wubrg]\/[wubrg]$/.test(s)) {
+    const a = (s[0] as string).toUpperCase() as Color;
+    const b = (s[2] as string).toUpperCase() as Color;
+    return { [a]: 0.5, [b]: 0.5 };
+  }
+  return {};
+}
+
+export function colorPipDistribution(
+  deck: Deck,
+  cards: Map<string, Card>,
+): Record<Color, number> {
+  const out: Record<Color, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+  for (const entry of deck.cards) {
+    const card = cards.get(entry.oracleId);
+    if (!card) continue;
+    if (card.types.includes('Land')) continue;
+    if (!card.manaCost) continue;
+    const tokens = card.manaCost.match(/\{[^}]+\}/g) ?? [];
+    for (const token of tokens) {
+      const inner = token.slice(1, -1);
+      const contrib = pipContribution(inner);
+      for (const c of WUBRG) {
+        out[c] += (contrib[c] ?? 0) * entry.count;
+      }
+    }
+  }
+  return out;
 }
