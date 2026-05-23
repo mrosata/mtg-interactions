@@ -13,6 +13,8 @@ export const tagDef: TagDef = {
 const PATTERNS = [
   // direct put: "put a/N +1/+1 counter(s) on ..."
   /\bputs? (?:a |an |another |\d+ |that many |x |one |two |three |four |five |six |seven |eight |target |any number of |up to (?:a |an |\d+ |one |two |three )?)?\+1\/\+1 counters? on/,
+  // multi-target distribute: "distribute N +1/+1 counters among <targets>"
+  /\bdistributes? (?:\d+ |x |that many |one |two |three |four |five )?\+1\/\+1 counters? among/,
   // ETB modifier: "enters [the battlefield] with a/N +1/+1 counter(s) on"
   /enters? (?:the battlefield )?with (?:a |an |another |\d+ |one |two |three )?\+1\/\+1 counters?/,
   // blink/return-with: "return ... with a +1/+1 counter on"

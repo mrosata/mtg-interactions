@@ -31,6 +31,13 @@ const PATTERNS = [
   /\badds?\s+(?:an additional\s+)?(?:\d+|x|one|two|three|four|five|six|seven|eight|nine|ten|that much|that many)\s+mana\s+(?:of\s+(?:any|the|that|the\s+chosen)|in\s+any)\b/,
 ];
 
+// Basic land subtypes that grant intrinsic mana abilities. A Land with any
+// of these in its subtypes adds mana even when oracle text only references
+// the ability via reminder text (stripped by normalization) or is empty
+// entirely (vanilla basics). Covers the 6 basics, 10 shocklands, surveil
+// lands, and any dual-basic-typed lands printed since.
+const BASIC_LAND_SUBTYPES = new Set(['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes']);
+
 export const rule: Rule = {
   id: 'effect.add_mana',
   axis: 'effect',
@@ -38,6 +45,13 @@ export const rule: Rule = {
     for (const re of PATTERNS) {
       const m = t.match(re);
       if (m) return { evidence: m[0] };
+    }
+    return false;
+  },
+  matchCard: (card) => {
+    if (!card.types.includes('Land')) return false;
+    for (const st of card.subtypes) {
+      if (BASIC_LAND_SUBTYPES.has(st)) return { evidence: `subtype ${st}` };
     }
     return false;
   },

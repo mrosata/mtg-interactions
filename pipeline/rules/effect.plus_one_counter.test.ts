@@ -14,6 +14,10 @@ describe('effect.plus_one_counter', () => {
     ['enters the battlefield with a +1/+1 counter on it'],
     ['return it to the battlefield under its owner\'s control with a +1/+1 counter on it'],
     ['double the number of +1/+1 counters on it'],
+    // "distribute" is the multi-target variant of "put"
+    ['distribute x +1/+1 counters among any number of target creatures you control'],
+    ['distribute three +1/+1 counters among one, two, or three target creatures'],
+    ['distribute two +1/+1 counters among one or two target creatures you control'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });
