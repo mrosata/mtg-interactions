@@ -17,8 +17,8 @@
         "Typecheck passes (`npm --prefix app run build` for app TS; pipeline TS is exercised by vitest)"
       ],
       "priority": 1,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Replaced Proxy-based `tagCatalog` and `allRules` exports with explicit `getTagCatalog()` and `getAllRules()` getters in pipeline/catalog.ts and pipeline/rules/index.ts. Both delegate to the aggregator's cached sync snapshot. Updated call sites in pipeline/index.ts, pipeline/e2e.test.ts, and pipeline/catalog.test.ts. RULE_VERSION export preserved. pipeline/graph.ts (takes catalog as a parameter), pipeline/coverage.ts (no references), and pipeline/scripts/* (already used aggregator directly) needed no changes. Verified: npm run test:pipeline — 1315/1315 pass; npm run build:cards -- --set tdm — emits valid artifact with 4275 edges; npm --prefix app run build — typecheck + vite build succeed."
     },
     {
       "id": "US-002",

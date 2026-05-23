@@ -12,8 +12,8 @@ function hasCachedSet(setCode: string): boolean {
 }
 import { normalizeOracleText } from './normalize';
 import { applyRules } from './rules/runner';
-import { allRules } from './rules';
-import { tagCatalog, RULE_VERSION } from './catalog';
+import { getAllRules } from './rules';
+import { getTagCatalog, RULE_VERSION } from './catalog';
 import { expandChildren } from './tag-expansion';
 import { buildEdges } from './graph';
 import { mergeCardsAcrossSets } from './merge';
@@ -49,12 +49,14 @@ function parseArgs(argv: string[]): Args {
 }
 
 function tagCards(cards: Card[]): Card[] {
+  const catalog = getTagCatalog();
+  const rules = getAllRules();
   const tagDefById: Record<string, TagDef> = Object.fromEntries(
-    tagCatalog.map((d) => [d.tagId, d]),
+    catalog.map((d) => [d.tagId, d]),
   );
   return cards.map((c) => {
     const normalized = normalizeOracleText(c.oracleText, c.name);
-    const tags = expandChildren(applyRules(normalized, c, allRules), tagDefById);
+    const tags = expandChildren(applyRules(normalized, c, rules), tagDefById);
     return { ...c, tags };
   });
 }
@@ -88,13 +90,14 @@ async function main() {
   console.log(`  → ${taggedCount} of ${taggedCards.length} cards have at least one tag`);
 
   console.log('Building interaction graph...');
-  const edges = buildEdges(taggedCards, tagCatalog);
+  const catalog = getTagCatalog();
+  const edges = buildEdges(taggedCards, catalog);
   console.log(`  → ${edges.length} edges`);
 
   const artifact: Artifact = {
     cards: taggedCards,
     edges,
-    tagCatalog,
+    tagCatalog: catalog,
     generatedAt: new Date().toISOString(),
     sourceSet: args.outName,
     sourceSets: args.sets,

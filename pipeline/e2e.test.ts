@@ -1,8 +1,8 @@
 // pipeline/e2e.test.ts
 import { describe, it, expect } from 'vitest';
 import { applyRules } from './rules/runner';
-import { allRules } from './rules';
-import { tagCatalog, RULE_VERSION } from './catalog';
+import { getAllRules } from './rules';
+import { getTagCatalog, RULE_VERSION } from './catalog';
 import { buildEdges } from './graph';
 import { normalizeOracleText } from './normalize';
 import { expandChildren } from './tag-expansion';
@@ -10,14 +10,16 @@ import { stripScryfallCard } from './fetch';
 import fixture from './fixtures/scryfall-tdm-sample.json' with { type: 'json' };
 import type { Artifact } from '../shared/types';
 
-const tagDefById = Object.fromEntries(tagCatalog.map((d) => [d.tagId, d]));
+const tagDefById = Object.fromEntries(getTagCatalog().map((d) => [d.tagId, d]));
 
 describe('pipeline end-to-end (fixture)', () => {
   it('produces a stable artifact from the fixture set', () => {
+    const rules = getAllRules();
+    const catalog = getTagCatalog();
     const cards = fixture.data
       .map((raw: any) => stripScryfallCard(raw))
-      .map((c) => ({ ...c, tags: expandChildren(applyRules(normalizeOracleText(c.oracleText, c.name), c, allRules), tagDefById) }));
-    const edges = buildEdges(cards, tagCatalog);
+      .map((c) => ({ ...c, tags: expandChildren(applyRules(normalizeOracleText(c.oracleText, c.name), c, rules), tagDefById) }));
+    const edges = buildEdges(cards, catalog);
 
     // assertions against known shapes
     const tokenMaker = cards.find((c) => c.name === 'Token Maker')!;
@@ -43,16 +45,18 @@ describe('pipeline end-to-end (fixture)', () => {
     expect(tokenToWatcher!.reason.targetTagId).toBe('trigger.another_creature_etb');
 
     // shape sanity: serializable
-    expect(() => JSON.stringify({ cards, edges, tagCatalog, generatedAt: 'frozen', sourceSet: 'tdm', sourceSets: ['tdm'], ruleVersion: RULE_VERSION } satisfies Artifact))
+    expect(() => JSON.stringify({ cards, edges, tagCatalog: catalog, generatedAt: 'frozen', sourceSet: 'tdm', sourceSets: ['tdm'], ruleVersion: RULE_VERSION } satisfies Artifact))
       .not.toThrow();
   });
 
   describe('typed permanent tags', () => {
     it('Disenchant does not produce an edge to a creature-LTB trigger', () => {
+      const rules = getAllRules();
+      const catalog = getTagCatalog();
       const cards = fixture.data
         .map((raw: any) => stripScryfallCard(raw))
-        .map((c) => ({ ...c, tags: expandChildren(applyRules(normalizeOracleText(c.oracleText, c.name), c, allRules), tagDefById) }));
-      const edges = buildEdges(cards, tagCatalog);
+        .map((c) => ({ ...c, tags: expandChildren(applyRules(normalizeOracleText(c.oracleText, c.name), c, rules), tagDefById) }));
+      const edges = buildEdges(cards, catalog);
       const fromDisenchant = edges.filter((e) => e.source === 'fixture-disenchant');
       const creatureLtbTargets = fromDisenchant.filter(
         (e) => e.target === 'fixture-creature-ltb',
@@ -61,10 +65,12 @@ describe('pipeline end-to-end (fixture)', () => {
     });
 
     it('Vindicate pairs with both the broad and the creature-LTB triggers', () => {
+      const rules = getAllRules();
+      const catalog = getTagCatalog();
       const cards = fixture.data
         .map((raw: any) => stripScryfallCard(raw))
-        .map((c) => ({ ...c, tags: expandChildren(applyRules(normalizeOracleText(c.oracleText, c.name), c, allRules), tagDefById) }));
-      const edges = buildEdges(cards, tagCatalog);
+        .map((c) => ({ ...c, tags: expandChildren(applyRules(normalizeOracleText(c.oracleText, c.name), c, rules), tagDefById) }));
+      const edges = buildEdges(cards, catalog);
       const fromVindicate = edges.filter((e) => e.source === 'fixture-vindicate');
       const targets = new Set(fromVindicate.map((e) => e.target));
       expect(targets.has('fixture-broad-ltb')).toBe(true);
