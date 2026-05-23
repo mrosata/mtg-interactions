@@ -21,6 +21,10 @@ const PATTERNS = [
   /\bif there are (?:[\d]+ or more |[\w\s\-]+ )?cards? in [\w\s]+?graveyards?\b/,
   // "whenever a [type] card is put into a graveyard"
   /\bwhenever (?:a |an |another )?(?:[\w\-]+ )?card is put into [\w\s]+?graveyards?\b/,
+  // Reads cards out of the graveyard zone: "return X card from Y graveyard",
+  // "exile target card from Y graveyard", etc. The card cares about graveyard
+  // content because it consumes that content.
+  /\bcards? from (?:your |their |an opponent's |any |a |each player's )?graveyards?\b/,
 ];
 
 export const rule: Rule = {

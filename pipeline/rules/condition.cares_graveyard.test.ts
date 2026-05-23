@@ -10,16 +10,22 @@ describe('condition.cares_graveyard', () => {
     ['whenever a creature card is put into a graveyard from anywhere, scry 1'],
     ['this creature\'s power equals the number of creature cards in all graveyards'],
     ['cards in your graveyard'],
+    // Cards that *consume* graveyard content are also payoffs for self-mill —
+    // they need the yard to be full to do anything. Pair them with mill.
+    ['exile target card from a graveyard'],
+    ['return target creature card from your graveyard to the battlefield'],
+    ['return target creature card from your graveyard to your hand'],
+    ['each player returns all creature cards from their graveyard to the battlefield'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });
 
   it.each([
-    ['exile target card from a graveyard'],                  // effect, not condition
-    ['return target creature card from your graveyard to the battlefield'],  // reanimate
-    ['target player mills four cards'],                      // mill
-    ['put the top three cards of your library into your graveyard'],         // self-mill effect
+    ['target player mills four cards'],                      // mill (producer, not consumer)
+    ['put the top three cards of your library into your graveyard'],         // self-mill producer
     ['draw a card'],
+    // bounce: card came from battlefield, not graveyard
+    ['return target creature to its owner\'s hand'],
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });

@@ -14,7 +14,10 @@ export const rule: Rule = {
   id: 'effect.reanimate',
   axis: 'effect',
   match: (t) => {
-    const m = t.match(/return (?:target |[\w\s]+? )?(?:creature card|card) (?:from |that was in )?(?:a |your )?graveyard to the battlefield/);
+    const m = t.match(
+      /returns? [^.]*?cards? (?:from|that w[ae]s? in)[^.]*?graveyards?[^.]*?to (?:the )?battlefield/,
+    );
     return m ? { evidence: m[0] } : false;
   },
+  nearMiss: { anchors: ['graveyard', 'graveyards'], proximity: ['return', 'battlefield'], window: 8 },
 };

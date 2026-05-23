@@ -10,15 +10,17 @@ export const tagDef: TagDef = {
   pairsWith: ['effect.bounce_or_blink', 'effect.reanimate'],
 };
 
-// Two phrasings:
+// Self-ETB triggers, three accepted phrasings:
 //   - "When __self__ enters..."          (legacy oracle templating, ~ → __SELF__)
-//   - "When this <type> enters..."       (modern oracle templating — creature, artifact,
-//                                         enchantment, land, permanent, planeswalker, vehicle)
+//   - "When this <type> enters..."       (modern oracle templating)
+//   - "Whenever this <type> enters [or attacks]..." (Impending cycle: combined
+//     ETB + attack trigger; we want self_etb to fire too so ETB consumers pair)
 // "enters with" is excluded — that's an ETB-modifier, not a triggered ability.
 const SELF_ETB = new RegExp(
-  '\\bwhen ' +
+  '\\b(?:when|whenever) ' +
   '(?:__self__|this (?:creature|artifact|enchantment|land|permanent|planeswalker|vehicle|saga))' +
-  ' enters(?!\\s+with)\\b[^.]*?,',
+  ' (?:enters(?:\\s+or attacks)?(?!\\s+with)|attacks or enters)' +
+  '\\b[^.]*?,',
 );
 
 export const rule: Rule = {

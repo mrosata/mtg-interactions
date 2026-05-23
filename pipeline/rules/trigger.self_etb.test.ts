@@ -16,6 +16,11 @@ describe('trigger.self_etb', () => {
     ['when this land enters, scry 1.'],
     ['when this permanent enters, gain 1 life'],
     ['when this planeswalker enters, draw a card'],
+    // "Whenever ... enters or attacks" (Impending cycle: Overlord of the Balemurk et al.)
+    ['whenever this permanent enters or attacks, mill four cards'],
+    ['whenever this creature enters or attacks, draw a card'],
+    // reversed order
+    ['whenever this creature attacks or enters, scry 1'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });
@@ -26,6 +31,8 @@ describe('trigger.self_etb', () => {
     ['__self__ enters with a +1/+1 counter on it'],
     ['this creature enters with two +1/+1 counters'],
     ['draw a card'],
+    // "whenever <something other than self>" must still not fire
+    ['whenever another creature enters or attacks, draw a card'],
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });
