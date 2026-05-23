@@ -52,10 +52,11 @@ export function manaCurveBuckets(
 }
 
 const WUBRG: readonly Color[] = ['W', 'U', 'B', 'R', 'G'];
+const WUBRG_LOWER = WUBRG.map((c) => c.toLowerCase());
 
 function pipContribution(symbol: string): Partial<Record<Color, number>> {
   const s = symbol.toLowerCase();
-  if (WUBRG.map((c) => c.toLowerCase()).includes(s)) {
+  if (WUBRG_LOWER.includes(s)) {
     return { [s.toUpperCase() as Color]: 1 };
   }
   if (/^[wubrg]\/p$/.test(s)) {
