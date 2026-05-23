@@ -8,6 +8,7 @@ export const tagDef: TagDef = {
   label: 'Has prowess',
   description: 'Has the prowess keyword — triggers off own noncreature spell casts.',
   pairsWith: ['trigger.spell_cast'],
+  children: ['condition.cares_noncreature_spell'],
 };
 
 export const rule: Rule = {

@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'condition',
   label: 'Cares about noncreature spells',
   description: 'Triggers or scales off casting noncreature (instant/sorcery) spells.',
-  pairsWith: ['trigger.spell_cast'],
+  pairsWith: ['trigger.spell_cast', 'effect.cast_noncreature_spell'],
 };
 
 // Phrasings:

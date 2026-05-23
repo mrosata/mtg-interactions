@@ -7,7 +7,7 @@ export const tagDef: TagDef = {
   axis: 'condition',
   label: 'Adventure matters',
   description: 'Triggers or scales on Adventure spells cast (excluding the card itself being an Adventure).',
-  pairsWith: ['trigger.spell_cast'],
+  pairsWith: ['trigger.spell_cast', 'effect.adventure_card'],
 };
 
 // Match cards that reference Adventures AS A CATEGORY (not cards that simply
