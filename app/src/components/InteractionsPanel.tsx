@@ -1,6 +1,6 @@
 // app/src/components/InteractionsPanel.tsx
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useGraphStore } from '../stores/graphStore';
 import { useDeckStore } from '../stores/deckStore';
 import { getNeighbors } from '../lib/traversal';
@@ -22,6 +22,8 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
   const inbound = useGraphStore((s) => s.edgesInbound);
   const tagCatalog = useGraphStore((s) => s.tagCatalog);
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   const activeDeck = useDeckStore((s) =>
     s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
@@ -89,6 +91,22 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
   const filteredThemes = useMemo(() => applyColorCmc(themeNeighbors), [themeNeighbors, cards, filter]);
 
   function navigateToTag(tagId: string) {
+    // On the browser page, toggle this tag against the existing URL state so
+    // we don't clobber other filters or selected tags. From other routes,
+    // navigate to /browser with the new tag as the only filter — there's no
+    // ambient filter state worth preserving.
+    if (location.pathname === '/') {
+      const params = new URLSearchParams(searchParams);
+      const existing = params.getAll('tag');
+      params.delete('tag');
+      const next = existing.includes(tagId)
+        ? existing.filter((t) => t !== tagId)
+        : [...existing, tagId];
+      for (const t of next) params.append('tag', t);
+      params.set('card', oracleId);
+      navigate(`/?${params.toString()}`);
+      return;
+    }
     const params = new URLSearchParams();
     params.append('tag', tagId);
     params.set('card', oracleId);
@@ -220,11 +238,13 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
 
       {hoverUrl && (
         // Anchored to the left of the 420px drawer rather than tracking the mouse,
-        // so the preview stays put while the user scans rows.
+        // so the preview stays put while the user scans rows. Hidden below 1020px
+        // (260 filter + 320 preview + 420 drawer + ~20 gap) — at narrower widths
+        // it would cover the filter panel.
         <img
           src={hoverUrl}
           alt=""
-          className="pointer-events-none fixed right-[440px] top-1/2 z-50 w-80 -translate-y-1/2 rounded shadow-2xl"
+          className="pointer-events-none fixed right-[440px] top-1/2 z-50 hidden w-80 -translate-y-1/2 rounded shadow-2xl min-[1020px]:block"
         />
       )}
     </div>

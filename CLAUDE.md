@@ -38,7 +38,8 @@ app/             Vite + React + TS SPA. Reads the artifact from /data/cards-<SET
 ## Commands
 
 From repo root:
-- `npm test` — pipeline + shared types
+- `npm test` — full gate: pipeline + shared types, app vitest, then `app/npm run build` (tsc + vite). The build step is what catches TS errors the vitest run misses, since vitest doesn't type-check.
+- `npm run test:pipeline` — pipeline + shared types only (fast inner loop; same as the old `npm test`).
 - `npm run build:cards -- --set <CODE>` — single set → `app/public/data/cards-<CODE>.json`
 - `npm run build:cards -- --sets a,b,c` — multiple sets, merged + deduped by `oracleId`
 - `npm run build:cards -- --standard` — all 17 Standard sets (see `shared/sets.ts`) → `cards-standard.json`. This is what the app loads by default. Reads from `.cache/scryfall/<set>.json` if present; otherwise hits Scryfall and writes the cache.

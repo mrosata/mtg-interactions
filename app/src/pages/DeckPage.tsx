@@ -6,6 +6,7 @@ import CardDetailDrawer from '../components/CardDetailDrawer';
 import DeckPanel from '../components/DeckPanel';
 import { applyFilter, type Filter } from '../lib/filter';
 import { useGraphStore } from '../stores/graphStore';
+import { useCardNav } from '../lib/useCardNav';
 
 export default function DeckPage() {
   const cardsMap = useGraphStore((s) => s.cards);
@@ -35,14 +36,16 @@ export default function DeckPage() {
 
   useEffect(() => () => resizeObserverRef.current?.disconnect(), []);
 
-  const setFocusedId = (id: string | null) => {
+  const writeCardParam = useCallback((id: string | null) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (id) next.set('card', id);
       else next.delete('card');
       return next;
     });
-  };
+  }, [setSearchParams]);
+
+  const cardNav = useCardNav(writeCardParam);
 
   const filtered = useMemo(() => applyFilter(cards, filter), [cards, filter]);
 
@@ -59,7 +62,7 @@ export default function DeckPage() {
         <div ref={gridWrapperRef} className="min-h-0 min-w-0 flex-1 overflow-hidden">
           <CardGrid
             cards={filtered}
-            onCardClick={(c) => setFocusedId(c.oracleId)}
+            onCardClick={(c) => cardNav.push(c.oracleId)}
             width={gridSize.width}
             height={gridSize.height}
           />
@@ -69,13 +72,16 @@ export default function DeckPage() {
         <div className="h-full w-[420px] shrink-0 border-l border-neutral-800">
           <CardDetailDrawer
             card={focused}
-            onFocusCard={setFocusedId}
-            onClose={() => setFocusedId(null)}
+            onFocusCard={cardNav.push}
+            onBack={cardNav.back}
+            onForward={cardNav.forward}
+            canBack={cardNav.canBack}
+            canForward={cardNav.canForward}
           />
         </div>
       )}
       <div className="scrollbar-slim h-full w-[360px] shrink-0 overflow-y-auto border-l border-neutral-800">
-        <DeckPanel onCardClick={setFocusedId} />
+        <DeckPanel onCardClick={cardNav.push} />
       </div>
     </div>
   );

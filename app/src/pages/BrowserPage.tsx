@@ -6,6 +6,7 @@ import { applyFilter, type Filter } from '../lib/filter';
 import { useGraphStore } from '../stores/graphStore';
 import CardDetailDrawer from '../components/CardDetailDrawer';
 import ActiveTagFilter from '../components/ActiveTagFilter';
+import { useCardNav } from '../lib/useCardNav';
 import type { Card } from '@shared/types';
 
 export default function BrowserPage() {
@@ -23,8 +24,6 @@ export default function BrowserPage() {
   const [hoveredCard, setHoveredCard] = useState<Card | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
-  // Clear hover whenever the drawer state changes so a lingering preview can't
-  // sit on top of a freshly-opened drawer.
   useEffect(() => { setHoveredCard(null); }, [focused]);
 
   const gridWrapperRef = useCallback((el: HTMLDivElement | null) => {
@@ -43,33 +42,50 @@ export default function BrowserPage() {
 
   useEffect(() => () => resizeObserverRef.current?.disconnect(), []);
 
-  const setFocusedId = (id: string | null) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (id) next.set('card', id);
-        else next.delete('card');
-        return next;
-      },
-    );
-  };
-
-  const removeUrlTag = (tagId: string) => {
+  const writeCardParam = useCallback((id: string | null) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      const remaining = next.getAll('tag').filter((t) => t !== tagId);
-      next.delete('tag');
-      for (const t of remaining) next.append('tag', t);
+      if (id) next.set('card', id);
+      else next.delete('card');
       return next;
     });
-  };
+  }, [setSearchParams]);
 
-  const effectiveFilter: Filter = useMemo(
-    () => (urlTags.length ? { ...filter, tags: [...(filter.tags ?? []), ...urlTags] } : filter),
+  const cardNav = useCardNav(writeCardParam);
+
+  const setUrlTags = useCallback((tags: string[]) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('tag');
+      for (const t of tags) next.append('tag', t);
+      return next;
+    });
+  }, [setSearchParams]);
+
+  const removeUrlTag = useCallback((tagId: string) => {
+    setUrlTags(urlTags.filter((t) => t !== tagId));
+  }, [urlTags, setUrlTags]);
+
+  // URL tags are the single source of truth for tag selection. The FilterPanel
+  // sees them in `value.tags` so its checkboxes reflect the URL, and when it
+  // emits a change we split the result: tags route through the URL, everything
+  // else lives in local state.
+  const filterForPanel: Filter = useMemo(
+    () => ({ ...filter, tags: urlTags }),
     [filter, urlTags],
   );
 
-  const filtered = useMemo(() => applyFilter(cards, effectiveFilter), [cards, effectiveFilter]);
+  const handleFilterChange = useCallback((next: Filter) => {
+    const nextTags = next.tags ?? [];
+    const same =
+      nextTags.length === urlTags.length &&
+      nextTags.every((t, i) => t === urlTags[i]);
+    if (!same) setUrlTags(nextTags);
+    const { tags: _omit, ...rest } = next;
+    setFilter(rest);
+  }, [urlTags, setUrlTags]);
+
+  const filtered = useMemo(() => applyFilter(cards, filterForPanel), [cards, filterForPanel]);
 
   if (status === 'loading') return <div className="p-8 text-neutral-400">Loading card data…</div>;
   if (status === 'error') return <div className="p-8 text-red-400">Failed to load card data.</div>;
@@ -77,7 +93,7 @@ export default function BrowserPage() {
   return (
     <div className="flex h-full min-h-0">
       <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-neutral-800 bg-[#0c0c0c]">
-        <FilterPanel value={filter} onChange={setFilter} cards={cards} tagCatalog={tagCatalog} />
+        <FilterPanel value={filterForPanel} onChange={handleFilterChange} cards={cards} tagCatalog={tagCatalog} />
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-3 border-b border-neutral-900 px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-neutral-500">
@@ -88,7 +104,7 @@ export default function BrowserPage() {
         <div ref={gridWrapperRef} className="min-h-0 min-w-0 flex-1 overflow-hidden">
           <CardGrid
             cards={filtered}
-            onCardClick={(c) => setFocusedId(c.oracleId)}
+            onCardClick={(c) => cardNav.push(c.oracleId)}
             onHoverCard={setHoveredCard}
             width={gridSize.width}
             height={gridSize.height}
@@ -99,16 +115,23 @@ export default function BrowserPage() {
         <div className="h-full w-[420px] shrink-0 border-l border-neutral-800">
           <CardDetailDrawer
             card={focused}
-            onFocusCard={setFocusedId}
-            onClose={() => setFocusedId(null)}
+            onFocusCard={cardNav.push}
+            onBack={cardNav.back}
+            onForward={cardNav.forward}
+            canBack={cardNav.canBack}
+            canForward={cardNav.canForward}
           />
         </div>
       )}
       {hoveredCard && (
+        // When the drawer is open, hide the hover preview below 1140px — the
+        // 260px filter aside + 440px preview + 420px drawer + ~20px gap simply
+        // don't fit, and the preview ends up covering the filter or spilling
+        // off-screen. With the drawer closed there's always room.
         <img
           src={hoveredCard.imageUrl}
           alt=""
-          className="pointer-events-none fixed top-1/2 z-40 w-[440px] -translate-y-1/2 rounded shadow-2xl"
+          className={`pointer-events-none fixed top-1/2 z-40 w-[440px] -translate-y-1/2 rounded shadow-2xl ${focused ? 'hidden min-[1140px]:block' : ''}`}
           style={focused ? { right: 440 } : { right: 16 }}
         />
       )}

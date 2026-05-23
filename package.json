@@ -8,7 +8,8 @@
     "refresh:cards": "tsx pipeline/index.ts --refresh",
     "rule:coverage": "tsx pipeline/scripts/rule-coverage.ts",
     "rule:mine": "tsx pipeline/scripts/rule-mine.ts",
-    "test": "vitest run",
+    "test": "vitest run && npm --prefix app test && npm --prefix app run build",
+    "test:pipeline": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . --ext .ts,.tsx",
     "format": "prettier --write ."
