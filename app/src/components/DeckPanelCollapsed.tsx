@@ -5,6 +5,7 @@ import {
   manaCurveBuckets,
   colorPipDistribution,
   TYPE_ORDER,
+  TYPE_PLURAL,
   type DeckType,
 } from '../lib/deckStats';
 import MiniManaCurve from './MiniManaCurve';
@@ -35,17 +36,6 @@ const TYPE_BG: Record<DeckType, string> = {
   Enchantment: 'bg-amber-700',
   Battle: 'bg-orange-700',
   Land: 'bg-neutral-700',
-};
-
-const TYPE_PLURAL: Record<DeckType, string> = {
-  Creature: 'Creatures',
-  Planeswalker: 'Planeswalkers',
-  Instant: 'Instants',
-  Sorcery: 'Sorceries',
-  Artifact: 'Artifacts',
-  Enchantment: 'Enchantments',
-  Battle: 'Battles',
-  Land: 'Lands',
 };
 
 export default function DeckPanelCollapsed({ onExpand, onJumpToType }: Props) {

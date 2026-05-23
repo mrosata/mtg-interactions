@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useGraphStore } from '../stores/graphStore';
 import { useDeckStore } from '../stores/deckStore';
 import { deckLegality } from '../lib/legality';
-import { manaCurveBuckets, TYPE_ORDER, type DeckType } from '../lib/deckStats';
+import { manaCurveBuckets, TYPE_ORDER, TYPE_PLURAL, type DeckType } from '../lib/deckStats';
 import { useDeckPanelCollapsed } from '../lib/useDeckPanelCollapsed';
 import ManaCurve from './ManaCurve';
 import ManaCost from './ManaCost';
@@ -11,17 +11,6 @@ import { deckToText } from '../lib/deckExport';
 
 type Props = {
   onCardClick?: (oracleId: string) => void;
-};
-
-const TYPE_PLURAL: Record<DeckType, string> = {
-  Creature: 'Creatures',
-  Planeswalker: 'Planeswalkers',
-  Instant: 'Instants',
-  Sorcery: 'Sorceries',
-  Artifact: 'Artifacts',
-  Enchantment: 'Enchantments',
-  Battle: 'Battles',
-  Land: 'Lands',
 };
 
 export default function DeckPanel({ onCardClick }: Props = {}) {
@@ -60,8 +49,8 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
         (out['Unknown'] ||= []).push({ oracleId: entry.oracleId, count: entry.count, name: entry.oracleId });
         continue;
       }
-      const primary = (TYPE_ORDER.find((t) => card.types.includes(t)) ?? null) as DeckType | null;
-      const bucket = primary ?? 'Unknown';
+      const primary = TYPE_ORDER.find((t) => card.types.includes(t)) ?? null;
+      const bucket: DeckType | 'Unknown' = primary ?? 'Unknown';
       (out[bucket] ||= []).push({ oracleId: entry.oracleId, count: entry.count, name: card.name });
     }
     return out;
@@ -95,17 +84,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
   if (!deck) {
     return (
       <div className={`h-full transition-[width] duration-200 ease-out ${widthClass}`}>
-        <div className="flex items-start justify-between p-4">
-          <p className="text-neutral-400">No active deck. Create or select one from Decks.</p>
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            aria-label="Collapse deck panel"
-            className="text-neutral-400 hover:text-neutral-100"
-          >
-            ◀
-          </button>
-        </div>
+        <p className="p-4 text-neutral-400">No active deck. Create or select one from Decks.</p>
       </div>
     );
   }

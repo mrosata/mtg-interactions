@@ -14,6 +14,17 @@ export const TYPE_ORDER = [
 
 export type DeckType = (typeof TYPE_ORDER)[number];
 
+export const TYPE_PLURAL: Record<DeckType, string> = {
+  Creature: 'Creatures',
+  Planeswalker: 'Planeswalkers',
+  Instant: 'Instants',
+  Sorcery: 'Sorceries',
+  Artifact: 'Artifacts',
+  Enchantment: 'Enchantments',
+  Battle: 'Battles',
+  Land: 'Lands',
+};
+
 function primaryType(card: Card): DeckType | null {
   for (const t of TYPE_ORDER) {
     if (card.types.includes(t)) return t;

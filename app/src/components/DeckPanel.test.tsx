@@ -57,6 +57,7 @@ describe('DeckPanel', () => {
     useDeckStore.setState({ activeDeckId: null, decks: [] });
     render(<DeckPanel />);
     expect(screen.getByText(/No active deck/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/collapse deck panel/i)).not.toBeInTheDocument();
   });
 });
 
