@@ -12,21 +12,16 @@ import { deckToText } from '../lib/deckExport';
 
 type Props = {
   onCardClick?: (oracleId: string) => void;
-  onCollapsedChange?: (collapsed: boolean) => void;
 };
 
-export default function DeckPanel({ onCardClick, onCollapsedChange }: Props = {}) {
+export default function DeckPanel({ onCardClick }: Props = {}) {
   const cards = useGraphStore((s) => s.cards);
   const deck = useActiveDeck();
   const renameDeck = useDeckStore((s) => s.renameDeck);
   const addCard = useDeckStore((s) => s.addCard);
   const removeCard = useDeckStore((s) => s.removeCard);
 
-  const [collapsed, setCollapsedState] = useDeckPanelCollapsed();
-  const setCollapsed = (value: boolean) => {
-    setCollapsedState(value);
-    onCollapsedChange?.(value);
-  };
+  const [collapsed, setCollapsed] = useDeckPanelCollapsed();
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [hover, setHover] = useState<{ url: string; x: number; y: number } | null>(null);

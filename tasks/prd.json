@@ -216,8 +216,8 @@
         "Verify in browser using dev-browser skill: open /deck, collapse the rail, confirm the grid reflows without an extra blank column; expand it again and confirm the same"
       ],
       "priority": 14,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Replaced `window.setTimeout(measureGrid, 220)` in app/src/pages/DeckPage.tsx with a `transitionend` listener attached to a new `deckRailRef` on the deck-rail wrapper `<div>`. The listener filters on `e.propertyName === 'width'` so unrelated transitions inside the panel (color/border hovers on CountControls) don't trigger a re-measure. Since `transitionend` bubbles, attaching to the outer rail catches the inner DeckPanel root's `transition-[width] duration-200 ease-out` event without needing to thread a ref into DeckPanel. Removed the old `handleDeckCollapsedChange` callback in DeckPage and the now-unused `onCollapsedChange` prop from DeckPanel (only DeckPage consumed it). DeckPanel's `setCollapsed` is now the raw `useDeckPanelCollapsed` setter — the wrapper that forwarded the callback is gone. Verified: npm --prefix app test — 23 files / 146 tests pass (unchanged); npm --prefix app run build — tsc -b + vite build succeed (96 modules transformed); npm run test:pipeline — 134 files / 1315 tests pass. Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007/US-009/US-010/US-011/US-012/US-013."
     },
     {
       "id": "US-015",

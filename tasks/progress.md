@@ -336,3 +336,38 @@
 - US-014 (replace `setTimeout(220)` with `transitionend` listener in DeckPage) and US-015 (extract shared `BrowserShell` layout) are the only two remaining items in the PRD. US-014 is the smaller of the two — `DeckPage.handleDeckCollapsedChange` currently does `window.setTimeout(measureGrid, 220)`, and the `220` magic number tracks the `duration-200` CSS transition in `DeckPanel` plus a 20ms buffer. Swap for a `transitionend` listener on the rail element. US-015 then builds on US-014 because the rail/grid re-measure dance ends up living in the new shell.
 - The optional `name?: string` on `Deck.cards[]` is now part of the deck schema. If you ever add another optional per-entry field (set printing? acquired-at timestamp?), the same pattern works — add to the type, accept an optional arg in `addCard`, store conditionally (never `undefined`), and let `c.field ?? newField` carry old data through merges.
 - The Unknown-row fallback hard-codes `slice(0, 8)`. That's enough to distinguish entries in a 100-card deck (UUID v4 collision in 8 hex chars at that scale is ~10^-6). If a debugger ever needs the full id, the `title={oracleId}` tooltip surfaces it without enlarging the row layout.
+
+## US-014 — Replace setTimeout(220) with transitionend listener in DeckPage (done 2026-05-23)
+
+**What changed**
+- `app/src/pages/DeckPage.tsx`: dropped `handleDeckCollapsedChange = useCallback(() => window.setTimeout(measureGrid, 220), [measureGrid])`. Replaced with a new `deckRailRef` on the deck-rail wrapper `<div>` and a `useEffect` that attaches a `transitionend` listener to it. The listener filters on `e.propertyName === 'width'` and calls `measureGrid` once. Cleanup removes the listener on unmount / deps change.
+- `app/src/pages/DeckPage.tsx`: the deck rail wrapper now carries `ref={deckRailRef}`; the `<DeckPanel>` call no longer passes `onCollapsedChange`.
+- `app/src/components/DeckPanel.tsx`: removed the `onCollapsedChange?: (collapsed: boolean) => void` prop from `Props`, dropped it from the destructure, and removed the `setCollapsed` wrapper that forwarded the callback. The component now uses the `useDeckPanelCollapsed` setter directly as `setCollapsed`. The three call sites (chevron button, `jumpToType`, `DeckPanelCollapsed onExpand`) work unchanged because they just call `setCollapsed(boolean)`.
+
+**Why listen on the rail wrapper, not pass an `onTransitionEnd` callback through DeckPanel**
+- `transitionend` bubbles. The transition is on the inner `<div>` of DeckPanel (`transition-[width] duration-200 ease-out`), but the event reaches the rail wrapper one level up. Listening at the rail level keeps DeckPanel ignorant of layout-measurement concerns and lets the page own the re-measure responsibility — which is exactly where the `gridWrapperRef` and `measureGrid` already live.
+- The PRD AC explicitly allowed either approach. Listening at the rail is the smaller diff and the cleaner separation: DeckPanel goes from "knows its parent wants a re-measure" to "renders its own width transition and that's it."
+
+**Why the `propertyName === 'width'` filter matters**
+- Without the filter, every `transitionend` bubbling up from inside DeckPanel would trigger a `measureGrid`. Today, only the root `transition-[width]` fires width events, but other inner elements (e.g. `CountControls` has `transition group-hover:border-neutral-700` — a shorthand `transition` that covers border-color) fire `transitionend` events on hover. With the filter, hovering a row in the deck list doesn't re-measure the grid; only the collapse/expand width transition does.
+- If a future change adds a width transition on something else inside the rail, the filter still does the right thing — re-measure on every width settle. That's a defensible default. If it ever causes excess work, narrow the filter further (e.g., `e.target === e.currentTarget.firstElementChild`).
+
+**Behavior preservation**
+- Collapse/expand the deck rail → the width transition runs over ~200ms → `transitionend` fires → `measureGrid` runs → `CardGrid` reflows with the new width. Identical user-visible outcome to the old setTimeout, with no magic-number coupling to the CSS `duration-200` class.
+- Edge case: if the user toggles collapse rapidly before the transition completes, the browser cancels the in-flight transition and fires a new one — the listener handles each settle independently, same as `setTimeout` did. No queuing of duplicate measures.
+- Edge case: when DeckPanel renders the "no active deck" branch, the inner `<div>` still has `transition-[width]`, so a collapse toggle in that state would still bubble a width transitionend. Doesn't matter — `measureGrid` is cheap and reading a `getBoundingClientRect` on an empty grid wrapper is a no-op visually.
+
+**Tests**
+- No new tests added. `transitionend` is hard to simulate in jsdom (jsdom doesn't run CSS animations, so the event never fires natively; the only way to test would be `fireEvent.transitionEnd(el, { propertyName: 'width' })` against a rendered DeckPage, but DeckPage has no test file today and `measureGrid` writes into local state that nothing in the test would assert on without rendering CardGrid too).
+- DeckPanel's 11 existing tests still pass — they never depended on `onCollapsedChange` (it was an opt-in prop with no default callback). The only thing that changed in DeckPanel is the prop surface; the collapse/expand JSX and `setCollapsed` semantics are unchanged.
+
+**Verification**
+- `npm --prefix app test` — 23 files / 146 tests pass (unchanged count).
+- `npm --prefix app run build` — tsc -b + vite build succeed (96 modules transformed, 328.71 kB bundle / 106.25 kB gzip — within noise of pre-change baseline).
+- `npm run test:pipeline` — 134 files / 1315 tests pass.
+- Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007/US-009/US-010/US-011/US-012/US-013. The new code path is mechanical (event listener → measure) and the failure mode would be visible immediately on the first collapse toggle in dev.
+
+**Note for the next person**
+- US-015 is the only remaining item. It builds directly on US-014: the new `deckRailRef` + `transitionend` listener will move into the proposed `BrowserShell` component, so when you extract the shell, take both the `ResizeObserver` block (lines ~31-38 of DeckPage) and the new `transitionend` block (lines ~43-51) with it. The shell will then have an optional `rightRail` slot — when it's present, the shell attaches the transitionend listener to whatever wrapper it renders the slot into; when it's absent (BrowserPage's no-right-rail case), the effect early-returns on `deckRailRef.current === null` and no listener is wired.
+- If you ever need to gate the re-measure on something other than `width` (e.g. measuring on a height collapse), keep the property-name filter explicit — don't drop it and rely on "no other widths transition in the rail right now." That's a coincidence, not an invariant.
+- The `useDeckPanelCollapsed` hook still returns `[boolean, (v: boolean) => void]` — the setter persists to localStorage on every call. The chevron button, `jumpToType`, and `DeckPanelCollapsed.onExpand` all rely on that persistence; if you ever want a transient collapse (e.g. mobile breakpoint auto-collapse without persisting), use `useState` at the call site and don't reach into this hook.

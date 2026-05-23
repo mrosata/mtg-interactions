@@ -19,6 +19,7 @@ export default function DeckPage() {
 
   const [gridSize, setGridSize] = useState({ width: 0, height: 0 });
   const gridWrapperRef = useRef<HTMLDivElement | null>(null);
+  const deckRailRef = useRef<HTMLDivElement | null>(null);
 
   const measureGrid = useCallback(() => {
     const el = gridWrapperRef.current;
@@ -37,10 +38,16 @@ export default function DeckPage() {
   }, [measureGrid]);
 
   // CSS-transition-driven sibling width changes (the deck rail collapsing) don't
-  // always reliably propagate to the grid wrapper's ResizeObserver. Schedule a
-  // re-measure after the transition settles.
-  const handleDeckCollapsedChange = useCallback(() => {
-    window.setTimeout(measureGrid, 220);
+  // always reliably propagate to the grid wrapper's ResizeObserver. Re-measure once
+  // the rail's width transition completes so the grid reflows without a stale column.
+  useEffect(() => {
+    const el = deckRailRef.current;
+    if (!el) return;
+    const handler = (e: TransitionEvent) => {
+      if (e.propertyName === 'width') measureGrid();
+    };
+    el.addEventListener('transitionend', handler);
+    return () => el.removeEventListener('transitionend', handler);
   }, [measureGrid]);
 
   const writeCardParam = useCallback((id: string | null) => {
@@ -87,8 +94,8 @@ export default function DeckPage() {
           />
         </div>
       )}
-      <div className="scrollbar-slim h-full shrink-0 overflow-y-auto border-l border-neutral-800">
-        <DeckPanel onCardClick={cardNav.push} onCollapsedChange={handleDeckCollapsedChange} />
+      <div ref={deckRailRef} className="scrollbar-slim h-full shrink-0 overflow-y-auto border-l border-neutral-800">
+        <DeckPanel onCardClick={cardNav.push} />
       </div>
     </div>
   );
