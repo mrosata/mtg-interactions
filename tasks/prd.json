@@ -73,8 +73,8 @@
         "Typecheck passes"
       ],
       "priority": 5,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Moved `hasCachedSet` function declaration in pipeline/index.ts from its previous position (sandwiched between two import groups at lines 10-12) to a single contiguous declaration block immediately after all imports. All 12 import statements now appear contiguously at the top of the file (lines 2-16); `hasCachedSet` follows at lines 18-20, then the `Args` type, then `parseArgs`/`tagCards`/`main`. Behavior is unchanged — the function body and its single caller in `main()` are untouched. Verified: npm run test:pipeline — 134 files, 1315/1315 tests pass; npm --prefix app run build — tsc -b + vite build succeed."
     },
     {
       "id": "US-006",

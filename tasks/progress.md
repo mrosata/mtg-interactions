@@ -76,3 +76,18 @@
 **Note for the next person**
 - If you add a new parent tag with `children: [...]` and forget to ship the child rule, **two** things will scream at you: the catalog consistency test fails at `npm run test:pipeline`, and any card-pipeline run that hits the parent throws from `expandChildren`. Both are intentional — don't soften either one into a warning.
 - The `axis` field on a child tag now strictly comes from the child's own `TagDef`. If you're tempted to special-case a child that should inherit the parent's axis, fix the catalog (give the child the correct axis) rather than reintroducing the `?? tag.axis` fallback.
+
+## US-005 — Move hasCachedSet declaration below the import block in pipeline/index.ts (done 2026-05-23)
+
+**What changed**
+- `pipeline/index.ts`: `hasCachedSet` was previously declared at lines 10-12, sandwiched between two groups of imports (`node:fs` / `node:path` above it, then `./normalize` / `./rules` / `./catalog` / etc. below it). Moved the function so all 12 imports are contiguous at the top of the file; `hasCachedSet` now sits as a single declaration block immediately after the last import.
+
+**Behavior preservation**
+- Pure source-order cleanup — no behavior change. The function body, the call site in `main()`, and `DEFAULT_CACHE_DIR`/`existsSync`/`join` resolution are untouched.
+
+**Verification**
+- `npm run test:pipeline` — 134 files, 1315/1315 tests pass.
+- `npm --prefix app run build` — tsc -b + vite build succeed.
+
+**Note for the next person**
+- The remaining items in the PRD (US-006 onward) move into typing, app caching, and UI deduplication — the easy "shape" cleanups (US-001 through US-005) are now done. US-006 (TagMetadataMap) is the natural next step since it removes the `as { creatureTypes?: string[] }` cast that US-002 left in place when it switched the tribe gate to a pre-computed map.

@@ -6,10 +6,6 @@ import { fetchSetFromScryfall } from './fetch';
 import { DEFAULT_CACHE_DIR } from './cache';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-
-function hasCachedSet(setCode: string): boolean {
-  return existsSync(join(DEFAULT_CACHE_DIR, `${setCode}.json`));
-}
 import { normalizeOracleText } from './normalize';
 import { applyRules } from './rules/runner';
 import { getAllRules } from './rules';
@@ -18,6 +14,10 @@ import { expandChildren } from './tag-expansion';
 import { buildEdges } from './graph';
 import { mergeCardsAcrossSets } from './merge';
 import { writeArtifact } from './emit';
+
+function hasCachedSet(setCode: string): boolean {
+  return existsSync(join(DEFAULT_CACHE_DIR, `${setCode}.json`));
+}
 
 type Args = { sets: string[]; out?: string; outName: string; refresh: boolean };
 
