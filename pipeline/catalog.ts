@@ -2,6 +2,8 @@
 import type { TagDef } from '../shared/types';
 import { aggregateTagDefsSync } from './rules/aggregator';
 
+export { RULE_VERSION } from '../shared/version';
+
 /**
  * Returns the aggregated tag catalog. Requires the aggregator to be warmed
  * (`await ensureWarmed()`) — otherwise throws. Use this from sync code paths
@@ -11,5 +13,3 @@ import { aggregateTagDefsSync } from './rules/aggregator';
 export function getTagCatalog(): TagDef[] {
   return aggregateTagDefsSync();
 }
-
-export const RULE_VERSION = 'v0.9.7';

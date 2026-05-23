@@ -143,3 +143,45 @@
 **Note for the next person**
 - US-007 is up next. The hydrate function now has clean failure logs; when you add the IndexedDB read path, route any Dexie errors through the same `catch (err) { console.error('[graphStore] hydrate failed:', err); ... }` shape so the diagnostics stay consistent. Don't introduce a separate `[graphStore] cache miss:` log for the *expected* cache-miss case — that's not an error, that's the happy path on first load or after a `ruleVersion` bump.
 - If you ever need to silence the fetch-failure log in a test (e.g. parameterized tests that intentionally probe error paths), use the same `vi.spyOn(console, 'error').mockImplementation(() => {})` pattern shown in `graphStore.test.ts` — don't stub `console.error` globally in `setup.ts`; that would hide real errors elsewhere.
+
+## US-007 — Wire artifactCache reads into graphStore.hydrate (done 2026-05-23)
+
+**What changed**
+- `shared/version.ts` (new): hoisted `RULE_VERSION = 'v0.9.7'` out of `pipeline/catalog.ts` so the app can compare a cached artifact's `ruleVersion` against the build-time constant without importing from `pipeline/*`.
+- `pipeline/catalog.ts`: re-exports `RULE_VERSION` from `../shared/version` — every existing pipeline import path (`import { RULE_VERSION } from './catalog'`) keeps working with no source change.
+- `app/src/stores/graphStore.ts`:
+  - `hydrate(url)` now reads `db.artifactCache.toArray()` first. If a row exists with `ruleVersion === RULE_VERSION` AND `sourceSet === <set parsed from URL>`, the artifact is applied from cache and `fetch` is skipped entirely.
+  - Stale rows (any `ruleVersion !== RULE_VERSION`) are deleted in a single `bulkDelete` before the hit lookup, so cache size stays bounded across rule-version bumps.
+  - On cache miss, falls through to the existing `fetch` path and writes the response to the cache (still `.catch(() => undefined)` so a DB-write failure can't break hydration).
+  - Extracted the cards/edges/edgesInbound/tagCatalog Map construction into a local `applyArtifact(artifact, set)` helper used by both the cache-hit and fetch paths.
+  - URL→set is parsed via `cards-([^/]+)\.json(?:\?|$)` — the `/data/cards-<set>.json` URL shape is the only contract this app ships, so a regex extraction is fine and avoids changing `hydrate`'s public signature.
+- `app/src/stores/graphStore.test.ts`: added 4 new tests via the existing fake-indexeddb setup —
+  1. cache-hit path: pre-populates the DB with a matching `ruleVersion`+`sourceSet` row, asserts `fetch` is never called and `cards.size === 1`.
+  2. cache-miss write-back: empty DB, asserts the fetch happens and a row is written with the artifact's `ruleVersion` and `sourceSet`.
+  3. stale-row eviction: pre-populates a row with `ruleVersion: 'v0.0.0-old'`, asserts the fetch happens and the only remaining row is the fresh `RULE_VERSION`.
+  4. sourceSet mismatch: pre-populates a row with matching `ruleVersion` but `sourceSet: 'other'`, asserts the fetch still happens (cache is per-set).
+  - Existing tests refactored to share a `makeArtifact(overrides)` helper; the old `fixtureArtifact` is still exported under that name for the original fetch test.
+  - `beforeEach` is now async and calls `await db.artifactCache.clear()` to keep test isolation tight — without that, fake-indexeddb persists rows across tests in the same file run.
+
+**Why parse the set from the URL instead of changing `hydrate`'s signature**
+- `hydrate(url)` is called from exactly one place today (`main.tsx`), but US-009 will move that call into a `useEffect` and adding a second positional arg would mean touching that move too. Parsing from the URL is a tiny, self-contained extraction.
+- The URL shape is fixed by Vite + the build script (`/data/cards-<set>.json`). If a future change loads artifacts from a non-set-coded URL, `setCodeFromUrl` returns `null` and the cache lookup never matches — i.e., the system degrades to "fetch every time," not "wrong-set cache hit." Safe failure mode.
+
+**Why `await` the cache `.put` even though it's still fire-and-forget**
+- `await db.artifactCache.put({...}).catch(() => undefined)` resolves to `undefined` on failure (so no error surfaces) but ensures the write completes before `applyArtifact` flips status to `'ready'`. That makes the "cache-miss write-back" test deterministic — without the await it races against the test's `db.artifactCache.toArray()` call. Production cost is ~ms; user impact is undetectable.
+
+**What was deliberately NOT changed**
+- The cache `.put().catch(() => undefined)` still swallows DB-write errors silently. US-008's logging applies to the hydrate failure paths; cache-write failure is a soft degradation (we still have the in-memory state), not a hydrate failure. If you want to log it, add it as a separate `.catch(err => console.warn('[graphStore] cache write failed:', err))` — don't promote it to an `error` log that would page-flag the user.
+- `db.ts` schema is unchanged (`artifactCache` was already provisioned with `&ruleVersion` as the primary key in v1). No Dexie version bump needed.
+- Browser-side smoke test (`/verify in browser using dev-browser skill`) was NOT performed — that skill isn't loaded in this session. The unit tests cover both the cache-hit (fetch skipped) and cache-miss (fetch + write) paths under fake-indexeddb; a manual reload-in-Chrome verification is still worth doing before tagging the release.
+
+**Verification**
+- `npm --prefix app test` — 22 files, 133/133 tests pass (was 129; 4 new cache tests).
+- `npm test` — pipeline 134 files / 1315 tests + app 22 files / 133 tests + vite build all pass.
+- `npm run build:cards -- --set tdm` — 277 cards / 271 tagged / 4275 edges, artifact `ruleVersion: v0.9.7` / `sourceSet: tdm` (matches the v0.9.7 constant exactly — the re-export is live).
+
+**Note for the next person**
+- US-009 (move hydration into a `useEffect`) is the natural next item. The cache logic now lives entirely inside `hydrate()` — moving the call site doesn't change the cache contract. Don't push the cache lookup *out* into the React layer "for visibility"; the whole point is that callers see a single async function and the cache is an implementation detail.
+- If you bump `RULE_VERSION` in `shared/version.ts`, the next app load on any user's browser will delete every stale row in `artifactCache` on hydration. That's intentional. If you ever need to coexist with a stale cache (e.g. a backwards-compatible rule-version bump where the old artifact is still usable), introduce a separate compatibility predicate instead of weakening the strict-equality check — the check is the cache invalidation contract.
+- The URL parser deliberately accepts a trailing query string (`cards-tdm.json?v=2`) but not a fragment or any other suffix. If you ever start cache-busting via querystring, the regex still works. If you start cache-busting via a hash, you'll need to adjust it.
+- `RULE_VERSION` lives in `shared/version.ts` now, not `pipeline/catalog.ts`. `pipeline/catalog.ts` re-exports it for back-compat — please don't add a *second* literal in either file; pick one source of truth (it's `shared/version.ts`) and re-export from the other.
