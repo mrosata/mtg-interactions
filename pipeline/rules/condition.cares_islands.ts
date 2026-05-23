@@ -32,6 +32,16 @@ const PATTERNS = [
   /\bwhenever (?:an?|another) island enters\b/,
   // Generic "+N/+M for each ... island you control"
   /\bgets \+\d+\/\+\d+ for each (?:basic )?island you control\b/,
+  // Cost-side Island references — Craft/activated/triggered costs that
+  // require exiling, tapping, sacrificing, or returning an Island. The card
+  // doesn't scale with Islands but still depends on them as a resource.
+  // Anchored on either "you control" or "card(s) from ... graveyard" to
+  // avoid matching ramp tutors ("search your library for an Island card").
+  /\b(?:exile|sacrifice|tap|return) (?:an?|target|another|up to (?:one|two|three)) (?:untapped |tapped )?(?:basic )?islands?\s+(?:cards?\s+from|you control)\b/,
+  // Craft-with-Island keyword (Lost Caverns of Ixalan transform mechanic).
+  // Reminder text is stripped, so the inner "Exile an Island you control"
+  // clause is gone — the keyword line is the only surviving anchor.
+  /\bcraft with islands?\b/,
 ];
 
 export const rule: Rule = {
