@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import DeckPanel from './DeckPanel';
+import { STORAGE_KEY } from '../lib/useDeckPanelCollapsed';
 import { useGraphStore } from '../stores/graphStore';
 import { useDeckStore } from '../stores/deckStore';
 import type { Card } from '@shared/types';
@@ -55,5 +57,49 @@ describe('DeckPanel', () => {
     useDeckStore.setState({ activeDeckId: null, decks: [] });
     render(<DeckPanel />);
     expect(screen.getByText(/No active deck/)).toBeInTheDocument();
+  });
+});
+
+describe('DeckPanel — collapse toggle', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('starts expanded by default and shows the collapse chevron', () => {
+    render(<DeckPanel />);
+    expect(screen.getByLabelText(/collapse deck panel/i)).toBeInTheDocument();
+    expect(screen.getByText(/Instants/)).toBeInTheDocument();
+  });
+
+  it('collapses when the chevron is clicked', () => {
+    render(<DeckPanel />);
+    fireEvent.click(screen.getByLabelText(/collapse deck panel/i));
+    expect(screen.queryByText(/Instants/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/expand deck panel/i)).toBeInTheDocument();
+  });
+
+  it('persists the collapsed state to localStorage', () => {
+    render(<DeckPanel />);
+    fireEvent.click(screen.getByLabelText(/collapse deck panel/i));
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('true');
+  });
+
+  it('hydrates collapsed state from localStorage', () => {
+    window.localStorage.setItem(STORAGE_KEY, 'true');
+    render(<DeckPanel />);
+    expect(screen.getByLabelText(/expand deck panel/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Instants/)).not.toBeInTheDocument();
+  });
+
+  it('clicking a collapsed pill expands and scrolls to that type', () => {
+    const scrollSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollSpy;
+    window.localStorage.setItem(STORAGE_KEY, 'true');
+    render(<DeckPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /jump to instants/i }));
+    expect(screen.getByLabelText(/collapse deck panel/i)).toBeInTheDocument();
+    return Promise.resolve().then(() => {
+      expect(scrollSpy).toHaveBeenCalled();
+    });
   });
 });
