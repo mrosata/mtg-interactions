@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useGraphStore } from '../stores/graphStore';
-import { useDeckStore } from '../stores/deckStore';
+import { useActiveDeck, useDeckStore } from '../stores/deckStore';
 import { deckLegality } from '../lib/legality';
 import { manaCurveBuckets, TYPE_ORDER, TYPE_PLURAL, type DeckType } from '../lib/deckStats';
 import { useDeckPanelCollapsed } from '../lib/useDeckPanelCollapsed';
@@ -16,9 +16,7 @@ type Props = {
 
 export default function DeckPanel({ onCardClick, onCollapsedChange }: Props = {}) {
   const cards = useGraphStore((s) => s.cards);
-  const deck = useDeckStore((s) =>
-    s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
-  );
+  const deck = useActiveDeck();
   const renameDeck = useDeckStore((s) => s.renameDeck);
   const addCard = useDeckStore((s) => s.addCard);
   const removeCard = useDeckStore((s) => s.removeCard);

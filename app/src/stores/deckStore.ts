@@ -125,3 +125,12 @@ export const useDeckStore = create<DeckState>((set, get) => ({
     set({ decks });
   },
 }));
+
+// Canonical selector for the active deck. Returns null when none is set or the
+// stored id no longer resolves. Reference-stable: unrelated deck mutations keep
+// the existing Deck object identity, so subscribers don't re-render.
+export function useActiveDeck(): Deck | null {
+  return useDeckStore((s) =>
+    s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
+  );
+}

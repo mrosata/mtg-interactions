@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useDeckStore } from './deckStore';
-import { db } from '../lib/db';
+import { act, renderHook } from '@testing-library/react';
+import { useActiveDeck, useDeckStore } from './deckStore';
+import { db, type Deck } from '../lib/db';
 
 beforeEach(async () => {
   await db.decks.clear();
@@ -54,5 +55,62 @@ describe('deckStore', () => {
     expect(useDeckStore.getState().activeDeckId).toBe(id1);
     useDeckStore.getState().setActiveDeck(id2);
     expect(useDeckStore.getState().activeDeckId).toBe(id2);
+  });
+});
+
+describe('useActiveDeck', () => {
+  function makeDeck(id: string, overrides: Partial<Deck> = {}): Deck {
+    return {
+      id,
+      name: id.toUpperCase(),
+      format: 'standard',
+      cards: [],
+      createdAt: 0,
+      updatedAt: 0,
+      ...overrides,
+    };
+  }
+
+  it('returns null when no deck is active', () => {
+    useDeckStore.setState({ decks: [makeDeck('a'), makeDeck('b')], activeDeckId: null });
+    const { result } = renderHook(() => useActiveDeck());
+    expect(result.current).toBeNull();
+  });
+
+  it('returns null when activeDeckId does not resolve to a deck', () => {
+    useDeckStore.setState({ decks: [makeDeck('a')], activeDeckId: 'missing' });
+    const { result } = renderHook(() => useActiveDeck());
+    expect(result.current).toBeNull();
+  });
+
+  it('returns the matching deck when one is active', () => {
+    const active = makeDeck('b', { name: 'Active' });
+    useDeckStore.setState({ decks: [makeDeck('a'), active], activeDeckId: 'b' });
+    const { result } = renderHook(() => useActiveDeck());
+    expect(result.current).toBe(active);
+  });
+
+  it('keeps the same reference when an unrelated deck mutates', () => {
+    const active = makeDeck('b', { name: 'Active' });
+    const other = makeDeck('a', { name: 'Other' });
+    useDeckStore.setState({ decks: [other, active], activeDeckId: 'b' });
+
+    let renderCount = 0;
+    const { result } = renderHook(() => {
+      renderCount += 1;
+      return useActiveDeck();
+    });
+    const initial = result.current;
+    expect(initial).toBe(active);
+    const initialRenders = renderCount;
+
+    act(() => {
+      useDeckStore.setState({
+        decks: [{ ...other, name: 'Other (renamed)' }, active],
+      });
+    });
+
+    expect(result.current).toBe(initial);
+    expect(renderCount).toBe(initialRenders);
   });
 });

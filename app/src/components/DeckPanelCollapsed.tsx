@@ -1,5 +1,5 @@
 import { useGraphStore } from '../stores/graphStore';
-import { useDeckStore } from '../stores/deckStore';
+import { useActiveDeck } from '../stores/deckStore';
 import {
   typeCounts,
   manaCurveBuckets,
@@ -40,9 +40,7 @@ const TYPE_BG: Record<DeckType, string> = {
 
 export default function DeckPanelCollapsed({ onExpand, onJumpToType }: Props) {
   const cards = useGraphStore((s) => s.cards);
-  const deck = useDeckStore((s) =>
-    s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
-  );
+  const deck = useActiveDeck();
 
   const total = deck?.cards.reduce((s, c) => s + c.count, 0) ?? 0;
   const counts = deck ? typeCounts(deck, cards) : {};

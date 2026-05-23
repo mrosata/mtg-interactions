@@ -3,7 +3,7 @@ import type { Filter } from '../lib/filter';
 import { applyFilter } from '../lib/filter';
 import type { Card, Color, TagDef } from '@shared/types';
 import { STANDARD_SETS } from '@shared/sets';
-import { useDeckStore } from '../stores/deckStore';
+import { useActiveDeck } from '../stores/deckStore';
 import { useGraphStore } from '../stores/graphStore';
 import { deckThemes } from '../lib/deckThemes';
 import TagFilterSection from './filters/TagFilterSection';
@@ -18,9 +18,7 @@ type Props = {
 };
 
 export default function FilterPanel({ value, onChange, cards, tagCatalog }: Props) {
-  const activeDeck = useDeckStore((s) =>
-    s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
-  );
+  const activeDeck = useActiveDeck();
   const graphCards = useGraphStore((s) => s.cards);
 
   const toggleColor = (c: Color) => {

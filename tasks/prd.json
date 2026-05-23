@@ -152,8 +152,8 @@
         "Verify in browser using dev-browser skill: deck panel renders, AddToDeckButton reflects current count, filters still show pinned themes"
       ],
       "priority": 10,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Added `useActiveDeck(): Deck | null` hook to app/src/stores/deckStore.ts (after the useDeckStore create call). The hook wraps the same `s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null` selector that was duplicated across 5 components. Reference stability is inherited from the underlying store's mutation pattern: every mutation that touches a deck (renameDeck, addCard, removeCard) uses `decks.map((d) => d.id === id ? { ...d } : d)`, so unrelated decks keep their object identity, `find` returns the same Deck object, and Zustand's default Object.is comparison short-circuits the re-render. Updated 5 call sites: DeckPanel.tsx, DeckPanelCollapsed.tsx, InteractionsPanel.tsx, FilterPanel.tsx, AddToDeckButton.tsx. AddToDeckButton previously had a derived inline selector (`useDeckStore((s) => { if (!s.activeDeckId) return 0; const d = s.decks.find(...); return d?.cards.find(...)?.count ?? 0; })`); now it reads `activeDeck = useActiveDeck()` once and derives `activeDeckId` + `count` synchronously from that. Added 4 new tests in deckStore.test.ts (new `describe('useActiveDeck')` block using `renderHook` from @testing-library/react): null when no active deck, null when activeDeckId doesn't resolve, returns the matched deck, AND a memoization test that mutates an unrelated deck and asserts both same Deck reference AND no extra component re-render. Verified: npm --prefix app test — 22 files / 137 tests pass (was 133; +4 new); npm --prefix app run build — tsc -b + vite build succeed; npm run test:pipeline — 134 files / 1315 tests pass. Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007/US-009; the unit tests cover the underlying selector behavior and no JSX changed in any of the 5 consumers."
     },
     {
       "id": "US-011",

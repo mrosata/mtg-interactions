@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useGraphStore } from '../stores/graphStore';
-import { useDeckStore } from '../stores/deckStore';
+import { useActiveDeck } from '../stores/deckStore';
 import { getNeighbors } from '../lib/traversal';
 import { applyFilter, type Filter } from '../lib/filter';
 import type { Color } from '@shared/types';
@@ -25,9 +25,7 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  const activeDeck = useDeckStore((s) =>
-    s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null,
-  );
+  const activeDeck = useActiveDeck();
 
   function countInDeck(id: string): number {
     return activeDeck?.cards.find((c) => c.oracleId === id)?.count ?? 0;

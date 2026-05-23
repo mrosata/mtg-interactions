@@ -1,19 +1,16 @@
 import { useState } from 'react';
-import { useDeckStore } from '../stores/deckStore';
+import { useActiveDeck, useDeckStore } from '../stores/deckStore';
 import ConfirmModal from './ConfirmModal';
 
 type Props = { oracleId: string };
 
 export default function AddToDeckButton({ oracleId }: Props) {
-  const activeDeckId = useDeckStore((s) => s.activeDeckId);
+  const activeDeck = useActiveDeck();
+  const activeDeckId = activeDeck?.id ?? null;
   const addCard = useDeckStore((s) => s.addCard);
   const removeCard = useDeckStore((s) => s.removeCard);
   const createDeck = useDeckStore((s) => s.createDeck);
-  const count = useDeckStore((s) => {
-    if (!s.activeDeckId) return 0;
-    const d = s.decks.find((deck) => deck.id === s.activeDeckId);
-    return d?.cards.find((c) => c.oracleId === oracleId)?.count ?? 0;
-  });
+  const count = activeDeck?.cards.find((c) => c.oracleId === oracleId)?.count ?? 0;
   const [modalQty, setModalQty] = useState<number | null>(null);
 
   const handleAdd = async (e: React.MouseEvent) => {

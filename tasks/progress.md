@@ -210,3 +210,35 @@
 - US-010 (extract `useActiveDeck` hook) is up next. The deck store now has exactly one bootstrap call site (the new effect in `App.tsx`); please don't reintroduce a second `load()` call in `useActiveDeck` or any other hook — `load()` is a one-shot on mount, not a per-component re-read. If you ever need to re-load decks after an external mutation, add an explicit `reload()` method to the store rather than calling `load()` from a hook.
 - If you ever need to gate the effect behind a feature flag or run loaders sequentially, the place to do it is inside the same `useEffect` in `App.tsx`. Don't reach for top-level module side effects again — that's the bootstrap-coupling the move was designed to eliminate.
 - `main.tsx` is now intentionally tiny (just CSS imports + ReactDOM mount). New top-level imports added there will execute before React renders — be deliberate about what belongs there vs. in the React tree.
+
+## US-010 — Extract useActiveDeck hook (done 2026-05-23)
+
+**What changed**
+- `app/src/stores/deckStore.ts`: added `useActiveDeck(): Deck | null` after the `useDeckStore` create call. The hook wraps the `s.activeDeckId ? s.decks.find((d) => d.id === s.activeDeckId) ?? null : null` selector that was duplicated across 5 components.
+- Replaced inline selectors in:
+  - `app/src/components/DeckPanel.tsx`
+  - `app/src/components/DeckPanelCollapsed.tsx`
+  - `app/src/components/InteractionsPanel.tsx`
+  - `app/src/components/FilterPanel.tsx`
+  - `app/src/components/AddToDeckButton.tsx` — also collapsed the derived `count` selector. The component now reads `activeDeck = useActiveDeck()` once and derives `activeDeckId = activeDeck?.id ?? null` and `count = activeDeck?.cards.find(...)?.count ?? 0` synchronously off that single subscription.
+- `app/src/stores/deckStore.test.ts`: added a new `describe('useActiveDeck')` block (4 cases) covering null-when-no-active, null-when-unresolved-id, returns-matching-deck, and a memoization assertion that mutates an unrelated deck and verifies both same `Deck` reference and zero extra component re-renders.
+
+**Why reference stability comes for free**
+- Every deck-mutating action in `useDeckStore` uses `decks.map((d) => d.id === id ? { ...d, ... } : d)`. Unrelated decks return the exact same object reference. `find((d) => d.id === activeDeckId)` therefore returns the same `Deck` object on unrelated mutations, and Zustand's default `Object.is` selector comparison short-circuits the re-render. No `useMemo`, `useShallow`, or custom equality function needed.
+- The memoization test pins this contract: if a future change to `addCard`/`removeCard`/`renameCard` ever spread-copied the entire `decks` array regardless of which deck changed (e.g. `decks.map((d) => ({ ...d }))` instead of the conditional spread), the test would catch it because the active deck's reference would change on every mutation.
+
+**AddToDeckButton subscription change — what it costs**
+- Old: `activeDeckId` subscribed to `s.activeDeckId` only; `count` subscribed via a derived selector that re-ran on any state change but only re-rendered if the computed number flipped.
+- New: a single `useActiveDeck()` subscription. Component re-renders when the active deck's reference changes — i.e., when its `cards` or `name` or `updatedAt` changes.
+- Practical impact: one extra re-render per rename of the active deck (the button's output doesn't depend on name, so the render is a no-op DOM-diff). Card mutations were already causing re-renders in both old and new. Net delta: negligible; cleanup wins.
+
+**Verification**
+- `npm --prefix app test` — 22 files / 137 tests pass (was 133; +4 new `useActiveDeck` cases).
+- `npm --prefix app run build` — tsc -b + vite build succeed.
+- `npm run test:pipeline` — 134 files / 1315 tests pass.
+- Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007 and US-009. No JSX changed in any of the 5 consumers; the underlying selector logic is byte-equivalent to what each component had inline, just centralized.
+
+**Note for the next person**
+- US-011 (clean up InteractionsPanel inner closures + remove the `eslint-disable react-hooks/exhaustive-deps`) is up next. The InteractionsPanel now imports `useActiveDeck` instead of `useDeckStore`; that change is independent of the closures cleanup (which is about `reasonCategory` / `tagCounts` / `applyColorCmc`). The exhaustive-deps suppression on `interactionNeighbors`/`themeNeighbors` is still there at line ~62.
+- If you find a new component that needs the active deck, please import `useActiveDeck` — don't paste the inline `s.activeDeckId ? s.decks.find(...) ?? null : null` selector back in. That selector now has exactly one definition; keep it that way.
+- `useActiveDeck` returns `Deck | null` — the `null` branch covers both "no `activeDeckId` set" and "stored `activeDeckId` doesn't resolve to any deck in the current `decks` array." Consumers don't need to distinguish those two cases. If a future flow does (e.g., to render a "deck was deleted" hint), add a sibling hook rather than overloading this one's return shape.
