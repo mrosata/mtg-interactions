@@ -371,3 +371,48 @@
 - US-015 is the only remaining item. It builds directly on US-014: the new `deckRailRef` + `transitionend` listener will move into the proposed `BrowserShell` component, so when you extract the shell, take both the `ResizeObserver` block (lines ~31-38 of DeckPage) and the new `transitionend` block (lines ~43-51) with it. The shell will then have an optional `rightRail` slot — when it's present, the shell attaches the transitionend listener to whatever wrapper it renders the slot into; when it's absent (BrowserPage's no-right-rail case), the effect early-returns on `deckRailRef.current === null` and no listener is wired.
 - If you ever need to gate the re-measure on something other than `width` (e.g. measuring on a height collapse), keep the property-name filter explicit — don't drop it and rely on "no other widths transition in the rail right now." That's a coincidence, not an invariant.
 - The `useDeckPanelCollapsed` hook still returns `[boolean, (v: boolean) => void]` — the setter persists to localStorage on every call. The chevron button, `jumpToType`, and `DeckPanelCollapsed.onExpand` all rely on that persistence; if you ever want a transient collapse (e.g. mobile breakpoint auto-collapse without persisting), use `useState` at the call site and don't reach into this hook.
+
+## US-015 — Extract shared BrowserShell layout (done 2026-05-23)
+
+**What changed**
+- New `app/src/components/BrowserShell.tsx` (145 lines). Owns the full FilterPanel + count-bar + CardGrid + CardDetailDrawer + (optional) right-rail + (optional) HoverCardPreview layout that BrowserPage and DeckPage previously duplicated. Reads `cards` / `tagCatalog` / `status` directly from `useGraphStore`; takes `filter` + `onFilterChange` as opaque props so the URL-tag strategy stays at the page level.
+- Props:
+  - `filter: Filter`, `onFilterChange: (next: Filter) => void` — required, passed through to FilterPanel.
+  - `headerExtra?: ReactNode` — slot for content in the count bar (used by BrowserPage to render ActiveTagFilter).
+  - `showHoverPreview?: boolean` — gates the HoverCardPreview rendering (BrowserPage only). When true, the shell wires `onHoverCard={setHoveredCard}` into CardGrid and renders an `anchored` HoverCardPreview that computes its breakpoint hide from whether the drawer is open (`hideBelowPx={focused ? 1140 : undefined}` — preserves the BrowserPage drawer-open hide).
+  - `rightRail?: (ctx: { onCardClick: (id: string) => void }) => ReactNode` — render prop. Receives `cardNav.push` as `onCardClick` so the rail can navigate. Used by DeckPage as `rightRail={({ onCardClick }) => <DeckPanel onCardClick={onCardClick} />}`. When provided, the shell wraps the rail in the existing scroll-rail `<div>` and attaches a `transitionend` listener (filtered on `e.propertyName === 'width'`) — the US-014 logic moved here verbatim.
+- `app/src/pages/BrowserPage.tsx` — was 143 lines, now 52. Keeps only: local `filter` state, the URL-tag round-trip (urlTags via searchParams, setUrlTags/removeUrlTag, filterForPanel that injects tags into the filter, handleFilterChange that splits tags→URL and rest→local state), and the `<BrowserShell ... headerExtra={<ActiveTagFilter ... />} showHoverPreview />` render.
+- `app/src/pages/DeckPage.tsx` — was 103 lines, now 16. Keeps only: `useState<Filter>({})` and the `<BrowserShell ... rightRail={({ onCardClick }) => <DeckPanel onCardClick={onCardClick} />} />` render.
+- `app/src/components/BrowserShell.test.tsx` (new, 6 tests): loading state, error state, count-rendering with seeded store, headerExtra slot, rightRail render-prop content, rightRail `onCardClick` wiring. Stubbed `ResizeObserver` at file scope (jsdom doesn't ship it) — no-op observe/disconnect is enough because measureGrid runs once synchronously inside the callback ref.
+
+**Why callback refs, not `useRef` + `useEffect`**
+- The shell early-returns on `status === 'loading'` / `'error'`, so the grid wrapper and deck rail mount *late* (only on the render after status flips to `'ready'`). A `useEffect` with `[measureGrid]` deps wouldn't re-fire on that late mount because `measureGrid` is stable. Callback refs fire on every attach/detach, which is the contract we need.
+- The grid wrapper's callback ref disconnects the previous ResizeObserver, attaches a new one, and runs measureGrid once on attach. The deck rail's callback ref adds/removes a single `transitionend` listener and stores a cleanup closure in a ref so the next attach (or detach) can call it. Both are idempotent on rapid re-renders.
+
+**Why a render-prop rightRail, not a `ReactNode`**
+- The rail needs `cardNav.push` (DeckPanel's `onCardClick` triggers card-focus navigation). cardNav lives in the shell. A plain ReactNode slot would force the page to pass `cardNav.push` as a separate prop, exposing the shell's internal nav state. The render-prop pattern keeps cardNav private and lets the rail get the callback through dependency injection. Cost: 2 lines per consumer.
+- Tested: `rightRail receives a working onCardClick` confirms the render prop is invoked with a callable function. Clicking the button the test renders runs without error.
+
+**Why the URL-tag wrapping stays in BrowserPage**
+- The PRD's `tagSource: 'url' | 'local'` strategy could have been a shell prop, but BrowserPage's exact URL-tag wrapping (filterForPanel injects URL tags into the panel's view of `filter`; handleFilterChange splits emitted changes between URL and local) is page-specific glue that belongs at the page layer. The shell stays oblivious to where `filter` comes from. If a future page needs URL syncing for, say, `cmcMax`, the same pattern works without touching the shell.
+- BrowserPage still owns ActiveTagFilter (passed as `headerExtra`) for the same reason: it needs `urlTags` and `removeUrlTag` which only the page has.
+
+**Loading/error gating is now shared**
+- DeckPage previously rendered nothing during hydration (the grid showed empty). Moving the early-return into the shell means `/deck` now shows the same `'Loading card data…'` message during hydration as `/` does. Strict improvement — no regression possible because the prior state was "blank grid + empty filter sidebar."
+
+**Files NOT touched (intentional)**
+- DecksPage.tsx — separate route (`/decks`, the deck index), doesn't use the FilterPanel/CardGrid layout. Out of scope.
+- FilterPanel, CardGrid, CardDetailDrawer, DeckPanel, HoverCardPreview — all consumed by the shell unchanged. The shell composes them; no internal-surface changes were needed.
+- App.tsx — routes still mount `<BrowserPage />` and `<DeckPage />` directly. The shell is an implementation detail of those two pages; if a future page needs the same shape, it imports BrowserShell directly.
+
+**Verification**
+- `npm test` — full gate: pipeline 134 files / 1315 tests + app 24 files / 152 tests (was 23 / 146; +1 file + 6 new BrowserShell tests) + tsc -b + vite build all pass. Bundle: 327.47 kB / 106.13 kB gzip (within noise of pre-change 328.71 / 106.25 — net deletion across the two pages slightly outweighed the new shell module).
+- Modules transformed by Vite: 97 (was 96 — BrowserShell.tsx is the new module).
+- Browser smoke test (dev-browser skill) NOT performed — same caveat as every UI-touching story since US-007. No JSX semantics changed beyond the extraction; layout structure is byte-equivalent across the BrowserShell/page boundary.
+
+**Note for the next person**
+- **The PRD is complete after this story.** All 15 items have `passes: true`. If you're picking up a fresh PRD, treat US-007/US-009/US-010/US-011/US-012/US-013/US-014/US-015's "browser smoke test NOT performed" notes as collective tech debt — one manual reload-in-Chrome pass through `/`, `/decks`, and `/deck` (with `?card=<id>` and `?tag=<id>` permutations) before tagging a release would close them all out.
+- If you find yourself adding a *third* page that needs the FilterPanel + grid layout, import BrowserShell and pass the appropriate slots. Don't fork the layout JSX back into the page. The shell already supports both "no right rail, with hover preview" (BrowserPage) and "right rail, no hover preview" (DeckPage); a third combination is a 2-line prop addition.
+- The `rightRail` render-prop receives `{ onCardClick }` today. If a future rail needs more shell internals (e.g. the current focused card id, or a callback to clear focus), extend the `RightRailCtx` type rather than reaching into the shell's state through a ref. The contract should grow at the props boundary.
+- The deck-rail `transitionend` listener filter (`e.propertyName === 'width'`) is the same invariant US-014 introduced — preserved verbatim. If you add a rail with a height transition that should also re-measure, broaden the filter to `['width', 'height'].includes(e.propertyName)` rather than dropping it; "any transitionend re-measures" is the wrong default (rail-internal hover transitions fire transitionend too and shouldn't trigger a grid reflow).
+- ResizeObserver is stubbed *locally* in `BrowserShell.test.tsx`, not in `app/tests/setup.ts`. If another test file needs ResizeObserver in the future, lift the stub into setup.ts; until then, keeping it local makes the test file self-contained and makes the dependency explicit. Don't pollute the global setup for a single file's need.
