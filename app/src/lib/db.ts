@@ -6,7 +6,7 @@ export type Deck = {
   id: string;
   name: string;
   format: 'standard';
-  cards: { oracleId: string; count: number }[];
+  cards: { oracleId: string; count: number; name?: string }[];
   createdAt: number;
   updatedAt: number;
 };

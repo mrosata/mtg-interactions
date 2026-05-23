@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useActiveDeck, useDeckStore } from '../stores/deckStore';
+import { useGraphStore } from '../stores/graphStore';
 import ConfirmModal from './ConfirmModal';
 
 type Props = { oracleId: string };
@@ -10,6 +11,7 @@ export default function AddToDeckButton({ oracleId }: Props) {
   const addCard = useDeckStore((s) => s.addCard);
   const removeCard = useDeckStore((s) => s.removeCard);
   const createDeck = useDeckStore((s) => s.createDeck);
+  const cardName = useGraphStore((s) => s.cards.get(oracleId)?.name);
   const count = activeDeck?.cards.find((c) => c.oracleId === oracleId)?.count ?? 0;
   const [modalQty, setModalQty] = useState<number | null>(null);
 
@@ -19,7 +21,7 @@ export default function AddToDeckButton({ oracleId }: Props) {
       setModalQty(qty);
       return;
     }
-    await addCard(oracleId, qty);
+    await addCard(oracleId, qty, cardName);
   };
 
   const handleRemove = async (e: React.MouseEvent) => {
@@ -31,7 +33,7 @@ export default function AddToDeckButton({ oracleId }: Props) {
   const confirmCreate = async () => {
     if (modalQty == null) return;
     await createDeck('Untitled Deck');
-    await addCard(oracleId, modalQty);
+    await addCard(oracleId, modalQty, cardName);
     setModalQty(null);
   };
 

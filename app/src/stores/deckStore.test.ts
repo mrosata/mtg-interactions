@@ -31,6 +31,28 @@ describe('deckStore', () => {
     expect(deck?.cards[0]?.count).toBe(4);
   });
 
+  it('persists an optional name on the deck entry when provided', async () => {
+    await useDeckStore.getState().createDeck('My Deck');
+    await useDeckStore.getState().addCard('oracle-1', 1, 'Lightning Bolt');
+    const deck = useDeckStore.getState().decks[0];
+    expect(deck?.cards[0]).toEqual({ oracleId: 'oracle-1', count: 1, name: 'Lightning Bolt' });
+  });
+
+  it('omits the name field when adding without a name', async () => {
+    await useDeckStore.getState().createDeck('My Deck');
+    await useDeckStore.getState().addCard('oracle-1', 1);
+    const deck = useDeckStore.getState().decks[0];
+    expect(deck?.cards[0]).toEqual({ oracleId: 'oracle-1', count: 1 });
+  });
+
+  it('keeps a previously-persisted name when re-adding the same card without one', async () => {
+    await useDeckStore.getState().createDeck('My Deck');
+    await useDeckStore.getState().addCard('oracle-1', 1, 'Lightning Bolt');
+    await useDeckStore.getState().addCard('oracle-1', 2);
+    const deck = useDeckStore.getState().decks[0];
+    expect(deck?.cards[0]).toEqual({ oracleId: 'oracle-1', count: 3, name: 'Lightning Bolt' });
+  });
+
   it('removes a card when count reaches zero', async () => {
     await useDeckStore.getState().createDeck('My Deck');
     await useDeckStore.getState().addCard('oracle-1', 2);

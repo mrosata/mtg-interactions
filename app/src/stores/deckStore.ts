@@ -31,7 +31,7 @@ type DeckState = {
   setActiveDeck: (id: string | null) => void;
   renameDeck: (id: string, name: string) => Promise<void>;
   deleteDeck: (id: string) => Promise<void>;
-  addCard: (oracleId: string, qty: number) => Promise<void>;
+  addCard: (oracleId: string, qty: number, name?: string) => Promise<void>;
   removeCard: (oracleId: string, qty: number) => Promise<void>;
 };
 
@@ -94,15 +94,17 @@ export const useDeckStore = create<DeckState>((set, get) => ({
     });
   },
 
-  addCard: async (oracleId, qty) => {
+  addCard: async (oracleId, qty, name) => {
     const id = get().activeDeckId;
     if (!id) throw new Error('No active deck');
     const decks = get().decks.map((d) => {
       if (d.id !== id) return d;
       const existing = d.cards.find((c) => c.oracleId === oracleId);
       const cards = existing
-        ? d.cards.map((c) => (c.oracleId === oracleId ? { ...c, count: c.count + qty } : c))
-        : [...d.cards, { oracleId, count: qty }];
+        ? d.cards.map((c) =>
+            c.oracleId === oracleId ? { ...c, count: c.count + qty, name: c.name ?? name } : c,
+          )
+        : [...d.cards, name ? { oracleId, count: qty, name } : { oracleId, count: qty }];
       return { ...d, cards, updatedAt: Date.now() };
     });
     const updated = decks.find((d) => d.id === id);

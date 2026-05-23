@@ -301,3 +301,38 @@
 - US-013 (readable label for unknown deck cards) is next on priority order. Look at `DeckPanel.tsx`'s `grouped` builder around line ~50 — the `Unknown` bucket currently shoves `entry.oracleId` into the `name` field, which is what bubbles up to the row label. A small fix is to render `Unknown card (oracleId: <first-8>)` in the Unknown branch of the deck list JSX (around the existing `grouped['Unknown']?.length ? ...` block). The optional follow-on of persisting `name` onto deck entries on add is bigger — it touches `deckStore.addCard`, the Dexie schema, and the AddToDeckButton call site. Worth deciding scope before starting.
 - The `useMinWidth` hook is private to `HoverCardPreview.tsx`. If another component (e.g. a future right-rail) needs the same media-query pattern, lift it to `app/src/lib/useMinWidth.ts` rather than copy-pasting.
 - The component intentionally takes a non-null `url: string`. The convention is "parent gates rendering" — every caller still does `{hover && <HoverCardPreview ... />}`. Don't add a null-handling branch inside the component; it'd be dead code given how all three callers work.
+
+## US-013 — Readable label for unknown deck cards + persist name on entries (done 2026-05-23)
+
+**What changed**
+- `app/src/components/DeckPanel.tsx`: the `grouped` builder's Unknown branch no longer pushes `entry.oracleId` into the row's `name`. It now does `const name = entry.name ?? \`Unknown card (oracleId: ${entry.oracleId.slice(0, 8)})\`` — so a saved deck entry that knew its name shows the name, and an unknown entry shows a readable fallback instead of a 36-char UUID. The Unknown row span also picks up `title={oracleId}` so the full UUID is available on hover for the rare debugging case.
+- `app/src/lib/db.ts`: `Deck.cards[i]` gained an optional `name?: string` (additive). No Dexie migration needed — the schema string is `'id, name, updatedAt'` for decks (indexed fields only), and the per-card array isn't indexed, so any new field on the inner objects is transparent to Dexie. Existing decks without `name` continue to load and render via the fallback.
+- `app/src/stores/deckStore.ts`: `addCard(oracleId, qty, name?)` accepts an optional third arg. New entries persist `{ oracleId, count: qty, name }` when a name is provided, else `{ oracleId, count: qty }` (the conditional spread is intentional — never want to write `name: undefined` into IndexedDB). For existing entries, the merge uses `c.name ?? name`, so a re-add without a name doesn't blank an already-stored name. The `DeckState.addCard` signature on the store type was updated to match.
+- `app/src/components/DeckPanel.tsx` (caller): the per-row `CountControls.onAdd` now passes `cards.get(e.oracleId)?.name` as the third arg. Reuses the existing lookup that the row already does for `ManaCost cost={cards.get(e.oracleId)?.manaCost}` — no extra Map.get per row.
+- `app/src/components/AddToDeckButton.tsx` (caller): subscribes to `useGraphStore((s) => s.cards.get(oracleId)?.name)` once at the top of the component and passes it to both `addCard` call sites (the active-deck `handleAdd` path and the no-deck `confirmCreate` path). Single subscription, not per-handler, so Zustand's selector dedupe stays clean.
+
+**Tests**
+- `app/src/components/DeckPanel.test.tsx` — 2 new cases:
+  - "renders a readable fallback for unknown cards not in the loaded artifact" — sets up a deck with an oracleId not in `useGraphStore.cards`, asserts the row text contains `Unknown card (oracleId: aaaaaaaa)` AND the bare UUID is NOT rendered.
+  - "renders the persisted name when an unknown card was saved with one" — same setup but the deck entry carries `name: 'Rotated Card'`; asserts the persisted name renders instead of the fallback.
+- `app/src/stores/deckStore.test.ts` — 3 new cases:
+  - "persists an optional name on the deck entry when provided" — `addCard('oracle-1', 1, 'Lightning Bolt')` writes `{ oracleId, count: 1, name: 'Lightning Bolt' }`.
+  - "omits the name field when adding without a name" — `addCard('oracle-1', 1)` writes `{ oracleId, count: 1 }` (no `name: undefined`).
+  - "keeps a previously-persisted name when re-adding the same card without one" — first add with name, second add without; asserts `name` survives on the merged entry.
+
+**Files NOT touched (intentional)**
+- `MtgDb.version(...)` in db.ts. Schema version stays at 1 — only indexed fields appear in the `.stores(...)` declaration, and `Deck.cards[].name` isn't indexed. If a future story needs to query by card name, that's the point to bump the version and add the index.
+- `pipeline/`. The change is entirely app-side persistence; the artifact format is unchanged.
+- `app/src/components/DeckPanel.tsx` Unknown branch's CountControls `onAdd`. It still calls `addCard(e.oracleId, qty)` without a name — the Unknown row has no card in the artifact to look up a name from, so passing `undefined` is honest. The `c.name ?? name` merge in `addCard` means a previously-persisted name on the entry survives a re-add from the Unknown row.
+- `removeCard`. The name persists across decrement-but-not-removal (the existing `.map((c) => ({ ...c, count: c.count - qty }))` already preserves `name`); when the count hits zero the entry is filtered out entirely, so there's nothing to preserve.
+
+**Verification**
+- `npm --prefix app test` — 23 files / 146 tests pass (was 141; +5 new — 2 in DeckPanel, 3 in deckStore).
+- `npm test` — full gate: pipeline 134 files / 1315 tests + app 23 files / 146 tests + tsc -b + vite build all pass.
+- `npm run build:cards -- --set tdm` — 277 cards / 271 tagged / 4275 edges (byte-identical to baseline; the pipeline didn't change).
+- Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007/US-009/US-010/US-011/US-012. The fallback JSX and the persistence write/read paths are both covered by unit tests; the failure mode being demonstrated (decks with a rotated-out card) is what the new tests exercise.
+
+**Note for the next person**
+- US-014 (replace `setTimeout(220)` with `transitionend` listener in DeckPage) and US-015 (extract shared `BrowserShell` layout) are the only two remaining items in the PRD. US-014 is the smaller of the two — `DeckPage.handleDeckCollapsedChange` currently does `window.setTimeout(measureGrid, 220)`, and the `220` magic number tracks the `duration-200` CSS transition in `DeckPanel` plus a 20ms buffer. Swap for a `transitionend` listener on the rail element. US-015 then builds on US-014 because the rail/grid re-measure dance ends up living in the new shell.
+- The optional `name?: string` on `Deck.cards[]` is now part of the deck schema. If you ever add another optional per-entry field (set printing? acquired-at timestamp?), the same pattern works — add to the type, accept an optional arg in `addCard`, store conditionally (never `undefined`), and let `c.field ?? newField` carry old data through merges.
+- The Unknown-row fallback hard-codes `slice(0, 8)`. That's enough to distinguish entries in a 100-card deck (UUID v4 collision in 8 hex chars at that scale is ~10^-6). If a debugger ever needs the full id, the `title={oracleId}` tooltip surfaces it without enlarging the row layout.

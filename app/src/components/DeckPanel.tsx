@@ -52,7 +52,8 @@ export default function DeckPanel({ onCardClick, onCollapsedChange }: Props = {}
     for (const entry of deck.cards) {
       const card = cards.get(entry.oracleId);
       if (!card) {
-        (out['Unknown'] ||= []).push({ oracleId: entry.oracleId, count: entry.count, name: entry.oracleId });
+        const name = entry.name ?? `Unknown card (oracleId: ${entry.oracleId.slice(0, 8)})`;
+        (out['Unknown'] ||= []).push({ oracleId: entry.oracleId, count: entry.count, name });
         continue;
       }
       const primary = TYPE_ORDER.find((t) => card.types.includes(t)) ?? null;
@@ -169,7 +170,7 @@ export default function DeckPanel({ onCardClick, onCollapsedChange }: Props = {}
                   >
                     <CountControls
                       count={e.count}
-                      onAdd={(qty) => addCard(e.oracleId, qty)}
+                      onAdd={(qty) => addCard(e.oracleId, qty, cards.get(e.oracleId)?.name)}
                       onRemove={(qty) => removeCard(e.oracleId, qty)}
                     />
                     <button
@@ -199,7 +200,7 @@ export default function DeckPanel({ onCardClick, onCollapsedChange }: Props = {}
                       onAdd={(qty) => addCard(e.oracleId, qty)}
                       onRemove={(qty) => removeCard(e.oracleId, qty)}
                     />
-                    <span className="truncate text-neutral-400">{e.name}</span>
+                    <span className="truncate text-neutral-400" title={e.oracleId}>{e.name}</span>
                   </li>
                 ))}
               </ul>

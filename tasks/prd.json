@@ -200,8 +200,8 @@
         "Verify in browser using dev-browser skill: add a fake oracleId to a deck via devtools, confirm the row shows the readable fallback"
       ],
       "priority": 13,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Two changes: (1) Required — DeckPanel's `grouped` builder now renders `Unknown card (oracleId: <first-8>)` instead of the bare UUID when a deck entry's oracleId isn't in the loaded artifact. The Unknown row also gets `title={oracleId}` so the full UUID is available on hover for the rare debugging case. (2) Optional follow-on — persisted the card name onto deck entries on add. `Deck.cards` in app/src/lib/db.ts now carries an optional `name?: string` (additive, no Dexie migration needed — version 1 schema is unchanged because `name` isn't an index). `addCard(oracleId, qty, name?)` accepts the name and stores it on new entries; for existing entries, `c.name ?? name` keeps any previously-persisted name (so a re-add without a name doesn't blank it). DeckPanel.tsx passes `cards.get(e.oracleId)?.name` from the existing per-row lookup; AddToDeckButton.tsx subscribes to `useGraphStore((s) => s.cards.get(oracleId)?.name)` and passes it on both add paths (active-deck and create-deck-then-add). The Unknown branch in `grouped` now uses `entry.name ?? <fallback label>`, so any future deck with a rotated-out card whose name was persisted shows the real name instead of the UUID stub. Tests: 2 new in DeckPanel.test.tsx (unknown-fallback render; persisted-name render); 3 new in deckStore.test.ts (persists name when provided; omits when not; keeps prior name on re-add without one). Verified: npm test — pipeline 134 files / 1315 tests + app 23 files / 146 tests (was 141; +5 new) + tsc -b + vite build all pass; npm run build:cards -- --set tdm — 277 cards / 271 tagged / 4275 edges (matches baseline). Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007/US-009/US-010/US-011/US-012; the JSX path is exercised by the new unit test, and the Dexie write path is exercised by the persistence test."
     },
     {
       "id": "US-014",

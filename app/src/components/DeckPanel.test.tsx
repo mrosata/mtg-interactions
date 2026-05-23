@@ -59,6 +59,34 @@ describe('DeckPanel', () => {
     expect(screen.getByText(/No active deck/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/collapse deck panel/i)).not.toBeInTheDocument();
   });
+
+  it('renders a readable fallback for unknown cards not in the loaded artifact', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        cards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    expect(screen.getByText(/Unknown card \(oracleId: aaaaaaaa\)/)).toBeInTheDocument();
+    expect(screen.queryByText('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee')).not.toBeInTheDocument();
+  });
+
+  it('renders the persisted name when an unknown card was saved with one', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        cards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1, name: 'Rotated Card' }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    expect(screen.getByText('Rotated Card')).toBeInTheDocument();
+    expect(screen.queryByText(/Unknown card \(oracleId:/)).not.toBeInTheDocument();
+  });
 });
 
 describe('DeckPanel — collapse toggle', () => {
