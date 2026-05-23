@@ -5,6 +5,7 @@ import { useGraphStore } from '../stores/graphStore';
 import { useActiveDeck } from '../stores/deckStore';
 import { getNeighbors, type Neighbor } from '../lib/traversal';
 import { applyFilter, type Filter } from '../lib/filter';
+import HoverCardPreview from './HoverCardPreview';
 import type { Card, Color, TagDef } from '@shared/types';
 
 const COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
@@ -256,10 +257,12 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
         // so the preview stays put while the user scans rows. Hidden below 1020px
         // (260 filter + 320 preview + 420 drawer + ~20 gap) — at narrower widths
         // it would cover the filter panel.
-        <img
-          src={hoverUrl}
-          alt=""
-          className="pointer-events-none fixed right-[440px] top-1/2 z-50 hidden w-80 -translate-y-1/2 rounded shadow-2xl min-[1020px]:block"
+        <HoverCardPreview
+          mode="anchored"
+          url={hoverUrl}
+          width={320}
+          anchorRight={440}
+          hideBelowPx={1020}
         />
       )}
     </div>

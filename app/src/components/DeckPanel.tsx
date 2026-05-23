@@ -7,6 +7,7 @@ import { useDeckPanelCollapsed } from '../lib/useDeckPanelCollapsed';
 import ManaCurve from './ManaCurve';
 import ManaCost from './ManaCost';
 import DeckPanelCollapsed from './DeckPanelCollapsed';
+import HoverCardPreview from './HoverCardPreview';
 import { deckToText } from '../lib/deckExport';
 
 type Props = {
@@ -206,15 +207,7 @@ export default function DeckPanel({ onCardClick, onCollapsedChange }: Props = {}
           ) : null}
         </div>
         {hover && (
-          <img
-            src={hover.url}
-            alt=""
-            className="pointer-events-none fixed z-50 w-60 rounded shadow-2xl"
-            style={{
-              left: Math.max(8, hover.x - 260),
-              top: Math.max(8, Math.min(window.innerHeight - 340, hover.y - 100)),
-            }}
-          />
+          <HoverCardPreview mode="cursor" url={hover.url} x={hover.x} y={hover.y} width={240} />
         )}
       </div>
     </div>

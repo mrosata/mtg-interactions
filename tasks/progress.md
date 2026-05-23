@@ -271,3 +271,33 @@
 - US-012 (extract a shared `HoverCardPreview` component) is up next. InteractionsPanel still has its own inline `hoverUrl` state and the anchored `<img>` near the bottom of the file (lines ~237-247 in the new layout). That's exactly the kind of inline implementation US-012 is consolidating; if you start US-012, this panel is one of the three call sites you'll touch.
 - If you add another helper inside this component, prefer to lift it to the top of the file from the start — the deps story stays honest and the helper becomes unit-testable without rendering the component.
 - The `react-hooks/exhaustive-deps` rule isn't currently enforced (see caveat above). Don't paste another eslint-disable for it back into the codebase as a workaround — fix the closures instead. If you genuinely need the suppression for a different reason (e.g. intentional stale closure on mount), explain the *why* in a real comment, not a disable.
+
+## US-012 — Extract shared HoverCardPreview component (done 2026-05-23)
+
+**What changed**
+- New `app/src/components/HoverCardPreview.tsx`. Single component, discriminated `mode: 'cursor' | 'anchored'` prop. Both modes render a `pointer-events-none fixed rounded shadow-2xl` `<img>` at `z-50` with positioning + width applied via inline style (so the breakpoint and width can vary at runtime without depending on Tailwind's compile-time class list).
+  - `mode='cursor'`: positions via `left = max(8, x - (width + 20))`, `top = max(8, min(innerHeight - 340, y - 100))`. Default width 240. Used by DeckPanel's per-row hover.
+  - `mode='anchored'`: positions via `right: anchorRight, width` and is vertically centred. Optional `hideBelowPx` prop hides the preview below the given viewport width via a small in-component `useMinWidth(minPx)` hook that subscribes to `window.matchMedia('(min-width: Npx)')`.
+- `app/src/pages/BrowserPage.tsx`: 11-line inline `<img>` replaced with one `<HoverCardPreview mode='anchored' width=440 anchorRight={focused ? 440 : 16} hideBelowPx={focused ? 1140 : undefined} />`. Drawer-open-only hide behaviour is preserved by conditionally passing `hideBelowPx`.
+- `app/src/components/InteractionsPanel.tsx`: 9-line inline `<img>` replaced with `<HoverCardPreview mode='anchored' width=320 anchorRight=440 hideBelowPx=1020 />`. Always-on hide-below-1020 preserved.
+- `app/src/components/DeckPanel.tsx`: 8-line inline `<img>` replaced with `<HoverCardPreview mode='cursor' url={hover.url} x={hover.x} y={hover.y} width=240 />`. The component still owns the `hover: { url, x, y } | null` state — the AC says to remove the inline JSX, not the per-component hover bookkeeping (and centralizing it would force one preview at a time across panels, which isn't what we want).
+- Z-index unified to `z-50`. BrowserPage's original was `z-40` but nothing in the layout competes at `z-50` (drawer and rails are flex siblings, not absolutely positioned). If a future stacking-context bug surfaces here, expose a `zIndex` prop rather than hardcoding `z-40` back into the shared component.
+
+**Tests**
+- `app/src/components/HoverCardPreview.test.tsx` — 4 cases: anchored renders right/width inline styles; anchored returns null when matchMedia reports `< hideBelowPx`; cursor renders with clamped left; cursor left clamped to 8 when `x - (width+20) < 8`. The matchMedia stub is a tiny helper installed per test and restored in `afterEach`.
+
+**Files NOT touched (intentional)**
+- The 3 callers' local `hover` / `hoverUrl` / `hoveredCard` state and the `onMouseEnter` / `onMouseLeave` handlers stay where they are. Each panel owns when to show the preview; the component owns how to position it. Bundling the state into the shared component would also serialize hover across panels.
+- Tailwind config — no new arbitrary breakpoint classes (the previous `min-[1140px]:block` / `min-[1020px]:block` classes are gone, replaced with the runtime `useMinWidth` hook). No purge/safelist edits needed.
+- DeckPanelCollapsed and CardDetailDrawer — neither has a hover preview today.
+
+**Verification**
+- `npm --prefix app test` — 23 files / 141 tests pass (was 137; +4 new in `HoverCardPreview.test.tsx`).
+- `npm --prefix app run build` — tsc -b + vite build succeed (96 modules transformed).
+- `npm run test:pipeline` — 134 files / 1315 tests pass.
+- Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007/US-009/US-010/US-011. The unit tests cover positioning + breakpoint hiding; no JSX semantics changed beyond the extraction.
+
+**Note for the next person**
+- US-013 (readable label for unknown deck cards) is next on priority order. Look at `DeckPanel.tsx`'s `grouped` builder around line ~50 — the `Unknown` bucket currently shoves `entry.oracleId` into the `name` field, which is what bubbles up to the row label. A small fix is to render `Unknown card (oracleId: <first-8>)` in the Unknown branch of the deck list JSX (around the existing `grouped['Unknown']?.length ? ...` block). The optional follow-on of persisting `name` onto deck entries on add is bigger — it touches `deckStore.addCard`, the Dexie schema, and the AddToDeckButton call site. Worth deciding scope before starting.
+- The `useMinWidth` hook is private to `HoverCardPreview.tsx`. If another component (e.g. a future right-rail) needs the same media-query pattern, lift it to `app/src/lib/useMinWidth.ts` rather than copy-pasting.
+- The component intentionally takes a non-null `url: string`. The convention is "parent gates rendering" — every caller still does `{hover && <HoverCardPreview ... />}`. Don't add a null-handling branch inside the component; it'd be dead code given how all three callers work.

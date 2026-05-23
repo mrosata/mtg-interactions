@@ -6,6 +6,7 @@ import { applyFilter, type Filter } from '../lib/filter';
 import { useGraphStore } from '../stores/graphStore';
 import CardDetailDrawer from '../components/CardDetailDrawer';
 import ActiveTagFilter from '../components/ActiveTagFilter';
+import HoverCardPreview from '../components/HoverCardPreview';
 import { useCardNav } from '../lib/useCardNav';
 import type { Card } from '@shared/types';
 
@@ -123,16 +124,17 @@ export default function BrowserPage() {
           />
         </div>
       )}
-      {hoveredCard && (
+      {hoveredCard && hoveredCard.imageUrl && (
         // When the drawer is open, hide the hover preview below 1140px — the
         // 260px filter aside + 440px preview + 420px drawer + ~20px gap simply
         // don't fit, and the preview ends up covering the filter or spilling
         // off-screen. With the drawer closed there's always room.
-        <img
-          src={hoveredCard.imageUrl}
-          alt=""
-          className={`pointer-events-none fixed top-1/2 z-40 w-[440px] -translate-y-1/2 rounded shadow-2xl ${focused ? 'hidden min-[1140px]:block' : ''}`}
-          style={focused ? { right: 440 } : { right: 16 }}
+        <HoverCardPreview
+          mode="anchored"
+          url={hoveredCard.imageUrl}
+          width={440}
+          anchorRight={focused ? 440 : 16}
+          hideBelowPx={focused ? 1140 : undefined}
         />
       )}
     </div>
