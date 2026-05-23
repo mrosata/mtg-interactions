@@ -41,3 +41,19 @@
 **Note for the next person**
 - The tribe-types pre-pass piggybacks on the existing `cardsByTag` loop — please don't split it into a second pass over `cards` "for clarity"; that's the whole point of the change.
 - If you add a new effect tag that should also gate edges by some per-card metadata, the same pattern works: build a `Map<oracleId, ...>` in the existing tag loop and consult it in the pairing loop. Don't reach back into `card.tags` from inside the (source × target) join.
+
+## US-003 — Simplify stripReminderText to a single-pass replace (done 2026-05-23)
+
+**What changed**
+- `pipeline/normalize.ts`: `stripReminderText` previously ran `text.replace(/\([^)]*\)/g, '')` twice — once inside the empty-check ternary, once inside the non-empty branch. Refactored to strip once into a local `stripped`, then branch on that single value. The two branches still use their original post-processing (`\s{2,}` collapse for the empty check, `[ \t]+\.` collapse for the final return), so behavior is unchanged.
+
+**Behavior preservation**
+- Existing `pipeline/normalize.test.ts` (8 tests across `stripReminderText`, `replaceSelfReferences`, `normalizeOracleText`) passes unmodified. Notable cases that stay green: parenthetical-only text → `''`; `'Trample (...) Flying (...)'` → `'Trample  Flying'` (double space preserved — the change does not collapse internal whitespace in the non-empty branch).
+
+**Verification**
+- `npm run test:pipeline` — 134 files, 1315 tests pass.
+- `npm --prefix app run build` — tsc -b + vite build succeed.
+
+**Note for the next person**
+- The two regex passes in the original were intentional but easy to drift; the refactor makes the single strip explicit. If you ever need different normalization for the empty-check vs the final return (e.g. handling other whitespace classes), keep deriving both from `stripped` instead of re-running the paren regex.
+- The non-empty branch deliberately does **not** collapse internal whitespace — see the `'Trample  Flying'` test expectation. Some downstream rules anchor on word boundaries that tolerate double spaces; don't "fix" the double space without auditing rule fixtures.

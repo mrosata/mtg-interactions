@@ -45,8 +45,8 @@
         "Typecheck passes"
       ],
       "priority": 3,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Refactored stripReminderText in pipeline/normalize.ts to strip `\\([^)]*\\)` exactly once, store the result in `stripped`, then branch on the whitespace-collapsed/trimmed length. Both branches (empty-check and final-return) now read from the single `stripped` value instead of re-running the paren regex. Behavior is identical: empty-check still uses `\\s{2,}` collapse + trim; final return still uses `[ \\t]+\\.` collapse + trim. Verified: existing pipeline/normalize.test.ts (8 tests) passes unchanged; npm run test:pipeline — 1315/1315 pass; npm --prefix app run build — tsc -b + vite build succeed."
     },
     {
       "id": "US-004",

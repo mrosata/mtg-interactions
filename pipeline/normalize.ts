@@ -1,7 +1,7 @@
 export function stripReminderText(text: string): string {
-  return text.replace(/\([^)]*\)/g, '').replace(/\s{2,}/g, ' ').trim().length === 0
-    ? ''
-    : text.replace(/\([^)]*\)/g, '').replace(/[ \t]+\./g, '.').trim();
+  const stripped = text.replace(/\([^)]*\)/g, '');
+  if (stripped.replace(/\s{2,}/g, ' ').trim().length === 0) return '';
+  return stripped.replace(/[ \t]+\./g, '.').trim();
 }
 
 export function replaceSelfReferences(text: string, cardName: string): string {
