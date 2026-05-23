@@ -5,12 +5,29 @@ export type Rarity = 'common' | 'uncommon' | 'rare' | 'mythic';
 
 export type TagAxis = 'trigger' | 'effect' | 'condition';
 
-export type CardTag = {
-  tagId: string;
+// Per-tag metadata shape. Add an entry here when a rule starts emitting
+// structured metadata for its tag — graph builders and other consumers can then
+// narrow off `tagId` via `hasTagId(tag, '<id>')` and read the typed metadata
+// field without a cast. Tags not listed here fall back to `Record<string, unknown>`.
+export interface TagMetadataMap {
+  'effect.create_creature_token': { creatureTypes: string[] };
+}
+
+export type CardTag<TagId extends string = string> = {
+  tagId: TagId;
   axis: TagAxis;
   evidence: string;
-  metadata?: Record<string, unknown>;
+  metadata?: TagId extends keyof TagMetadataMap
+    ? TagMetadataMap[TagId]
+    : Record<string, unknown>;
 };
+
+export function hasTagId<T extends keyof TagMetadataMap>(
+  tag: CardTag,
+  tagId: T,
+): tag is CardTag<T> {
+  return tag.tagId === tagId;
+}
 
 export type Card = {
   oracleId: string;

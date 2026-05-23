@@ -91,3 +91,34 @@
 
 **Note for the next person**
 - The remaining items in the PRD (US-006 onward) move into typing, app caching, and UI deduplication — the easy "shape" cleanups (US-001 through US-005) are now done. US-006 (TagMetadataMap) is the natural next step since it removes the `as { creatureTypes?: string[] }` cast that US-002 left in place when it switched the tribe gate to a pre-computed map.
+
+## US-006 — Type tag metadata via a per-tag TagMetadataMap (done 2026-05-23)
+
+**What changed**
+- `shared/types.ts`:
+  - Added `TagMetadataMap` interface — the per-tag-id registry of structured metadata shapes. Initial entry: `'effect.create_creature_token': { creatureTypes: string[] }`.
+  - Made `CardTag` generic over `TagId extends string = string`. The `metadata` field is typed as `TagMetadataMap[TagId]` when `TagId` is a key of the map, otherwise `Record<string, unknown>`.
+  - Added `hasTagId<T extends keyof TagMetadataMap>(tag, tagId): tag is CardTag<T>` — a type predicate consumers use to narrow a `CardTag` to the specific typed variant.
+- `pipeline/graph.ts`:
+  - Inner-loop tribe-types aggregation now uses `if (hasTagId(t, 'effect.create_creature_token'))` and reads `t.metadata?.creatureTypes` (typed `string[] | undefined`) directly. The `(t.metadata as { creatureTypes?: string[] } | undefined)` cast is gone.
+
+**Why generic + predicate, not discriminated union**
+- Tried a discriminated union (`CardTagKnown | CardTagDefault`) first: TypeScript can't narrow away the open `tagId: string` branch when you check a literal, so `tag.metadata` still resolves to `{ creatureTypes: string[] } | Record<string, unknown>` and you're back to a cast.
+- Generic with a `hasTagId` predicate sidesteps that: the predicate explicitly returns `tag is CardTag<T>` and the conditional metadata type then resolves to the concrete `TagMetadataMap[T]` for the narrowed scope.
+
+**Backward compat — what didn't change**
+- Every consumer that imports `CardTag` without a generic argument (`CardTag[]`, `tags: CardTag[]`, `function f(tag: CardTag)`) defaults to `CardTag<string>`, whose `metadata` is the open `Record<string, unknown>` — identical to the pre-change shape.
+- `pipeline/rules/runner.ts` still pushes `{ tagId: rule.id, ..., metadata: result.metadata }` where `rule.id` is `string` and `result.metadata` is `Record<string, unknown>`. No code change needed.
+- `pipeline/rules/effect.create_creature_token.ts` returns a `TagMatch` (rule-side type, separate from `CardTag`), which keeps its `metadata?: Record<string, unknown>`. No code change needed.
+- `pipeline/tag-expansion.ts` builds `CardTag<string>` for child tags. No code change needed.
+- `shared/types.test.ts`'s `expectTypeOf(c.tags).toEqualTypeOf<CardTag[]>()` still passes because `CardTag[]` resolves to `CardTag<string>[]` (the default).
+
+**Verification**
+- `npm run test:pipeline` — 134 files, 1315/1315 tests pass.
+- `npm --prefix app run build` — tsc -b + vite build succeed (no app-side type breakage).
+- `npm run build:cards -- --set tdm` — 277 cards / 271 tagged / 4275 edges (byte-identical to the US-001/US-004 baselines).
+
+**Note for the next person**
+- To add typed metadata for a new tag, add an entry to `TagMetadataMap` in `shared/types.ts` and use `hasTagId(tag, '<new.id>')` at the consumer call site. Don't reintroduce `tag.metadata as { ... }` casts — they defeat the whole point of the map.
+- The rule-side type (`TagMatch.metadata: Record<string, unknown>`) is intentionally unchanged. Rules emit metadata loosely; only consumers narrow on tagId. If you want stricter rule-side typing too, that's a follow-up — it would require touching every rule that emits metadata.
+- `effect.has_first_strike` still emits `{ doubleStrike: true }` metadata and is **not** in `TagMetadataMap`. The graph builder doesn't consume that metadata, so there's no consumer cast to remove. If a future consumer reads `doubleStrike`, add the entry then.

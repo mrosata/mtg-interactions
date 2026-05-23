@@ -1,5 +1,6 @@
 // pipeline/graph.ts
 import type { Card, InteractionEdge, TagDef } from '../shared/types';
+import { hasTagId } from '../shared/types';
 
 const TRIBE_PREFIX = 'condition.cares_tribe.';
 
@@ -19,8 +20,8 @@ export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] 
       let s = cardsByTag.get(t.tagId);
       if (!s) cardsByTag.set(t.tagId, (s = new Set()));
       s.add(c.oracleId);
-      if (t.tagId === 'effect.create_creature_token') {
-        const types = (t.metadata as { creatureTypes?: string[] } | undefined)?.creatureTypes;
+      if (hasTagId(t, 'effect.create_creature_token')) {
+        const types = t.metadata?.creatureTypes;
         if (types && types.length) {
           let tribes = tribesByOracleId.get(c.oracleId);
           if (!tribes) tribesByOracleId.set(c.oracleId, (tribes = new Set()));

@@ -89,8 +89,8 @@
         "Typecheck passes for both pipeline and app"
       ],
       "priority": 6,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Added `TagMetadataMap` interface to shared/types.ts with the initial `'effect.create_creature_token': { creatureTypes: string[] }` entry. Made `CardTag` generic over `TagId extends string = string`; the `metadata` field is typed conditionally as `TagMetadataMap[TagId]` when the id is in the map, else `Record<string, unknown>`. Default parameter preserves backward compat — every existing `CardTag` (no generic argument) call site keeps the same shape it had before. Added a `hasTagId<T extends keyof TagMetadataMap>(tag, tagId): tag is CardTag<T>` predicate so consumers can narrow without an `as` cast. pipeline/graph.ts now uses `if (hasTagId(t, 'effect.create_creature_token'))` and reads `t.metadata?.creatureTypes` (typed `string[] | undefined`) directly — the `as { creatureTypes?: string[] }` cast is gone. pipeline/rules/effect.create_creature_token.ts and pipeline/rules/runner.ts continue to compile unchanged because they construct CardTag<string> (default) where metadata is the open `Record<string, unknown>`. Verified: npm run test:pipeline — 134 files / 1315 tests pass (includes shared/types.test.ts: `expectTypeOf(c.tags).toEqualTypeOf<CardTag[]>()` still matches since the generic defaults to string); npm --prefix app run build — tsc -b + vite build succeed; npm run build:cards -- --set tdm — 277 cards / 271 tagged / 4275 edges (byte-identical baseline)."
     },
     {
       "id": "US-007",
