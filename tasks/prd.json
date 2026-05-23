@@ -59,8 +59,8 @@
         "Typecheck passes"
       ],
       "priority": 4,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "expandChildren in pipeline/tag-expansion.ts now throws `Error: expandChildren: parent <parentId> declares child <childId> which is not in the catalog` when catalog[childId] is missing, instead of pushing a ghost CardTag with the parent's axis. childDef.axis is now read directly (no `?? tag.axis` fallback) so the child's axis is always its own axis from the catalog. The catalog consistency test (pipeline/catalog.test.ts: 'every child id referenced in a parent.children list exists in the catalog') already prevents this at build time, so the throw is a defensive runtime check that surfaces drift loudly. Updated pipeline/tag-expansion.test.ts: replaced the legacy 'ignores ... gracefully' case with 'throws when a parent declares a child id missing from the catalog' (still 5 tests total in the file). Verified: npm run test:pipeline — 1315/1315 pass; npm run build:cards -- --set tdm — 277 cards / 271 tagged / 4275 edges (matches baseline); npm --prefix app run build — tsc -b + vite build succeed."
     },
     {
       "id": "US-005",

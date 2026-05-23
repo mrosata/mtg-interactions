@@ -84,15 +84,13 @@ describe('expandChildren', () => {
     expect(ids).toEqual(['a.child', 'a.parent']);
   });
 
-  it('ignores parent tags that reference unknown child ids gracefully', () => {
+  it('throws when a parent declares a child id missing from the catalog', () => {
     const brokenCatalog: Record<string, TagDef> = {
       'a.parent': { tagId: 'a.parent', axis: 'effect', label: '', description: '', pairsWith: [], children: ['a.missing'] },
     };
     const tags: CardTag[] = [{ tagId: 'a.parent', axis: 'effect', evidence: 'p' }];
-    const expanded = expandChildren(tags, brokenCatalog);
-    // Child is applied even if the catalog lookup is undefined — axis falls back to
-    // the parent's axis. The catalog consistency test (catalog.test.ts) catches
-    // these at build time, so this case should never surface in production.
-    expect(expanded.map((t) => t.tagId).sort()).toEqual(['a.missing', 'a.parent']);
+    expect(() => expandChildren(tags, brokenCatalog)).toThrow(
+      /a\.parent.*a\.missing/,
+    );
   });
 });

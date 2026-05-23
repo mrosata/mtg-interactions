@@ -22,11 +22,16 @@ export function expandChildren(
     if (!def?.children?.length) continue;
     for (const childId of def.children) {
       if (seen.has(childId)) continue;
-      seen.add(childId);
       const childDef = catalog[childId];
+      if (!childDef) {
+        throw new Error(
+          `expandChildren: parent ${tag.tagId} declares child ${childId} which is not in the catalog`,
+        );
+      }
+      seen.add(childId);
       result.push({
         tagId: childId,
-        axis: childDef?.axis ?? tag.axis,
+        axis: childDef.axis,
         evidence: tag.evidence,
       });
     }

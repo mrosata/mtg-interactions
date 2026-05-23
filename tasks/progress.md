@@ -57,3 +57,22 @@
 **Note for the next person**
 - The two regex passes in the original were intentional but easy to drift; the refactor makes the single strip explicit. If you ever need different normalization for the empty-check vs the final return (e.g. handling other whitespace classes), keep deriving both from `stripped` instead of re-running the paren regex.
 - The non-empty branch deliberately does **not** collapse internal whitespace — see the `'Trample  Flying'` test expectation. Some downstream rules anchor on word boundaries that tolerate double spaces; don't "fix" the double space without auditing rule fixtures.
+
+## US-004 — Validate expandChildren child references against the catalog (done 2026-05-23)
+
+**What changed**
+- `pipeline/tag-expansion.ts`: when a parent tag's `children[]` references an id that is not in the catalog, `expandChildren` now throws `Error: expandChildren: parent <parentId> declares child <childId> which is not in the catalog` instead of silently pushing a ghost `CardTag` whose `axis` fell back to the parent's axis.
+- The `childDef.axis ?? tag.axis` fallback is gone — once the missing-catalog branch throws, `childDef` is always present and we read its real axis directly.
+- `pipeline/tag-expansion.test.ts`: replaced the legacy "ignores parent tags that reference unknown child ids gracefully" case (which asserted the old silent-emit behavior) with "throws when a parent declares a child id missing from the catalog" (asserts the new throw and matches the parent+child ids in the message via regex). Test count stays at 5.
+
+**Why throw instead of log-and-skip**
+- `pipeline/catalog.test.ts` already enforces "every child id referenced in a parent.children list exists in the catalog" at test time, so the throw is a defensive runtime guard. If it ever fires in production, the catalog is genuinely inconsistent and we want the build to die loudly rather than emit a card-tag stream where some entries have the wrong axis.
+
+**Verification**
+- `npm run test:pipeline` — 134 files, 1315 tests pass.
+- `npm run build:cards -- --set tdm` — 277 cards / 271 tagged / 4275 edges (byte-identical to the US-001 baseline; no live parent-child pair in the current catalog references a missing id, so the throw branch is only hit by the new unit test).
+- `npm --prefix app run build` — tsc -b + vite build succeed.
+
+**Note for the next person**
+- If you add a new parent tag with `children: [...]` and forget to ship the child rule, **two** things will scream at you: the catalog consistency test fails at `npm run test:pipeline`, and any card-pipeline run that hits the parent throws from `expandChildren`. Both are intentional — don't soften either one into a warning.
+- The `axis` field on a child tag now strictly comes from the child's own `TagDef`. If you're tempted to special-case a child that should inherit the parent's axis, fix the catalog (give the child the correct axis) rather than reintroducing the `?? tag.axis` fallback.
