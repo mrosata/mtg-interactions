@@ -74,7 +74,7 @@ export default function DeckPage() {
           />
         </div>
       )}
-      <div className="scrollbar-slim h-full w-[360px] shrink-0 overflow-y-auto border-l border-neutral-800">
+      <div className="scrollbar-slim h-full shrink-0 overflow-y-auto border-l border-neutral-800">
         <DeckPanel onCardClick={setFocusedId} />
       </div>
     </div>
