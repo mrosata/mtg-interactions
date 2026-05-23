@@ -57,9 +57,13 @@ export default function DeckPanelCollapsed({ onExpand, onJumpToType }: Props) {
         type="button"
         onClick={onExpand}
         aria-label="Expand deck panel"
-        className="self-end text-neutral-400 hover:text-neutral-100"
+        title="Expand deck panel"
+        className="group flex w-full items-center justify-between gap-1 rounded border border-neutral-800 bg-neutral-900/60 px-1.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-300 transition hover:border-amber-500/40 hover:bg-neutral-800 hover:text-amber-200 focus:outline-none focus:ring-1 focus:ring-amber-400"
       >
-        ▶
+        <span>Deck</span>
+        <svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 3l5 5-5 5" />
+        </svg>
       </button>
 
       {deck && (

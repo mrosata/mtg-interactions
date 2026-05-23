@@ -18,23 +18,30 @@ export default function DeckPage() {
   const focused = focusedId ? cardsMap.get(focusedId) ?? null : null;
 
   const [gridSize, setGridSize] = useState({ width: 0, height: 0 });
-  const resizeObserverRef = useRef<ResizeObserver | null>(null);
+  const gridWrapperRef = useRef<HTMLDivElement | null>(null);
 
-  const gridWrapperRef = useCallback((el: HTMLDivElement | null) => {
-    resizeObserverRef.current?.disconnect();
-    resizeObserverRef.current = null;
+  const measureGrid = useCallback(() => {
+    const el = gridWrapperRef.current;
     if (!el) return;
-    const measure = () => {
-      const rect = el.getBoundingClientRect();
-      setGridSize({ width: rect.width, height: rect.height });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    resizeObserverRef.current = ro;
+    const rect = el.getBoundingClientRect();
+    setGridSize({ width: rect.width, height: rect.height });
   }, []);
 
-  useEffect(() => () => resizeObserverRef.current?.disconnect(), []);
+  useEffect(() => {
+    const el = gridWrapperRef.current;
+    if (!el) return;
+    measureGrid();
+    const ro = new ResizeObserver(measureGrid);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measureGrid]);
+
+  // CSS-transition-driven sibling width changes (the deck rail collapsing) don't
+  // always reliably propagate to the grid wrapper's ResizeObserver. Schedule a
+  // re-measure after the transition settles.
+  const handleDeckCollapsedChange = useCallback(() => {
+    window.setTimeout(measureGrid, 220);
+  }, [measureGrid]);
 
   const writeCardParam = useCallback((id: string | null) => {
     setSearchParams((prev) => {
@@ -81,7 +88,7 @@ export default function DeckPage() {
         </div>
       )}
       <div className="scrollbar-slim h-full shrink-0 overflow-y-auto border-l border-neutral-800">
-        <DeckPanel onCardClick={cardNav.push} />
+        <DeckPanel onCardClick={cardNav.push} onCollapsedChange={handleDeckCollapsedChange} />
       </div>
     </div>
   );
