@@ -35,3 +35,18 @@ export function typeCounts(
   }
   return out;
 }
+
+export function manaCurveBuckets(
+  deck: Deck,
+  cards: Map<string, Card>,
+): number[] {
+  const buckets = new Array(8).fill(0);
+  for (const entry of deck.cards) {
+    const card = cards.get(entry.oracleId);
+    if (!card) continue;
+    if (card.types.includes('Land')) continue;
+    const idx = Math.min(7, card.cmc);
+    buckets[idx] += entry.count;
+  }
+  return buckets;
+}

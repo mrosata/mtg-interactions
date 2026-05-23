@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { typeCounts } from './deckStats';
+import { typeCounts, manaCurveBuckets } from './deckStats';
 import type { Card } from '@shared/types';
 import type { Deck } from './db';
 
@@ -49,5 +49,29 @@ describe('typeCounts', () => {
       { oracleId: 'ghost', count: 1 },
     ]);
     expect(typeCounts(d, cards)).toEqual({ Creature: 4 });
+  });
+});
+
+describe('manaCurveBuckets', () => {
+  it('returns an 8-length array of zeros for an empty deck', () => {
+    expect(manaCurveBuckets(deck([]), new Map())).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('buckets non-land cards by cmc, collapsing 7+ into index 7', () => {
+    const cards = new Map<string, Card>([
+      ['c0', card('c0', ['Creature'], { cmc: 0 })],
+      ['c3', card('c3', ['Sorcery'], { cmc: 3 })],
+      ['c8', card('c8', ['Creature'], { cmc: 8 })],
+      ['c9', card('c9', ['Creature'], { cmc: 9 })],
+      ['land', card('land', ['Land'], { cmc: 0 })],
+    ]);
+    const d = deck([
+      { oracleId: 'c0', count: 1 },
+      { oracleId: 'c3', count: 2 },
+      { oracleId: 'c8', count: 1 },
+      { oracleId: 'c9', count: 1 },
+      { oracleId: 'land', count: 24 },
+    ]);
+    expect(manaCurveBuckets(d, cards)).toEqual([1, 0, 0, 2, 0, 0, 0, 2]);
   });
 });
