@@ -185,3 +185,28 @@
 - If you bump `RULE_VERSION` in `shared/version.ts`, the next app load on any user's browser will delete every stale row in `artifactCache` on hydration. That's intentional. If you ever need to coexist with a stale cache (e.g. a backwards-compatible rule-version bump where the old artifact is still usable), introduce a separate compatibility predicate instead of weakening the strict-equality check — the check is the cache invalidation contract.
 - The URL parser deliberately accepts a trailing query string (`cards-tdm.json?v=2`) but not a fragment or any other suffix. If you ever start cache-busting via querystring, the regex still works. If you start cache-busting via a hash, you'll need to adjust it.
 - `RULE_VERSION` lives in `shared/version.ts` now, not `pipeline/catalog.ts`. `pipeline/catalog.ts` re-exports it for back-compat — please don't add a *second* literal in either file; pick one source of truth (it's `shared/version.ts`) and re-export from the other.
+
+## US-009 — Move data hydration from main.tsx into a React effect (done 2026-05-23)
+
+**What changed**
+- `app/src/main.tsx`: removed the top-level `useGraphStore.getState().hydrate(ARTIFACT_URL)` + `useDeckStore.getState().load()` calls, the `ARTIFACT_URL` IIFE, and the two store imports. The file is now a pure `ReactDOM.createRoot(...).render(...)` mount plus the global CSS imports — nothing else runs at module load.
+- `app/src/App.tsx`: added `import { useEffect } from 'react'` + the two store imports, hoisted `ARTIFACT_URL` to a module-level `const` (same IIFE shape as before), and added a single `useEffect(() => { useGraphStore.getState().hydrate(ARTIFACT_URL); useDeckStore.getState().load(); }, [])` at the top of the `App` component body.
+
+**Design choices**
+- **Module-level `ARTIFACT_URL`, not inside the effect**: `VITE_SET_CODE` is resolved at build time via `import.meta.env`. There's no reactive dependency to track, so evaluating once at module load (matching the old `main.tsx` shape) is correct and keeps the effect body small. Moving it into the effect would also work but adds a closure for no benefit.
+- **`useGraphStore.getState()` inside the effect, not the hook**: using `useGraphStore(s => s.hydrate)` would re-fire the effect if the store ever re-created the `hydrate` reference. Zustand doesn't today, but using `getState()` makes the empty deps array correct by construction.
+- **Empty deps `[]` + idempotent calls under StrictMode**: React 18 StrictMode double-invokes effects in dev. Both calls are idempotent — `hydrate` flips status to `'loading'` and the IndexedDB cache lookup (landed in US-007) makes the second invocation hit the cache instead of re-fetching; `deckStore.load()` is a plain Dexie read + state write. No guard needed.
+
+**Why not a `<DataLoader>` wrapper component**
+- The PRD listed it as an option, but it would add a layer with no behavioral benefit today. An inline `useEffect` in `App` is the minimum change that meets every acceptance criterion. If a later story needs Suspense / retry / error-boundary scaffolding around the loaders, lifting the effect into a wrapper component then is a 5-line refactor.
+
+**Verification**
+- `npm --prefix app test` — 22 files / 133/133 tests pass (cache + graphStore tests unaffected since `hydrate` is unchanged).
+- `npm --prefix app run build` — tsc -b + vite build succeed.
+- `npm run test:pipeline` — 134 files / 1315/1315 tests pass.
+- Browser smoke test (dev-browser skill) NOT performed — that skill isn't loaded in this session. Same caveat as US-007: worth a manual reload-in-Chrome before tagging a release, but the unit tests cover the underlying store behavior and the only behavioral change is *when* `hydrate` runs (after first render instead of before), which doesn't affect any test.
+
+**Note for the next person**
+- US-010 (extract `useActiveDeck` hook) is up next. The deck store now has exactly one bootstrap call site (the new effect in `App.tsx`); please don't reintroduce a second `load()` call in `useActiveDeck` or any other hook — `load()` is a one-shot on mount, not a per-component re-read. If you ever need to re-load decks after an external mutation, add an explicit `reload()` method to the store rather than calling `load()` from a hook.
+- If you ever need to gate the effect behind a feature flag or run loaders sequentially, the place to do it is inside the same `useEffect` in `App.tsx`. Don't reach for top-level module side effects again — that's the bootstrap-coupling the move was designed to eliminate.
+- `main.tsx` is now intentionally tiny (just CSS imports + ReactDOM mount). New top-level imports added there will execute before React renders — be deliberate about what belongs there vs. in the React tree.

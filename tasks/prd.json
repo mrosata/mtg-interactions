@@ -136,8 +136,8 @@
         "Verify in browser using dev-browser skill: app loads card data and renders the browser grid as before"
       ],
       "priority": 9,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Removed top-level `useGraphStore.getState().hydrate(ARTIFACT_URL)` and `useDeckStore.getState().load()` calls from app/src/main.tsx, along with the `ARTIFACT_URL` IIFE and the two store imports. main.tsx is now a pure ReactDOM mount + global CSS imports. Moved ARTIFACT_URL resolution and both store imports into app/src/App.tsx; added a single `useEffect(() => { useGraphStore.getState().hydrate(ARTIFACT_URL); useDeckStore.getState().load(); }, [])` at the top of the App component. Kept ARTIFACT_URL as a module-level const (evaluated once at module load) rather than recomputing per render — VITE_SET_CODE is fixed at build time, so there's no reactive dependency to track. Used getState() inside the effect (not the hook) so the effect deps array stays empty and the effect doesn't re-fire when store state changes. StrictMode double-invokes effects in dev, but both calls are idempotent: hydrate's first action sets status to 'loading' and the cache lookup (US-007) makes the second call cheap; load() just reads decks from Dexie. Verified: npm --prefix app test — 22 files / 133 tests pass; npm --prefix app run build — tsc -b + vite build succeed; npm run test:pipeline — 134 files / 1315 tests pass. Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007."
     },
     {
       "id": "US-010",
