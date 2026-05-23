@@ -1,5 +1,26 @@
 import { describe, it, expect } from 'vitest';
 import { rule } from './condition.cares_graveyard';
+import type { Card } from '../../shared/types';
+
+function mk(opts: { keywords?: string[]; oracle?: string }): Card {
+  return {
+    oracleId: 'x',
+    name: 'X',
+    set: 'tst',
+    printings: ['tst'],
+    collectorNumber: '1',
+    typeLine: 'Sorcery',
+    types: ['Sorcery'],
+    subtypes: [],
+    manaCost: '{2}{U}',
+    keywords: opts.keywords ?? [],
+    colors: [],
+    colorIdentity: [],
+    oracleText: opts.oracle ?? '',
+    imageUrl: '',
+    legalities: {},
+  } as unknown as Card;
+}
 
 describe('condition.cares_graveyard', () => {
   it.each([
@@ -27,6 +48,27 @@ describe('condition.cares_graveyard', () => {
     // bounce: card came from battlefield, not graveyard
     ['return target creature to its owner\'s hand'],
   ])('does not match: %s', (text) => {
-    expect(rule.match(text)).toBe(false);
+    expect(rule.match!(text)).toBe(false);
+  });
+
+  // Cast-from-graveyard keywords imply caring about the graveyard zone — the
+  // mechanic only activates from that zone. Reminder text is stripped before
+  // rules run, so we fall back to the Scryfall `keywords` array.
+  it.each([
+    ['Harmonize'],
+    ['Flashback'],
+    ['Disturb'],
+    ['Embalm'],
+    ['Eternalize'],
+    ['Encore'],
+    ['Escape'],
+    ['Jump-start'],
+    ['Unearth'],
+  ])('matches via cast-from-graveyard keyword: %s', (kw) => {
+    expect(rule.matchCard!(mk({ keywords: [kw] }), '')).toBeTruthy();
+  });
+
+  it('does not match cards without cast-from-graveyard keywords', () => {
+    expect(rule.matchCard!(mk({ keywords: ['Flying', 'Lifelink'] }), 'flying / lifelink')).toBe(false);
   });
 });

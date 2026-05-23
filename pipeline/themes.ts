@@ -35,6 +35,7 @@ export function subtypePattern(s: string): string {
 export const THEME_TRIBES = [
   'human', 'elf', 'faerie', 'goblin', 'knight',
   'wizard', 'dwarf', 'zombie', 'vampire', 'merfolk',
+  'elemental',
 ] as const;
 
 export type ThemeTribe = (typeof THEME_TRIBES)[number];

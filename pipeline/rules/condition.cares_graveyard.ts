@@ -27,6 +27,23 @@ const PATTERNS = [
   /\bcards? from (?:your |their |an opponent's |any |a |each player's )?graveyards?\b/,
 ];
 
+// Cast-from-graveyard keywords. A card with any of these inherently cares
+// about being in its owner's graveyard — that's where the mechanic activates.
+// Reminder text gets stripped before rules run, so we fall back to Scryfall's
+// `keywords` array. Without this, harmonize/flashback/disturb spells would
+// never edge to "graveyard matters" payoffs.
+const GRAVEYARD_KEYWORDS = new Set([
+  'Harmonize',
+  'Flashback',
+  'Disturb',
+  'Embalm',
+  'Eternalize',
+  'Encore',
+  'Escape',
+  'Jump-start',
+  'Unearth',
+]);
+
 export const rule: Rule = {
   id: 'condition.cares_graveyard',
   axis: 'condition',
@@ -34,6 +51,12 @@ export const rule: Rule = {
     for (const re of PATTERNS) {
       const m = t.match(re);
       if (m) return { evidence: m[0] };
+    }
+    return false;
+  },
+  matchCard: (card) => {
+    for (const kw of card.keywords || []) {
+      if (GRAVEYARD_KEYWORDS.has(kw)) return { evidence: kw };
     }
     return false;
   },

@@ -21,6 +21,7 @@ export const STANDARD_SETS: StandardSet[] = [
   { code: 'ecl', name: 'Lorwyn Eclipsed' },
   { code: 'tmt', name: 'Teenage Mutant Ninja Turtles' },
   { code: 'sos', name: 'Secrets of Strixhaven' },
+  { code: 'om1', name: 'Through the Omenpaths' },
 ];
 
 export const STANDARD_SET_CODES: string[] = STANDARD_SETS.map((s) => s.code);

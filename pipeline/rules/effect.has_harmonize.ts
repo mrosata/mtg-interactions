@@ -13,7 +13,15 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Has harmonize',
   description: 'Has the Harmonize keyword — castable from the graveyard for an alternate cost, reducible by tapping creatures.',
-  pairsWith: [],
+  pairsWith: [
+    // Harmonize is a cast-from-graveyard mechanic — it cares about being in
+    // its owner's graveyard. The single cross-axis pair to cares_graveyard
+    // captures the right semantic; effect→effect pairings (surveil/mill/etc.)
+    // would violate the catalog invariant. Connectivity to graveyard-fill
+    // effects flows transitively via the cares_graveyard tag we also assign
+    // to harmonize cards (see condition.cares_graveyard's keyword matchCard).
+    'condition.cares_graveyard',
+  ],
   category: 'theme',
 };
 
