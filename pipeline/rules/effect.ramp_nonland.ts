@@ -1,12 +1,18 @@
 // pipeline/rules/effect.ramp_nonland.ts
 //
 // A non-Land card that adds mana — i.e. a "mana dork," ramp creature, ritual,
-// or mana-producing artifact/enchantment. Distinguishes the 187 ramp sources
-// from the 1000+ lands also tagged with `effect.add_mana`, so the deck-builder
-// query "what are my ramp options?" returns useful results.
+// mana-producing artifact/enchantment, OR a Rampant Growth–style basic-land
+// tutor that puts a basic land directly onto the battlefield. Distinguishes
+// ramp sources from the 1000+ lands also tagged with `effect.add_mana`, so the
+// deck-builder query "what are my ramp options?" returns useful results.
 //
-// Patterns are intentionally identical to `effect.add_mana` — see that file
-// for rationale. The only added constraint is `!types.includes('Land')`.
+// Two pattern families:
+//   1. Direct-mana producers ("add {G}", "add two mana of any color") — same
+//      as `effect.add_mana`, sans Lands.
+//   2. Basic-land tutors that put the land directly onto the battlefield
+//      (Rampant Growth, Cultivate, Shared Roots, Proctor's Gaze mode 2, etc.).
+//      Requires "onto the battlefield" to exclude "into your hand" tutoring,
+//      which is closer to card selection than ramp.
 import type { Rule } from './types';
 import type { TagDef } from '../../shared/types';
 
@@ -15,7 +21,7 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Ramp (non-land mana source)',
   description:
-    'A non-Land card that adds mana — mana dork, ramp creature, ritual, or mana rock. Companion to `effect.add_mana` but excludes lands.',
+    'A non-Land card that adds mana OR fetches a basic land directly into play. Companion to `effect.add_mana` but excludes lands.',
   pairsWith: ['condition.cares_high_mana_value'],
   category: 'theme',
 };
@@ -23,6 +29,10 @@ export const tagDef: TagDef = {
 const PATTERNS = [
   /\badds?\s+(?:[\w\s]{0,30}?)?\{[wubrgcxs0-9]\}/,
   /\badds?\s+(?:an additional\s+)?(?:\d+|x|one|two|three|four|five|six|seven|eight|nine|ten|that much|that many)\s+mana\s+(?:of\s+(?:any|the|that|the\s+chosen)|in\s+any)\b/,
+  // Basic-land tutor → battlefield. The "onto the battlefield" tail is the
+  // ramp signature; "into your hand" variants are excluded by absence of that
+  // phrase within the local window.
+  /\bsearch your library for [^.]{0,40}basic (?:land|plains|island|swamp|mountain|forest)[^.]{0,80}onto the battlefield\b/,
 ];
 
 export const rule: Rule = {

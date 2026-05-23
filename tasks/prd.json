@@ -1,0 +1,240 @@
+{
+  "project": "mtg-graph",
+  "branchName": "ralph/senior-eng-cleanup",
+  "description": "Senior-engineering audit follow-ups: remove leaky abstractions, kill dead code paths, dedupe UI, and tighten types across the pipeline and SPA.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Replace catalog/allRules Proxy exports with explicit getters",
+      "description": "As a pipeline maintainer, I want catalog access to be explicit and safe so new sync callers can't silently trigger the 'aggregator not warmed' trap and so iteration doesn't pay per-call Proxy bind overhead.",
+      "acceptanceCriteria": [
+        "pipeline/catalog.ts no longer exports `tagCatalog` as a Proxy; replace with `getTagCatalog(): readonly TagDef[]` (or equivalent named export) backed by the aggregator's cached snapshot",
+        "pipeline/rules/index.ts no longer exports `allRules` as a Proxy; replace with `getAllRules(): readonly Rule[]`",
+        "All call sites in pipeline/index.ts, pipeline/graph.ts, pipeline/coverage.ts, and pipeline/scripts/* updated to use the new functions",
+        "RULE_VERSION export from pipeline/catalog.ts is preserved",
+        "`npm run test:pipeline` passes",
+        "`npm run build:cards -- --set tdm` writes a valid artifact (smoke check that no caller broke)",
+        "Typecheck passes (`npm --prefix app run build` for app TS; pipeline TS is exercised by vitest)"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Pre-compute tribe-type map in buildEdges instead of per-pair tag scan",
+      "description": "As a pipeline maintainer, I want the tribe-edge gate in graph.ts to use an O(1) lookup so the (source × target) join doesn't re-scan source.tags for every cares_tribe.* target.",
+      "acceptanceCriteria": [
+        "pipeline/graph.ts builds `Map<oracleId, Set<creatureType>>` once before the pairing loop, derived from each card's `effect.create_creature_token` metadata.creatureTypes",
+        "The `consumerId.startsWith('condition.cares_tribe.')` branch reads from that pre-computed map instead of calling `cardsByOracleId.get(source)?.tags.find(...)` per iteration",
+        "Standard build edge count is unchanged (compare before/after `npm run build:cards -- --standard` edge counts in stdout)",
+        "Pipeline tests pass (`npm run test:pipeline`)",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Simplify stripReminderText to a single-pass replace",
+      "description": "As a pipeline maintainer, I want normalizeOracleText's helpers to be straightforward so future edits don't drift between the two regex passes.",
+      "acceptanceCriteria": [
+        "pipeline/normalize.ts:stripReminderText runs the `\\([^)]*\\)` strip exactly once, then branches on the result",
+        "Existing normalize tests pass without modification",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Validate expandChildren child references against the catalog",
+      "description": "As a pipeline maintainer, I want expandChildren to fail loudly when a child id is missing from the catalog instead of silently emitting a ghost tag with the parent's axis.",
+      "acceptanceCriteria": [
+        "pipeline/tag-expansion.ts throws (or logs and skips) when `catalog[childId]` is missing, instead of pushing a CardTag with the parent's axis",
+        "Add a unit test covering the missing-child case in pipeline/tag-expansion.test.ts",
+        "Pipeline tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Move hasCachedSet declaration below the import block in pipeline/index.ts",
+      "description": "As a pipeline maintainer, I want imports grouped together at the top of the file so it reads consistently.",
+      "acceptanceCriteria": [
+        "pipeline/index.ts: all `import` statements appear before any function declarations",
+        "`hasCachedSet` is defined once, in a single contiguous declaration block after imports",
+        "Pipeline tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Type tag metadata via a per-tag TagMetadataMap",
+      "description": "As a developer, I want CardTag.metadata to be typed by tagId so consumers like graph.ts don't need bare `as { creatureTypes?: string[] }` casts.",
+      "acceptanceCriteria": [
+        "shared/types.ts introduces a `TagMetadataMap` interface keyed by tagId (initially with at least `'effect.create_creature_token': { creatureTypes: string[] }`)",
+        "`CardTag` is updated so `metadata` is typed against `TagMetadataMap[TagId] | undefined` (use a generic or discriminated union — pick the approach that compiles cleanly with `noUncheckedIndexedAccess`)",
+        "pipeline/graph.ts reads `tokenTag.metadata.creatureTypes` without an `as` cast",
+        "Existing runner code that emits `metadata` (e.g. pipeline/rules/effect.create_creature_token.ts) still compiles and tests pass",
+        "Pipeline tests pass",
+        "Typecheck passes for both pipeline and app"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Wire artifactCache reads into graphStore.hydrate with ruleVersion check",
+      "description": "As a user revisiting the app, I want the previously-fetched artifact to load from IndexedDB instead of re-downloading multi-MB JSON on every page load, but only when ruleVersion still matches.",
+      "acceptanceCriteria": [
+        "app/src/stores/graphStore.ts:hydrate first attempts `db.artifactCache.toArray()` (or a keyed lookup) and uses the cached artifact if its `ruleVersion` matches the current `RULE_VERSION` AND its `sourceSet` matches the requested set",
+        "On cache miss / ruleVersion mismatch / sourceSet mismatch, fall back to the existing `fetch(url)` path and write the result to cache",
+        "Stale cache rows (different ruleVersion) are deleted on hydration to avoid unbounded growth",
+        "Add a unit test in app/src/stores/graphStore.test.ts covering both cache-hit and cache-miss paths (use fake-indexeddb, which is already loaded in app/tests/setup.ts)",
+        "App tests pass (`npm --prefix app test`)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill: load the app, confirm it renders; reload, confirm the network panel shows the JSON fetch is skipped on the second load"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Log hydration errors in graphStore instead of swallowing them",
+      "description": "As a developer debugging a failed app load, I want the actual error in the console so I'm not guessing whether it was network, parse, or schema.",
+      "acceptanceCriteria": [
+        "graphStore.hydrate's `catch` block calls `console.error('[graphStore] hydrate failed:', err)` before setting status to 'error'",
+        "The non-OK response branch also logs the status/statusText",
+        "Existing graphStore tests still pass",
+        "Typecheck passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Move data hydration from main.tsx into a React effect",
+      "description": "As a maintainer, I want graph + deck loading to live inside the React tree so we can later add retry, Suspense, or an error boundary without rewriting bootstrap.",
+      "acceptanceCriteria": [
+        "Remove the top-level `useGraphStore.getState().hydrate(...)` and `useDeckStore.getState().load()` calls from app/src/main.tsx",
+        "Add a `useEffect` in app/src/App.tsx (or a small `<DataLoader>` wrapper inside it) that calls both on mount",
+        "ARTIFACT_URL resolution (VITE_SET_CODE handling) moves with the hydrate call",
+        "App tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill: app loads card data and renders the browser grid as before"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Extract useActiveDeck hook and replace duplicated selectors",
+      "description": "As a maintainer, I want one canonical way to get the active deck so the same `s.activeDeckId ? s.decks.find(...) ?? null : null` selector isn't pasted across 5+ components.",
+      "acceptanceCriteria": [
+        "New `useActiveDeck()` hook in app/src/stores/deckStore.ts (or app/src/lib/useActiveDeck.ts) returning the active `Deck | null`",
+        "DeckPanel.tsx, DeckPanelCollapsed.tsx, InteractionsPanel.tsx, FilterPanel.tsx, and AddToDeckButton.tsx all use the new hook instead of inline selectors",
+        "Hook is memoized so subscribers don't re-render when an unrelated deck mutates (verify by inspecting the selector or adding a small test)",
+        "App tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill: deck panel renders, AddToDeckButton reflects current count, filters still show pinned themes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Clean up InteractionsPanel inner closures and remove eslint-disable",
+      "description": "As a maintainer, I want the InteractionsPanel useMemo deps to be honest so a future change can't introduce a stale-closure bug.",
+      "acceptanceCriteria": [
+        "Lift `reasonCategory`, `tagCounts`, and `applyColorCmc` out of the component (as top-level pure helpers taking `tagCatalog` / `cards` / `filter` as args) OR wrap them in `useCallback` with explicit deps",
+        "Remove the `// eslint-disable-next-line react-hooks/exhaustive-deps` comment in InteractionsPanel.tsx",
+        "`npm --prefix app run lint` (or the project's lint script) passes with no exhaustive-deps warnings on this file",
+        "InteractionsPanel tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill: open a card with both interaction and theme edges, both tabs show the correct neighbor lists and the type-chips above filter correctly"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Extract shared HoverCardPreview component and replace 3 inline implementations",
+      "description": "As a maintainer, I want hover-card previews to share code so the BrowserPage, DeckPanel, and InteractionsPanel implementations don't drift further apart.",
+      "acceptanceCriteria": [
+        "New `app/src/components/HoverCardPreview.tsx` exporting a component with two modes: 'cursor' (tracks mouse, used by DeckPanel deck-row hover) and 'anchored' (fixed position, used by BrowserPage right-side preview and InteractionsPanel left-of-drawer preview)",
+        "BrowserPage.tsx, DeckPanel.tsx, and InteractionsPanel.tsx all use the new component; their inline `hover` / `hoverUrl` / `hoveredCard` state and JSX are removed",
+        "Existing hide-below-breakpoint behavior is preserved (drawer-open hover hides below 1140px / 1020px as today — encode the breakpoint as a prop)",
+        "App tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill: hover behavior on the browser grid, deck list rows, and interactions panel all still show the preview with the same anchoring rules"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Show readable label for cards in the deck that aren't in the loaded artifact",
+      "description": "As a deck builder, when a card in my saved deck isn't present in the current Standard artifact I want to see something readable instead of the raw oracleId UUID.",
+      "acceptanceCriteria": [
+        "DeckPanel.tsx 'Unknown' group renders something like `Unknown card (oracleId: <short id>)` instead of the bare UUID",
+        "Optionally persist `name` on deck entries when added (in addition to `oracleId`) so future renders can show the actual card name — only if the change is small; otherwise leave a TODO and just fix the label",
+        "DeckPanel test exists / is updated to cover the unknown-card row label",
+        "App tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill: add a fake oracleId to a deck via devtools, confirm the row shows the readable fallback"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Replace setTimeout(220) with transitionend listener in DeckPage",
+      "description": "As a maintainer, I don't want the grid re-measure timing coupled to a magic number that has to track the CSS transition duration.",
+      "acceptanceCriteria": [
+        "DeckPage.tsx's `handleDeckCollapsedChange` no longer uses `window.setTimeout(measureGrid, 220)`",
+        "Replace with a `transitionend` listener on the deck-rail element (or pass an `onTransitionEnd` callback through DeckPanel) that calls `measureGrid` once the width transition completes",
+        "Collapsing and expanding the deck rail still triggers a correct grid re-measure (no leftover blank/overflow columns)",
+        "App tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill: open /deck, collapse the rail, confirm the grid reflows without an extra blank column; expand it again and confirm the same"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Extract shared BrowserShell layout for BrowserPage and DeckPage",
+      "description": "As a maintainer, I want the FilterPanel + count-bar + CardGrid + optional CardDetailDrawer layout (with its ResizeObserver dance) to live in one component so BrowserPage and DeckPage only contain their page-specific concerns.",
+      "acceptanceCriteria": [
+        "New `app/src/components/BrowserShell.tsx` (or under pages/) accepts: `filter`, `onFilterChange`, optional `tagSource` strategy (URL vs local), and an optional `rightRail` slot",
+        "BrowserPage.tsx uses BrowserShell with URL-synced tags and no right rail",
+        "DeckPage.tsx uses BrowserShell with local filter and the DeckPanel as the right rail; transitionend re-measure (from US-014) lives in the shell",
+        "ResizeObserver and gridSize state live in BrowserShell — not duplicated in both pages",
+        "App tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill: both `/` and `/deck` render with their respective rails, filtering and card-click navigation work, URL tag filters on `/` still round-trip"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}

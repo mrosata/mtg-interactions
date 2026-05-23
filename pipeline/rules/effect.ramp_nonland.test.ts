@@ -26,6 +26,21 @@ describe('effect.ramp_nonland', () => {
   });
 
   it.each([
+    // Rampant Growth template
+    [['Sorcery'], 'search your library for a basic land card, put it onto the battlefield tapped, then shuffle.'],
+    // Cultivate / Kodama's Reach / Shared Roots variants
+    [['Sorcery'], 'search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.'],
+    // Tapped-creature land-fetcher (Compass Gnome / Topiary Panther family)
+    [['Creature'], 'when this creature enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.'],
+    // Prepared back-face Rampant Growth on a creature (concatenated faces)
+    [['Creature'], 'this creature enters prepared. (while it\'s prepared, you may cast a copy of its spell. doing so unprepares it.) / / search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.'],
+    // Modal land-fetcher (Glimpse the Core mode 1)
+    [['Sorcery'], 'choose one — / • search your library for a basic forest card, put that card onto the battlefield tapped, then shuffle. / • return target cave card from your graveyard to the battlefield tapped.'],
+  ])('matches non-land cards that tutor a basic land into play: %j', (types, oracle) => {
+    expect(rule.matchCard!(card(types, oracle), oracle)).toBeTruthy();
+  });
+
+  it.each([
     [['Land'], '{t}: add {g}.'],
     [['Land'], '{t}: add one mana of any color.'],
     [['Basic', 'Land'], '{t}: add {w}.'],
@@ -38,6 +53,12 @@ describe('effect.ramp_nonland', () => {
     [['Creature'], 'this creature deals 2 damage to any target.'],
     [['Sorcery'], 'draw three cards.'],
     [['Creature'], 'spend this mana only to cast spells with mana value 5 or greater.'], // restriction clause without "add"
+    // Non-basic tutor — does NOT put a land into play, just searches/hand
+    [['Sorcery'], 'search your library for a land card, reveal it, put it into your hand, then shuffle.'],
+    // Search-for-basic but to hand (not into play) — closer to card selection than ramp
+    [['Sorcery'], 'search your library for a basic land card, reveal it, put it into your hand, then shuffle.'],
+    // Lands themselves searching for basics (e.g. Evolving Wilds) must not become ramp
+    [['Land'], '{t}, sacrifice this land: search your library for a basic land card, put it onto the battlefield tapped, then shuffle.'],
   ])('does not match non-mana effects: %j / %s', (types, oracle) => {
     expect(rule.matchCard!(card(types, oracle), oracle)).toBe(false);
   });
