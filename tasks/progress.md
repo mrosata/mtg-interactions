@@ -21,3 +21,23 @@
 **Note for the next person**
 - The sync getters still throw "aggregator not warmed" if you call them before `ensureWarmed()` resolves. The whole point of swapping out the Proxy was to make that requirement visible at the call site — please don't reintroduce a top-level array that hides it.
 - If you find an external (non-pipeline) caller still importing `tagCatalog` / `allRules` as values, that's a regression; the only `tagCatalog` reference that should remain is the **field name** on the JSON artifact (`Artifact.tagCatalog`), which is unrelated.
+
+## US-002 — Pre-compute tribe-type map in buildEdges (done 2026-05-23)
+
+**What changed**
+- `pipeline/graph.ts`: tribe-edge gate was scanning `source.tags` per (source, target) pair to look up the source's `effect.create_creature_token` metadata. Replaced with `tribesByOracleId: Map<oracleId, Set<creatureType>>` populated in the same single pass that already indexes `cardsByTag`. Inner-loop check is now an O(1) `Set.has`.
+- Dropped `cardsByOracleId` (the only consumer was the tribe gate).
+- Extracted the `'condition.cares_tribe.'` literal to a `TRIBE_PREFIX` const so the prefix and the `slice(prefix.length)` can't drift.
+
+**Behavior preservation**
+- Pre-pass aggregates creature types via `Set` union, not `.find()`. Today's `effect.create_creature_token` rule only ever emits one such tag per card, so the union is equivalent — but if a future rule change ever emits two, the new code keeps both tribes instead of silently dropping the second. Edge-dedupe key is unchanged.
+- Standard build edge count is byte-identical: **748,281 before, 748,281 after.**
+
+**Verification**
+- `npm run test:pipeline` — 134 files, 1315 tests pass (includes the existing `tribe edge only forms when token creature type matches` test in pipeline/graph.test.ts).
+- `npm run build:cards -- --standard` — 4274/4446 cards tagged, 748,281 edges (matches baseline exactly).
+- `npm --prefix app run build` — tsc -b + vite build succeed.
+
+**Note for the next person**
+- The tribe-types pre-pass piggybacks on the existing `cardsByTag` loop — please don't split it into a second pass over `cards` "for clarity"; that's the whole point of the change.
+- If you add a new effect tag that should also gate edges by some per-card metadata, the same pattern works: build a `Map<oracleId, ...>` in the existing tag loop and consult it in the pairing loop. Don't reach back into `card.tags` from inside the (source × target) join.

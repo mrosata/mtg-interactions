@@ -32,8 +32,8 @@
         "Typecheck passes"
       ],
       "priority": 2,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Pre-computed `tribesByOracleId: Map<oracleId, Set<creatureType>>` inside the existing per-card tag-indexing loop in pipeline/graph.ts (no extra pass over cards). Aggregates `metadata.creatureTypes` from every `effect.create_creature_token` tag on each card (defensive union — current rule only emits one such tag per card, but a Set tolerates duplicates without changing edge count). Tribe-edge gate now does `tribesByOracleId.get(source)?.has(tribe)` instead of `cardsByOracleId.get(source)?.tags.find(...)`. Dropped the no-longer-used `cardsByOracleId` Map. Extracted the `'condition.cares_tribe.'` literal to a `TRIBE_PREFIX` const. Verified: npm run test:pipeline — 1315/1315 pass; npm run build:cards -- --standard — 748281 edges (identical to baseline); npm --prefix app run build — tsc -b + vite build succeed."
     },
     {
       "id": "US-003",
