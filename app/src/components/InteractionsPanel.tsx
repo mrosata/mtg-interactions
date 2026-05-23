@@ -3,11 +3,60 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useGraphStore } from '../stores/graphStore';
 import { useActiveDeck } from '../stores/deckStore';
-import { getNeighbors } from '../lib/traversal';
+import { getNeighbors, type Neighbor } from '../lib/traversal';
 import { applyFilter, type Filter } from '../lib/filter';
-import type { Color } from '@shared/types';
+import type { Card, Color, TagDef } from '@shared/types';
 
 const COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
+
+// Either tag's category determines the reason's section. Theme edges always have
+// theme tags on both ends, so checking either side is sufficient.
+function reasonCategory(
+  tagCatalog: Map<string, TagDef>,
+  sourceTagId: string,
+  targetTagId: string,
+): 'interaction' | 'theme' {
+  if (tagCatalog.get(sourceTagId)?.category === 'theme') return 'theme';
+  if (tagCatalog.get(targetTagId)?.category === 'theme') return 'theme';
+  return 'interaction';
+}
+
+function splitByCategory(
+  neighbors: Neighbor[],
+  tagCatalog: Map<string, TagDef>,
+): { interactionNeighbors: Neighbor[]; themeNeighbors: Neighbor[] } {
+  const interaction: Neighbor[] = [];
+  const theme: Neighbor[] = [];
+  for (const n of neighbors) {
+    const iReasons = n.reasons.filter((r) => reasonCategory(tagCatalog, r.sourceTagId, r.targetTagId) === 'interaction');
+    const tReasons = n.reasons.filter((r) => reasonCategory(tagCatalog, r.sourceTagId, r.targetTagId) === 'theme');
+    if (iReasons.length) interaction.push({ ...n, reasons: iReasons });
+    if (tReasons.length) theme.push({ ...n, reasons: tReasons });
+  }
+  return { interactionNeighbors: interaction, themeNeighbors: theme };
+}
+
+function tagCounts(neighbors: Neighbor[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const n of neighbors) {
+    const seen = new Set<string>();
+    for (const r of n.reasons) {
+      const neighborTag = r.direction === 'outbound' ? r.targetTagId : r.sourceTagId;
+      if (seen.has(neighborTag)) continue;
+      seen.add(neighborTag);
+      counts.set(neighborTag, (counts.get(neighborTag) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+function applyColorCmc(neighbors: Neighbor[], cards: Map<string, Card>, filter: Filter): Neighbor[] {
+  const neighborCards = neighbors
+    .map((n) => cards.get(n.oracleId))
+    .filter((c): c is Card => !!c);
+  const matching = new Set(applyFilter(neighborCards, filter).map((c) => c.oracleId));
+  return neighbors.filter((n) => matching.has(n.oracleId));
+}
 
 type Props = {
   oracleId: string;
@@ -37,56 +86,24 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
 
   const neighbors = useMemo(() => getNeighbors(oracleId, outbound, inbound), [oracleId, outbound, inbound]);
 
-  // Either tag's category determines the reason's section. Theme edges always have
-  // theme tags on both ends, so checking either side is sufficient.
-  function reasonCategory(sourceTagId: string, targetTagId: string): 'interaction' | 'theme' {
-    if (tagCatalog.get(sourceTagId)?.category === 'theme') return 'theme';
-    if (tagCatalog.get(targetTagId)?.category === 'theme') return 'theme';
-    return 'interaction';
-  }
-
   // Split each neighbor's reasons by category; a neighbor with both kinds of reasons
   // appears in both tabs, each list showing only the relevant reasons.
-  const { interactionNeighbors, themeNeighbors } = useMemo(() => {
-    const interaction: typeof neighbors = [];
-    const theme: typeof neighbors = [];
-    for (const n of neighbors) {
-      const iReasons = n.reasons.filter((r) => reasonCategory(r.sourceTagId, r.targetTagId) === 'interaction');
-      const tReasons = n.reasons.filter((r) => reasonCategory(r.sourceTagId, r.targetTagId) === 'theme');
-      if (iReasons.length) interaction.push({ ...n, reasons: iReasons });
-      if (tReasons.length) theme.push({ ...n, reasons: tReasons });
-    }
-    return { interactionNeighbors: interaction, themeNeighbors: theme };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [neighbors, tagCatalog]);
-
-  function tagCounts(ns: typeof neighbors): Map<string, number> {
-    const counts = new Map<string, number>();
-    for (const n of ns) {
-      const seen = new Set<string>();
-      for (const r of n.reasons) {
-        const neighborTag = r.direction === 'outbound' ? r.targetTagId : r.sourceTagId;
-        if (seen.has(neighborTag)) continue;
-        seen.add(neighborTag);
-        counts.set(neighborTag, (counts.get(neighborTag) ?? 0) + 1);
-      }
-    }
-    return counts;
-  }
+  const { interactionNeighbors, themeNeighbors } = useMemo(
+    () => splitByCategory(neighbors, tagCatalog),
+    [neighbors, tagCatalog],
+  );
 
   const interactionTypeCounts = useMemo(() => tagCounts(interactionNeighbors), [interactionNeighbors]);
   const themeTypeCounts = useMemo(() => tagCounts(themeNeighbors), [themeNeighbors]);
 
-  function applyColorCmc(ns: typeof neighbors) {
-    const neighborCards = ns
-      .map((n) => cards.get(n.oracleId))
-      .filter((c): c is NonNullable<typeof c> => !!c);
-    const matching = new Set(applyFilter(neighborCards, filter).map((c) => c.oracleId));
-    return ns.filter((n) => matching.has(n.oracleId));
-  }
-
-  const filteredInteractions = useMemo(() => applyColorCmc(interactionNeighbors), [interactionNeighbors, cards, filter]);
-  const filteredThemes = useMemo(() => applyColorCmc(themeNeighbors), [themeNeighbors, cards, filter]);
+  const filteredInteractions = useMemo(
+    () => applyColorCmc(interactionNeighbors, cards, filter),
+    [interactionNeighbors, cards, filter],
+  );
+  const filteredThemes = useMemo(
+    () => applyColorCmc(themeNeighbors, cards, filter),
+    [themeNeighbors, cards, filter],
+  );
 
   function navigateToTag(tagId: string) {
     // On the browser page, toggle this tag against the existing URL state so

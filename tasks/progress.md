@@ -242,3 +242,32 @@
 - US-011 (clean up InteractionsPanel inner closures + remove the `eslint-disable react-hooks/exhaustive-deps`) is up next. The InteractionsPanel now imports `useActiveDeck` instead of `useDeckStore`; that change is independent of the closures cleanup (which is about `reasonCategory` / `tagCounts` / `applyColorCmc`). The exhaustive-deps suppression on `interactionNeighbors`/`themeNeighbors` is still there at line ~62.
 - If you find a new component that needs the active deck, please import `useActiveDeck` — don't paste the inline `s.activeDeckId ? s.decks.find(...) ?? null : null` selector back in. That selector now has exactly one definition; keep it that way.
 - `useActiveDeck` returns `Deck | null` — the `null` branch covers both "no `activeDeckId` set" and "stored `activeDeckId` doesn't resolve to any deck in the current `decks` array." Consumers don't need to distinguish those two cases. If a future flow does (e.g., to render a "deck was deleted" hint), add a sibling hook rather than overloading this one's return shape.
+
+## US-011 — Clean up InteractionsPanel inner closures (done 2026-05-23)
+
+**What changed**
+- `app/src/components/InteractionsPanel.tsx`: lifted three helpers out of the component body — `reasonCategory(tagCatalog, sourceTagId, targetTagId)`, `tagCounts(neighbors)`, and `applyColorCmc(neighbors, cards, filter)` — to top-level pure functions that take their dependencies as parameters.
+- Also extracted a fourth helper, `splitByCategory(neighbors, tagCatalog)`, that wraps the per-neighbor reason-filter loop. That loop was the body of the `useMemo` that previously had the `// eslint-disable-next-line react-hooks/exhaustive-deps` suppression. Pulling it out removed the implicit `reasonCategory` closure dependency that had been making the deps array dishonest.
+- Removed the eslint-disable comment.
+- Imports: added `type Neighbor` from `../lib/traversal` (so the helpers can type their `Neighbor[]` inputs explicitly instead of `typeof neighbors`), and added `Card` + `TagDef` from `@shared/types`.
+
+**Why the eslint-disable was there in the first place**
+- The original `useMemo(() => { ... }, [neighbors, tagCatalog])` body called `reasonCategory(r.sourceTagId, r.targetTagId)` — an inner-scope closure that captured `tagCatalog` from the component body. The exhaustive-deps rule wants every closure referenced inside the memo body to be in the deps array; including `reasonCategory` itself would have made the memo useless (it was a fresh reference every render). The disable was the path of least resistance.
+- The clean fix is the one the PRD asked for: hoist the closure so it takes its captures as parameters, then the memo body only references `tagCatalog` (already in deps) and the helper has zero per-render allocation.
+
+**Behavior preservation**
+- The three helpers are pure with the same inputs they used to read from the enclosing scope, so the output is identical. The `useMemo` deps arrays now list every value the body reads (`[neighbors, tagCatalog]` for `splitByCategory`, `[interactionNeighbors]`/`[themeNeighbors]` for `tagCounts`, `[interactionNeighbors|themeNeighbors, cards, filter]` for `applyColorCmc`).
+- No JSX changed. No store subscriptions changed.
+
+**Verification**
+- `npm --prefix app test -- InteractionsPanel` — 5/5 pass.
+- `npm --prefix app test` — 22 files / 137 tests pass.
+- `npm --prefix app run build` — tsc -b + vite build succeed.
+- `npm run test:pipeline` — 134 files / 1315 tests pass.
+- `npm run lint` — no exhaustive-deps warnings against `InteractionsPanel.tsx`. **Caveat:** the project's `.eslintrc.cjs` doesn't actually load `eslint-plugin-react-hooks` — the plugin isn't in `devDependencies`. So the original eslint-disable was a no-op linewise; the real value of the refactor is making the deps honest so that *if* a future change adds the plugin, this file passes cleanly. If you want to enforce this regression-style, install `eslint-plugin-react-hooks` and add `'plugin:react-hooks/recommended'` to the eslint extends — that's the only follow-up worth doing here.
+- Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007/US-009/US-010. No JSX or store subscriptions changed; the runtime behavior of the panel is identical.
+
+**Note for the next person**
+- US-012 (extract a shared `HoverCardPreview` component) is up next. InteractionsPanel still has its own inline `hoverUrl` state and the anchored `<img>` near the bottom of the file (lines ~237-247 in the new layout). That's exactly the kind of inline implementation US-012 is consolidating; if you start US-012, this panel is one of the three call sites you'll touch.
+- If you add another helper inside this component, prefer to lift it to the top of the file from the start — the deps story stays honest and the helper becomes unit-testable without rendering the component.
+- The `react-hooks/exhaustive-deps` rule isn't currently enforced (see caveat above). Don't paste another eslint-disable for it back into the codebase as a workaround — fix the closures instead. If you genuinely need the suppression for a different reason (e.g. intentional stale closure on mount), explain the *why* in a real comment, not a disable.

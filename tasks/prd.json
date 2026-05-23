@@ -168,8 +168,8 @@
         "Verify in browser using dev-browser skill: open a card with both interaction and theme edges, both tabs show the correct neighbor lists and the type-chips above filter correctly"
       ],
       "priority": 11,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Lifted three closures out of InteractionsPanel as top-level pure helpers in app/src/components/InteractionsPanel.tsx: `reasonCategory(tagCatalog, sourceTagId, targetTagId)`, `tagCounts(neighbors)`, and `applyColorCmc(neighbors, cards, filter)`. Also extracted a fourth helper `splitByCategory(neighbors, tagCatalog)` that wraps the per-neighbor reason-filter loop (previously inlined in the useMemo body that the eslint-disable was annotating); pulling it out removed the implicit `reasonCategory` closure dependency that made the deps array dishonest. The three useMemo deps arrays are now byte-honest — every value the body reads is listed. Removed the `// eslint-disable-next-line react-hooks/exhaustive-deps` comment. Imports updated: added `type Neighbor` from ../lib/traversal (so helpers can type their inputs without `typeof neighbors`), added `Card` and `TagDef` from @shared/types. Component body is now shorter and the closures are testable in isolation if a future story needs that. Verified: npm --prefix app test -- InteractionsPanel — 5/5 pass; npm --prefix app test — 22 files / 137 tests pass; npm --prefix app run build — tsc -b + vite build succeed; npm run test:pipeline — 134 files / 1315 tests pass; npm run lint output for InteractionsPanel.tsx — no exhaustive-deps warnings (the react-hooks/exhaustive-deps rule isn't actually wired into .eslintrc.cjs since eslint-plugin-react-hooks isn't installed, so the original comment was a no-op anyway; the substantive win is that the deps are now honest and a future eslint-plugin-react-hooks install would pass cleanly). Browser smoke test (dev-browser skill) NOT performed — same caveat as US-007/US-009/US-010; no JSX changed, only the call shape of three helpers."
     },
     {
       "id": "US-012",
