@@ -19,6 +19,14 @@ const PATTERNS = [
   /for each \+1\/\+1 counter on/,
 ];
 
+// Looser phrasings that say "counter" without specifying "+1/+1". Only fire
+// when the card mentions "+1/+1 counter" elsewhere — otherwise we'd pick up
+// cards talking about charge/loyalty/age/stun counters.
+const LOOSE_PATTERNS = [
+  /(?:creature|permanent|attacker|blocker)s? (?:you control |an opponent controls |another [a-z]+ |)?with (?:a |\d+ |one or more )?counters? on (?:it|them|that)/,
+  /for each counter on/,
+];
+
 export const rule: Rule = {
   id: 'condition.cares_plus_one_counter',
   axis: 'condition',
@@ -26,6 +34,12 @@ export const rule: Rule = {
     for (const re of PATTERNS) {
       const m = t.match(re);
       if (m) return { evidence: m[0] };
+    }
+    if (t.includes('+1/+1 counter')) {
+      for (const re of LOOSE_PATTERNS) {
+        const m = t.match(re);
+        if (m) return { evidence: m[0] };
+      }
     }
     return false;
   },

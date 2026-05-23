@@ -26,4 +26,25 @@ describe('condition.cares_plus_one_counter', () => {
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });
+
+  // The looser "with a counter" / "with counters on" phrasing — common in modern
+  // standard cards like Innkeeper's Talent — only counts as cares-about-plus-one
+  // when the card also mentions "+1/+1 counter" elsewhere (so we don't pick up
+  // cards talking about charge/loyalty/age counters).
+  it.each([
+    ['{g}: level 2 permanents you control with counters on them have ward {1}. at the beginning of combat on your turn, put a +1/+1 counter on target creature you control.'],
+    ['creatures you control with counters on them gain hexproof and indestructible. sacrifice this creature: those creatures keep their +1/+1 counter.'],
+    ['draw a card if you control a creature with a counter on it. enters with a +1/+1 counter.'],
+    ['each creature you control with a counter on it cannot be blocked by more than one creature. enters with a +1/+1 counter on it.'],
+  ])('matches generic-counter phrasing when +1/+1 counter is mentioned: %s', (text) => {
+    expect(rule.match(text)).toBeTruthy();
+  });
+
+  it.each([
+    ['permanents you control with charge counters on them have ward'],
+    ['planeswalker with a loyalty counter on it'],
+    ['creature with a stun counter on it can attack'],
+  ])('does not fire on generic-counter phrasing without +1/+1 in text: %s', (text) => {
+    expect(rule.match(text)).toBe(false);
+  });
 });
