@@ -24,6 +24,9 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomTargetRef = useRef<SVGGElement>(null);
   const zoomBehaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+  // Current zoom scale. Updated by the d3-zoom listener; read by the RAF loop
+  // to counter-scale node/edge visuals so they stay screen-constant.
+  const zoomScaleRef = useRef(1);
   const sim = useDeckGraphSimulation(graph, viewport);
 
   useEffect(() => {
@@ -50,23 +53,18 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
     const behavior = d3Zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.4, 3])
       .filter((event) => {
-        // Default d3 filter rejects right-click and ctrl-click (macOS right-click).
         if (event.button !== 0 && event.type === 'mousedown') return false;
         if (event.ctrlKey && event.type !== 'wheel') return false;
-        // Reject pointer events originating on a node so drag-from-node never pans
-        // and so node click/dblclick handlers fire unobstructed.
         const target = event.target as Element | null;
         if (target?.closest('[data-node-id]')) return false;
         return true;
       })
       .on('zoom', (event) => {
         gEl.setAttribute('transform', event.transform.toString());
+        zoomScaleRef.current = event.transform.k;
       });
 
     svg.call(behavior);
-    // Disable the default double-click zoom — double-click on a node is reserved
-    // for focus drill-in, and on empty space we'd rather it be a no-op than
-    // accidentally zoom in.
     svg.on('dblclick.zoom', null);
     zoomBehaviorRef.current = behavior;
 
@@ -85,18 +83,29 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
       .call(zoomBehaviorRef.current.transform, zoomIdentity);
   };
 
-  // RAF loop: write positions to SVG attrs directly (no React re-render per tick).
-  const nodeRefs = useRef<Map<string, SVGGElement | null>>(new Map());
+  // RAF loop: write positions + counter-scale to SVG attrs directly (no React
+  // re-render per tick). Counter-scaling keeps node/text visually constant size
+  // as zoom changes — line stroke widths use SVG's `vector-effect` for the
+  // same effect on edges (simpler than per-frame width math).
+  const nodeOuterRefs = useRef<Map<string, SVGGElement | null>>(new Map());
+  const nodeInnerRefs = useRef<Map<string, SVGGElement | null>>(new Map());
   const edgeRefs = useRef<Map<string, SVGLineElement | null>>(new Map());
-  const markRefs = useRef<Map<string, SVGCircleElement | null>>(new Map());
+  const markRefs = useRef<Map<string, SVGGElement | null>>(new Map());
   useEffect(() => {
     let raf = 0;
     const tick = () => {
-      for (const [id, el] of nodeRefs.current) {
+      const inv = 1 / zoomScaleRef.current;
+      const invScaleStr = `scale(${inv})`;
+
+      for (const [id, el] of nodeOuterRefs.current) {
         if (!el) continue;
         const pos = sim.positions.current.get(id);
         if (!pos) continue;
         el.setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
+      }
+      for (const [, el] of nodeInnerRefs.current) {
+        if (!el) continue;
+        el.setAttribute('transform', invScaleStr);
       }
       for (const edge of graph.edges) {
         const key = `${edge.source}|${edge.target}`;
@@ -112,8 +121,9 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
           lineEl.setAttribute('y2', String(t.y));
         }
         if (markEl) {
-          markEl.setAttribute('cx', String((s.x + t.x) / 2));
-          markEl.setAttribute('cy', String((s.y + t.y) / 2));
+          const midX = (s.x + t.x) / 2;
+          const midY = (s.y + t.y) / 2;
+          markEl.setAttribute('transform', `translate(${midX}, ${midY}) ${invScaleStr}`);
         }
       }
       raf = requestAnimationFrame(tick);
@@ -152,18 +162,23 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
                     stroke={color}
                     strokeWidth={width}
                     strokeOpacity={opacity}
+                    vectorEffect="non-scaling-stroke"
                     data-edge
                   />
                   {isMulti && (
-                    <circle
+                    <g
                       ref={(el) => { markRefs.current.set(key, el); }}
-                      r={3}
-                      fill={color}
-                      stroke="#0a0a0a"
-                      strokeWidth={1}
-                      opacity={opacity}
                       data-edge-multimark
-                    />
+                    >
+                      <circle
+                        r={3}
+                        fill={color}
+                        stroke="#0a0a0a"
+                        strokeWidth={1}
+                        opacity={opacity}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    </g>
                   )}
                 </g>
               );
@@ -180,7 +195,7 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
                 <g
                   key={n.id}
                   data-node-id={n.id}
-                  ref={(el) => { nodeRefs.current.set(n.id, el); }}
+                  ref={(el) => { nodeOuterRefs.current.set(n.id, el); }}
                   aria-label={n.card.name}
                   role="button"
                   tabIndex={0}
@@ -188,16 +203,24 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
                   onClick={(ev) => { ev.stopPropagation(); onSelect(n.id); }}
                   onDoubleClick={(ev) => { ev.stopPropagation(); onFocus(n.id); }}
                 >
-                  <circle r={n.radius} fill="#161616" stroke={stroke} strokeWidth={strokeWidth} />
-                  <text
-                    textAnchor="middle"
-                    dy="0.35em"
-                    fontSize={10}
-                    fill={n.cls === 'deck' ? '#f5e0a0' : '#cccccc'}
-                    pointerEvents="none"
-                  >
-                    {label}
-                  </text>
+                  <g ref={(el) => { nodeInnerRefs.current.set(n.id, el); }}>
+                    <circle
+                      r={n.radius}
+                      fill="#161616"
+                      stroke={stroke}
+                      strokeWidth={strokeWidth}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <text
+                      textAnchor="middle"
+                      dy="0.35em"
+                      fontSize={10}
+                      fill={n.cls === 'deck' ? '#f5e0a0' : '#cccccc'}
+                      pointerEvents="none"
+                    >
+                      {label}
+                    </text>
+                  </g>
                 </g>
               );
             })}
