@@ -5,9 +5,9 @@ import { deckLegality } from '../lib/legality';
 import { manaCurveBuckets, TYPE_ORDER, TYPE_PLURAL, type DeckType } from '../lib/deckStats';
 import { useDeckPanelCollapsed } from '../lib/useDeckPanelCollapsed';
 import ManaCurve from './ManaCurve';
-import ManaCost from './ManaCost';
 import DeckPanelCollapsed from './DeckPanelCollapsed';
 import HoverCardPreview from './HoverCardPreview';
+import CardListRow, { CountControls } from './CardListRow';
 import { deckToText } from '../lib/deckExport';
 
 type Props = {
@@ -153,33 +153,29 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
               </h3>
               <ul className="mt-1 space-y-0.5">
                 {(grouped[t] ?? []).map((e) => (
-                  <li
+                  <CardListRow
                     key={e.oracleId}
+                    oracleId={e.oracleId}
+                    name={e.name}
+                    count={e.count}
+                    manaCost={cards.get(e.oracleId)?.manaCost ?? null}
+                    onAdd={(qty) => addCard(e.oracleId, qty, cards.get(e.oracleId)?.name)}
+                    onRemove={(qty) => removeCard(e.oracleId, qty)}
+                    onClickName={
+                      onCardClick
+                        ? () => {
+                            setHover(null);
+                            onCardClick(e.oracleId);
+                          }
+                        : undefined
+                    }
                     onMouseEnter={(ev) => {
                       const card = cards.get(e.oracleId);
                       if (card?.imageUrl) setHover({ url: card.imageUrl, x: ev.clientX, y: ev.clientY });
                     }}
                     onMouseMove={(ev) => setHover((h) => (h ? { ...h, x: ev.clientX, y: ev.clientY } : null))}
                     onMouseLeave={() => setHover(null)}
-                    className="group flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-neutral-900/50"
-                  >
-                    <CountControls
-                      count={e.count}
-                      onAdd={(qty) => addCard(e.oracleId, qty, cards.get(e.oracleId)?.name)}
-                      onRemove={(qty) => removeCard(e.oracleId, qty)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setHover(null);
-                        onCardClick?.(e.oracleId);
-                      }}
-                      className={`flex min-w-0 flex-1 items-center gap-2 truncate text-left ${onCardClick ? 'cursor-pointer hover:text-amber-200' : 'cursor-default'}`}
-                    >
-                      <ManaCost cost={cards.get(e.oracleId)?.manaCost ?? null} />
-                      <span className="truncate">{e.name}</span>
-                    </button>
-                  </li>
+                  />
                 ))}
               </ul>
             </div>
@@ -210,58 +206,3 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
   );
 }
 
-type CountControlsProps = {
-  count: number;
-  onAdd: (qty: number) => void | Promise<void>;
-  onRemove: (qty: number) => void | Promise<void>;
-};
-
-function CountControls({ count, onAdd, onRemove }: CountControlsProps) {
-  const handleAdd = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onAdd(e.shiftKey ? 4 : 1);
-  };
-  const handleRemove = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (count === 0) return;
-    onRemove(e.shiftKey ? Math.min(4, count) : 1);
-  };
-  return (
-    <div
-      role="group"
-      aria-label="Adjust copies"
-      onClick={(e) => e.stopPropagation()}
-      className="inline-flex shrink-0 select-none overflow-hidden rounded border border-neutral-800 bg-neutral-950 transition group-hover:border-neutral-700"
-    >
-      <button
-        type="button"
-        onClick={handleRemove}
-        disabled={count === 0}
-        aria-label="Remove one copy"
-        title="Click: remove 1 • Shift+Click: remove up to 4"
-        className="flex h-6 w-6 items-center justify-center text-neutral-400 transition hover:bg-neutral-800 hover:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-amber-400 disabled:cursor-not-allowed disabled:text-neutral-700 disabled:hover:bg-transparent"
-      >
-        <svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <path d="M3 8h10" />
-        </svg>
-      </button>
-      <span
-        className="flex h-6 min-w-[1.5rem] items-center justify-center border-x border-neutral-800 px-1 font-mono text-xs font-semibold text-neutral-200"
-        aria-label={`${count} in deck`}
-      >
-        {count}
-      </span>
-      <button
-        type="button"
-        onClick={handleAdd}
-        aria-label="Add one copy"
-        title="Click: add 1 • Shift+Click: add 4"
-        className="flex h-6 w-6 items-center justify-center text-amber-300 transition hover:bg-amber-500/15 hover:text-amber-200 focus:outline-none focus:ring-1 focus:ring-amber-400"
-      >
-        <svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <path d="M8 3v10M3 8h10" />
-        </svg>
-      </button>
-    </div>
-  );
-}
