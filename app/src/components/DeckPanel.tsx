@@ -8,7 +8,7 @@ import ManaCurve from './ManaCurve';
 import DeckPanelCollapsed from './DeckPanelCollapsed';
 import HoverCardPreview from './HoverCardPreview';
 import CardListRow, { CountControls } from './CardListRow';
-import { deckToText } from '../lib/deckExport';
+import { deckToArenaText } from '../lib/deckExport';
 
 type Props = {
   onCardClick?: (oracleId: string) => void;
@@ -119,7 +119,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
             )}
             <p className="text-xs text-neutral-400">{total} cards</p>
             <button
-              onClick={() => navigator.clipboard.writeText(deckToText(deck, cards))}
+              onClick={() => navigator.clipboard.writeText(deckToArenaText(deck, cards))}
               className="mt-1 text-xs text-amber-400 hover:underline"
             >
               Copy as text

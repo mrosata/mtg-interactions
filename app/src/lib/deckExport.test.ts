@@ -1,26 +1,38 @@
 import { describe, it, expect } from 'vitest';
-import { deckToText } from './deckExport';
+import { deckToArenaText } from './deckExport';
 import type { Card } from '@shared/types';
 import type { Deck } from './db';
 
 const cards = new Map<string, Card>([
   ['a', { oracleId: 'a', name: 'Lightning Bolt', set: 't', printings: ['t'], collectorNumber: '1', manaCost: '{R}', cmc: 1, colors: ['R'], colorIdentity: ['R'], typeLine: 'Instant', types: ['Instant'], subtypes: [], supertypes: [], oracleText: '', keywords: [], power: null, toughness: null, rarity: 'common', imageUrl: '', tags: [] }],
   ['b', { oracleId: 'b', name: 'Counterspell', set: 't', printings: ['t'], collectorNumber: '2', manaCost: '{U}{U}', cmc: 2, colors: ['U'], colorIdentity: ['U'], typeLine: 'Instant', types: ['Instant'], subtypes: [], supertypes: [], oracleText: '', keywords: [], power: null, toughness: null, rarity: 'common', imageUrl: '', tags: [] }],
+  ['c', { oracleId: 'c', name: 'Aquatic Alchemist // Bubble Up', set: 't', printings: ['t'], collectorNumber: '3', manaCost: '{U}', cmc: 1, colors: ['U'], colorIdentity: ['U'], typeLine: 'Creature — Merfolk Wizard', types: ['Creature'], subtypes: ['Merfolk', 'Wizard'], supertypes: [], oracleText: '', keywords: [], power: '1', toughness: '1', rarity: 'common', imageUrl: '', tags: [] }],
 ]);
 
 const deck: Deck = {
-  id: 'd', name: 'd', format: 'standard',
+  id: 'd', name: 'My Deck', format: 'standard',
   cards: [{ oracleId: 'a', count: 4 }, { oracleId: 'b', count: 2 }],
   createdAt: 0, updatedAt: 0,
 };
 
-describe('deckToText', () => {
-  it('emits one line per stack with count and name', () => {
-    expect(deckToText(deck, cards)).toBe('4 Lightning Bolt\n2 Counterspell');
+describe('deckToArenaText', () => {
+  it('emits the canonical About/Deck format with card lines in insertion order', () => {
+    expect(deckToArenaText(deck, cards)).toBe(
+      'About\nName My Deck\n\nDeck\n4 Lightning Bolt\n2 Counterspell',
+    );
   });
 
-  it('skips unknown cards', () => {
+  it('skips entries whose oracleId is not in the card index', () => {
     const d: Deck = { ...deck, cards: [...deck.cards, { oracleId: 'missing', count: 1 }] };
-    expect(deckToText(d, cards)).toBe('4 Lightning Bolt\n2 Counterspell');
+    expect(deckToArenaText(d, cards)).toBe(
+      'About\nName My Deck\n\nDeck\n4 Lightning Bolt\n2 Counterspell',
+    );
+  });
+
+  it('emits multi-face cards with the full "Front // Back" name', () => {
+    const d: Deck = { ...deck, name: 'DFC test', cards: [{ oracleId: 'c', count: 3 }] };
+    expect(deckToArenaText(d, cards)).toBe(
+      'About\nName DFC test\n\nDeck\n3 Aquatic Alchemist // Bubble Up',
+    );
   });
 });
