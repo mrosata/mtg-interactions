@@ -656,6 +656,199 @@ Confirm the active deck is set, then navigate to `/deck/graph`.
 
 ---
 
+## Suite 9 — Browser history navigation (back / forward / reload)
+
+This suite verifies the round-trip integrity of the URL ↔ filter state binding. Each filter toggle should produce exactly one back-step; back/forward should restore the exact prior visual state.
+
+### 9.1 Back undoes a single filter toggle
+
+**Preconditions:** Land on `/deck/graph` for a Sultai (B/U/G) deck. After auto-init, URL is `?colors=B,U,G`. No `off_fam` param.
+
+**Steps:**
+1. Click "Destruction" pill OFF.
+2. Press browser Back.
+
+**Expected:**
+- After step 1: URL is `?colors=B,U,G&off_fam=destruction`; Destruction pill `aria-pressed="false"`.
+- After step 2: URL is `?colors=B,U,G`; Destruction pill `aria-pressed="true"`; destruction edges visible again.
+
+**Selectors / future Playwright contract:**
+```
+await page.locator('role=button[name="Refresh suggestions"]'); // ensure page settled
+await page.getByRole('button', { name: /Destruction/ }).click();
+expect(page.url()).toMatch(/off_fam=destruction/);
+await page.goBack();
+expect(page.url()).not.toMatch(/off_fam/);
+await expect(page.getByRole('button', { name: /Destruction/ })).toHaveAttribute('aria-pressed', 'true');
+```
+
+---
+
+### 9.2 Forward re-applies an undone toggle
+
+**Steps (continuation of 9.1):**
+1. From the state after Back (Destruction on), press browser Forward.
+
+**Expected:**
+- URL returns to `?colors=B,U,G&off_fam=destruction`; pill is off again.
+- Graph state matches what it was after the original toggle (edges/nodes identical).
+
+**Selectors / future Playwright contract:**
+```
+await page.goForward();
+expect(page.url()).toMatch(/off_fam=destruction/);
+await expect(page.getByRole('button', { name: /Destruction/ })).toHaveAttribute('aria-pressed', 'false');
+```
+
+---
+
+### 9.3 Multi-step back through a sequence of toggles
+
+**Preconditions:** Fresh `/deck/graph` for Sultai deck.
+
+**Steps:**
+1. Toggle Destruction OFF.   (URL has +off_fam=destruction)
+2. Toggle Lifegain OFF.      (URL has +off_fam=destruction,lifegain)
+3. Toggle Blue color OFF.    (URL has colors=B,G & off_fam=destruction,lifegain)
+4. Press Back three times in succession.
+
+**Expected:**
+- Back #1: Blue pill ON again. URL has `colors=B,U,G` and `off_fam=destruction,lifegain`.
+- Back #2: Lifegain pill ON again. URL has `colors=B,U,G` and `off_fam=destruction`.
+- Back #3: Destruction pill ON again. URL has only `colors=B,U,G`.
+- One more Back navigates away from `/deck/graph` (to whatever was before, e.g. `/deck` or `/`).
+
+**Selectors / future Playwright contract:**
+```
+const sultaiUrl = page.url();
+await page.getByRole('button', { name: /Destruction/ }).click();
+await page.getByRole('button', { name: /Lifegain/ }).click();
+await page.getByRole('button', { name: 'Blue' }).click();
+
+await page.goBack();
+await expect(page.getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'true');
+await page.goBack();
+await expect(page.getByRole('button', { name: /Lifegain/ })).toHaveAttribute('aria-pressed', 'true');
+await page.goBack();
+expect(page.url()).toBe(sultaiUrl);
+```
+
+---
+
+### 9.4 Multi-step forward replays the toggle sequence
+
+**Steps (continuation of 9.3):**
+1. From the fully-back state, press Forward three times.
+
+**Expected:**
+- Each Forward replays exactly one toggle in original order: Destruction off, then Lifegain off, then Blue off.
+- Final URL matches the state after step 3 of 9.3.
+
+---
+
+### 9.5 Color auto-init does NOT add a back-step
+
+**Preconditions:** Navigate from `/decks` to `/deck/graph` with NO query string. (Done by clicking a deck from /decks → /deck → Graph toggle, or by typing the URL.)
+
+**Steps:**
+1. Land on `/deck/graph`. URL is auto-rewritten to `?colors=B,U,G` via `setSearchParams(replace: true)`.
+2. Press Back ONCE.
+
+**Expected:**
+- Back navigates to wherever you came from (e.g. `/deck`), NOT to a "no-colors" version of `/deck/graph`.
+- The auto-init wrote with `replace`, so the URL history has exactly one entry for `/deck/graph` regardless of how many params were seeded.
+
+**Selectors / future Playwright contract:**
+```
+await page.goto('/deck'); // wherever
+await page.getByRole('link', { name: 'Graph' }).click();
+expect(page.url()).toMatch(/colors=/); // auto-init wrote
+await page.goBack();
+expect(page.url()).not.toContain('/deck/graph');
+```
+
+---
+
+### 9.6 Reload preserves URL state
+
+**Steps:**
+1. Toggle several filters so URL is `?colors=B,G&off_fam=destruction&mode=focus&focus=<oracleId>`.
+2. Reload the page (`Ctrl+R` / `Cmd+R`).
+
+**Expected:**
+- All filter pills, color pills, mode toggle, and focused-card chip restored to pre-reload state.
+- Graph shows identical nodes/edges (modulo non-deterministic d3-force positioning).
+
+**Selectors / future Playwright contract:**
+```
+const before = page.url();
+await page.reload();
+expect(page.url()).toBe(before);
+await expect(page.getByRole('button', { name: /Destruction/ })).toHaveAttribute('aria-pressed', 'false');
+await expect(page.getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'false');
+```
+
+---
+
+### 9.7 Back from focus mode returns to deck mode
+
+**Preconditions:** On `/deck/graph` in deck mode (URL has only `colors=...`).
+
+**Steps:**
+1. Double-click a node to enter focus mode. URL gains `mode=focus&focus=<id>`.
+2. Press Back.
+
+**Expected:**
+- URL drops `mode` and `focus`.
+- Mode toggle shows "Deck" active; focus chip gone; deck-mode graph rendered.
+
+**Selectors / future Playwright contract:**
+```
+await page.locator('[data-node-id="<id>"]').dblclick();
+expect(page.url()).toMatch(/mode=focus/);
+await page.goBack();
+expect(page.url()).not.toMatch(/mode=focus/);
+await expect(page.getByRole('button', { name: 'Deck' })).toHaveClass(/amber/); // active style
+```
+
+---
+
+### 9.8 Refresh-suggestions mutation does NOT push URL history
+
+**Steps:**
+1. Note the current URL.
+2. Add a card via the drawer (creates a `+1` badge).
+3. Click "Refresh suggestions".
+4. Press Back.
+
+**Expected:**
+- The Refresh action updates the local `refreshedDeckIds` state but does NOT touch the URL.
+- After step 4, Back navigates away from the toggle history (or back through prior filter toggles), NOT to a "pre-refresh" state.
+- This is by design: refresh is a mutation snapshot, not a navigation event.
+
+**Selectors / future Playwright contract:**
+```
+const before = page.url();
+// ... add card, refresh ...
+expect(page.url()).toBe(before);
+```
+
+---
+
+### 9.9 Add/remove card does NOT push URL history
+
+**Steps:**
+1. Note URL.
+2. Click a candidate, click "+ Add to deck" in the drawer.
+3. Press Back.
+
+**Expected:**
+- URL unchanged by the Add action.
+- Back navigates to wherever you were before the current `/deck/graph` view (or back through prior filter toggles), NOT to a "pre-add" version of the page.
+- Card stays added (deckStore mutation is independent of URL state).
+
+---
+
 ## Out of scope for this manual spec (covered by unit tests or not implemented)
 
 - d3-force convergence timing → not asserted (visual smoke OK).
