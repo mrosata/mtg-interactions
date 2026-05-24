@@ -248,3 +248,26 @@ export function buildDeckGraph(input: GraphInput): GraphOutput {
 
   return { nodes, edges };
 }
+
+export type FocusInput = {
+  focusOracleId: string;
+  cards: Map<string, Card>;
+  outbound: Map<string, InteractionEdge[]>;
+  inbound: Map<string, InteractionEdge[]>;
+  filters: FilterState;
+};
+
+export function buildFocusedGraph(input: FocusInput): GraphOutput {
+  const focus = input.cards.get(input.focusOracleId);
+  if (!focus) return { nodes: [], edges: [] };
+
+  // Treat the focused card as a singleton "deck" so the deck-mode pipeline
+  // surfaces its 1-hop neighbors as candidates with the same edge semantics.
+  return buildDeckGraph({
+    deckOracleIds: [input.focusOracleId],
+    cards: input.cards,
+    outbound: input.outbound,
+    inbound: input.inbound,
+    filters: input.filters,
+  });
+}

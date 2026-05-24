@@ -3,6 +3,7 @@ import type { Card, InteractionEdge } from '@shared/types';
 import {
   scoreCandidate,
   buildDeckGraph,
+  buildFocusedGraph,
   type CandidateScoreInput,
   type FilterState,
   type GraphInput,
@@ -309,5 +310,63 @@ describe('buildDeckGraph', () => {
     }));
     expect(g.nodes.filter((n) => n.cls === 'candidate')).toEqual([]);
     expect(g.edges).toEqual([]);
+  });
+});
+
+describe('buildFocusedGraph', () => {
+  it('centers on the focused card and includes its 1-hop neighbors', () => {
+    const cards = new Map<string, Card>();
+    for (const id of ['f1', 'n1', 'n2', 'far']) cards.set(id, card(id));
+    const outbound = new Map<string, InteractionEdge[]>();
+    const inbound = new Map<string, InteractionEdge[]>();
+    const allEdges = [
+      edge('f1', 'n1', 'effect.destroy_creature', 'trigger.creature_dies'),
+      edge('n2', 'f1', 'effect.life_changed', 'condition.cares_lifegain'),
+      // 'far' is 2 hops away (via n1), should not appear
+      edge('n1', 'far', 'effect.destroy_creature', 'trigger.creature_dies'),
+    ];
+    for (const e of allEdges) {
+      const out = outbound.get(e.source) ?? [];
+      out.push(e);
+      outbound.set(e.source, out);
+      const inb = inbound.get(e.target) ?? [];
+      inb.push(e);
+      inbound.set(e.target, inb);
+    }
+    const g = buildFocusedGraph({
+      focusOracleId: 'f1',
+      cards, outbound, inbound,
+      filters: noFilter,
+    });
+    const ids = g.nodes.map((n) => n.id).sort();
+    expect(ids).toEqual(['f1', 'n1', 'n2']);
+    expect(g.nodes.find((n) => n.id === 'f1')?.cls).toBe('deck');
+  });
+
+  it('respects family and color filters', () => {
+    const cards = new Map<string, Card>();
+    cards.set('f1', card('f1'));
+    cards.set('n1', card('n1', ['U']));
+    cards.set('n2', card('n2', ['B']));
+    const outbound = new Map<string, InteractionEdge[]>();
+    const inbound = new Map<string, InteractionEdge[]>();
+    const allEdges = [
+      edge('f1', 'n1', 'effect.destroy_creature', 'trigger.creature_dies'),
+      edge('f1', 'n2', 'effect.destroy_creature', 'trigger.creature_dies'),
+    ];
+    for (const e of allEdges) {
+      const out = outbound.get(e.source) ?? [];
+      out.push(e);
+      outbound.set(e.source, out);
+      const inb = inbound.get(e.target) ?? [];
+      inb.push(e);
+      inbound.set(e.target, inb);
+    }
+    const g = buildFocusedGraph({
+      focusOracleId: 'f1', cards, outbound, inbound,
+      filters: { offFamilies: new Set(), onColors: new Set(['B']) }, // U off
+    });
+    const ids = g.nodes.map((n) => n.id).sort();
+    expect(ids).toEqual(['f1', 'n2']);
   });
 });
