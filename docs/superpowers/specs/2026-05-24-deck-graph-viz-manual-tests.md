@@ -450,19 +450,227 @@ Confirm the active deck is set, then navigate to `/deck/graph`.
 
 ---
 
+## Suite 7 — Zoom & pan
+
+### 7.1 Scroll wheel zooms in/out
+
+**Steps:**
+1. Land on `/deck/graph`.
+2. Hover the canvas, scroll wheel up (zoom in) then down (zoom out).
+
+**Expected:**
+- Graph scales smoothly under the cursor (zoom is anchored at cursor position).
+- Scale clamps at minimum 0.4× and maximum 3×.
+- Nodes/edges remain interactive at any scale (click still selects).
+
+**Selectors / future Playwright contract:**
+- Action: `page.locator('[data-testid="graph-canvas"]').dispatchEvent('wheel', { deltaY: -100 })`
+- Assertion: `[data-layer="zoom-target"]` has a `transform` attribute matching `/translate\([\d.\-]+,[\d.\-]+\) scale\([\d.]+\)/` with scale > 1 after zoom-in.
+
+---
+
+### 7.2 Drag on empty space pans the graph
+
+**Steps:**
+1. Land on `/deck/graph`.
+2. Click-and-drag on an empty area of the canvas (not on a node or edge).
+
+**Expected:**
+- Whole graph translates with the cursor.
+- Nodes and edges move together — relative positions preserved.
+- Releasing mouse leaves the graph at the new offset.
+
+**Selectors / future Playwright contract:**
+- Action: `page.mouse.move(x1, y1); page.mouse.down(); page.mouse.move(x2, y2); page.mouse.up()` where (x1, y1) is on empty canvas.
+- Assertion: `[data-layer="zoom-target"]` `transform` `translate` values changed.
+
+---
+
+### 7.3 Drag on a node does NOT pan
+
+**Steps:**
+1. Click-and-drag on a node's circle.
+
+**Expected:**
+- The graph does NOT pan.
+- The drag is either consumed silently (no pan, no node move) or — when not consumed — should cause a click-select on mouseup.
+- This matches the design: drag-from-node is intentionally filtered out of the zoom behavior so the user can't accidentally pan while reaching for a node.
+
+**Selectors / future Playwright contract:**
+- Action: `page.locator('[data-node-id="<id>"]').dispatchEvent('mousedown'); page.mouse.move(...); page.mouse.up()`
+- Assertion: `[data-layer="zoom-target"]` `transform` unchanged from baseline.
+
+---
+
+### 7.4 Double-click on a node does NOT zoom
+
+**Steps:**
+1. Double-click any node.
+
+**Expected:**
+- Focus mode engages (covered in Suite 5.1).
+- The zoom transform does NOT change (default d3-zoom dblclick-to-zoom is disabled).
+
+**Selectors / future Playwright contract:**
+- Action: `page.locator('[data-node-id="<id>"]').dblclick()`
+- Assertion: `[data-layer="zoom-target"]` `transform` scale unchanged.
+
+---
+
+### 7.5 Reset zoom button restores identity transform
+
+**Steps:**
+1. Zoom in via wheel a few times AND pan via drag.
+2. Click the **Reset zoom** button (top-right of canvas).
+
+**Expected:**
+- Smooth 250ms animation back to scale 1, translate (0, 0).
+- All nodes re-fit to their original positions in the viewport.
+
+**Selectors / future Playwright contract:**
+- Action: `page.getByRole('button', { name: 'Reset zoom' }).click()`
+- Assertion (after 300ms wait): `[data-layer="zoom-target"]` `transform` attribute is empty / null / `translate(0,0) scale(1)`.
+
+---
+
+## Suite 8 — URL state synchronization
+
+### 8.1 Toggling a family pill pushes a URL state
+
+**Steps:**
+1. Land on `/deck/graph`. Note the URL (should have only `?colors=B,U,G` for a Sultai deck on first mount).
+2. Click the "Destruction" family pill to turn it off.
+
+**Expected:**
+- URL gains an `off_fam=destruction` parameter (or appends to existing `off_fam` list).
+- Browser back button reverts the toggle (Destruction pill becomes on again).
+- Forward button re-applies.
+
+**Selectors / future Playwright contract:**
+- Action: click `role:button name:/Destruction/`
+- Assertion: `page.url()` includes `off_fam=destruction`
+- Action: `page.goBack()`
+- Assertion: `role:button name:/Destruction/` has `aria-pressed="true"`
+- Assertion: `page.url()` does NOT include `off_fam`
+
+---
+
+### 8.2 Toggling a color pill pushes a URL state
+
+**Steps:**
+1. Note current URL `colors=B,U,G`.
+2. Click "Blue" pill to turn off.
+
+**Expected:**
+- URL updates to `colors=B,G` (or whatever the remaining set is).
+- Back button restores Blue.
+
+**Selectors / future Playwright contract:**
+- Action: click `role:button name:"Blue"`
+- Assertion: `page.url()` includes `colors=B,G`
+
+---
+
+### 8.3 Color identity auto-init writes to URL on first mount
+
+**Preconditions:** Active deck is a Sultai (B/U/G) deck. Navigate away from `/deck/graph` (e.g., to `/decks`).
+
+**Steps:**
+1. Navigate to `/deck/graph` directly (no query string).
+
+**Expected:**
+- URL is rewritten via `replace` (NOT push) to include `?colors=B,U,G` (order may vary).
+- Browser back goes to wherever you were before `/deck/graph` (not to a "no-filter" graph state) — this is by design, the auto-init uses replace so the default isn't a back-step.
+
+**Selectors / future Playwright contract:**
+- Setup: `page.goto('/decks'); await page.waitForLoadState();`
+- Action: `page.goto('/deck/graph')`
+- Assertion (after first effect runs): `page.url()` includes `colors=` with the B, U, G letters.
+
+---
+
+### 8.4 Explicit `colors=` param in URL overrides auto-init
+
+**Steps:**
+1. Navigate directly to `/deck/graph?colors=W` (with a Sultai deck active).
+
+**Expected:**
+- Only "White" color pill is `aria-pressed="true"`.
+- B, U, G pills are off — the URL is authoritative, no auto-init overwrite.
+- Graph likely shows fewer/no candidates because the Sultai deck has no W cards (most candidates will be filtered out).
+
+**Selectors / future Playwright contract:**
+- Action: `page.goto('/deck/graph?colors=W')`
+- Assertion: `role:button name:"White"` has `aria-pressed="true"`
+- Assertion: `role:button name:"Blue"` has `aria-pressed="false"`
+
+---
+
+### 8.5 Empty `colors=` means all-off
+
+**Steps:**
+1. Navigate to `/deck/graph?colors=`.
+
+**Expected:**
+- All color pills off (`aria-pressed="false"`).
+- Graph shows no candidates (all filtered by color).
+
+---
+
+### 8.6 Double-click a node updates URL with `mode=focus&focus=<id>`
+
+**Steps:**
+1. From `/deck/graph` deck mode, double-click any node.
+
+**Expected:**
+- URL gains `mode=focus` and `focus=<oracleId>`.
+- Browser back returns to deck mode (no focus chip).
+
+**Selectors / future Playwright contract:**
+- Action: `page.locator('[data-node-id="<id>"]').dblclick()`
+- Assertion: `page.url()` includes both `mode=focus` and `focus=<id>`
+
+---
+
+### 8.7 Clearing focus removes URL params
+
+**Steps (continuation of 8.6):**
+1. Click the `×` on the focused card chip.
+
+**Expected:**
+- `mode` and `focus` params removed from URL.
+- Back button returns to focused mode (push history).
+
+---
+
+### 8.8 URL is shareable / reload-safe
+
+**Steps:**
+1. Toggle filters and enter focus mode so the URL has multiple params.
+2. Copy the URL.
+3. Open a new tab, paste, navigate.
+
+**Expected:**
+- New tab loads with the same filter / focus state.
+- Requires the same active deck to be set (deck id isn't in the URL); if no active deck, fallback CTA shows.
+
+---
+
 ## Out of scope for this manual spec (covered by unit tests or not implemented)
 
 - d3-force convergence timing → not asserted (visual smoke OK).
-- Zoom/pan with d3-zoom → not implemented in v1.
-- Drag-to-pin → not wired in v1 (`pin()` exists on the hook but no drag handlers).
+- Drag-to-pin individual nodes → not wired in v1 (`pin()` exists on the hook but no drag handlers; d3-zoom owns drag).
 - "N cards not visualized" banner → not implemented in v1.
-- Mobile / touch → out of scope.
+- Mobile / touch → out of scope (d3-zoom supports touch by default; no test cases written).
+- Active deck id in URL → not yet (path is `/deck/graph`, reads from `useActiveDeck`); deck selection would need a separate URL scheme.
 
 ## Future Playwright translation notes
 
 When lifting this to `app/tests/e2e/deck-graph.spec.ts`:
 - Reuse the existing `smoke.spec.ts` pattern: navigate, wait for hydration via the `^\d+ cards$` text, then drive the UI.
 - Suite 2 fixture decks should be seeded directly into IndexedDB via `page.evaluate(() => { ... })` rather than UI-driven to keep tests fast and deterministic.
-- For the SVG selectors (`[data-node-id]`, `[data-edge]`, `[data-edge-multimark]`), Playwright handles SVG natively — no special setup needed.
+- For the SVG selectors (`[data-node-id]`, `[data-edge]`, `[data-edge-multimark]`, `[data-layer="zoom-target"]`), Playwright handles SVG natively — no special setup needed.
 - For the "Refresh badge" assertions, prefer matching against the button's text content rather than a separate selector for the badge span.
-- The pendingMutationCount color filter auto-init logic depends on the deck's color identity at first mount — tests should set up the deck fully before navigating to `/deck/graph`.
+- The color filter auto-init depends on the deck's color identity at first mount — tests should set up the deck fully before navigating to `/deck/graph`.
+- For Suite 7 (zoom/pan): use `page.mouse.wheel(0, -120)` for wheel zoom, `page.mouse.move + page.mouse.down/up` for drag-pan. Read back `[data-layer="zoom-target"]` transform attribute to assert zoom state. Allow ~300ms after `Reset zoom` for the d3-transition to finish before assertions.
+- For Suite 8 (URL state): use `page.url()` and `URLSearchParams` to inspect; use `page.goBack()` / `page.goForward()` for history navigation. Note that the auto-init `colors` write uses `setSearchParams(..., { replace: true })` so the back stack is preserved — this is testable by checking `page.goBack()` lands on the previous route, not on a "no-colors" graph state.
