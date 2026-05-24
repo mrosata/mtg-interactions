@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import BrowserShell from '../components/BrowserShell';
 import DeckPanel from '../components/DeckPanel';
+import ImportSummary from '../components/ImportSummary';
 import type { Filter } from '../lib/filter';
 
 export default function DeckPage() {
@@ -15,6 +16,7 @@ export default function DeckPage() {
           <Link to="/deck/graph" className="px-2 py-1 text-neutral-300 hover:bg-neutral-900">Graph</Link>
         </div>
       </div>
+      <ImportSummary />
       <div className="min-h-0 flex-1">
         <BrowserShell
           filter={filter}
