@@ -3,6 +3,7 @@ import { Routes, Route, NavLink } from 'react-router-dom';
 import BrowserPage from './pages/BrowserPage';
 import DecksPage from './pages/DecksPage';
 import DeckPage from './pages/DeckPage';
+import DeckGraphPage from './pages/DeckGraphPage';
 import { useGraphStore } from './stores/graphStore';
 import { useDeckStore } from './stores/deckStore';
 
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/" element={<BrowserPage />} />
           <Route path="/decks" element={<DecksPage />} />
           <Route path="/deck" element={<DeckPage />} />
+          <Route path="/deck/graph" element={<DeckGraphPage />} />
         </Routes>
       </div>
     </div>
