@@ -62,3 +62,189 @@ export function scoreCandidate(input: CandidateScoreInput): number {
   }
   return total;
 }
+
+export type GraphNodeCls = 'deck' | 'candidate';
+
+export type GraphNode = {
+  id: string;
+  cls: GraphNodeCls;
+  card: Card;
+  radius: number;
+  edgeCount: number;
+};
+
+export type FamilyBreakdownEntry = {
+  familyId: FamilyId;
+  count: number;
+  score: number;
+};
+
+export type GraphEdge = {
+  source: string;
+  target: string;
+  dominantFamily: FamilyId;
+  totalEdgeCount: number;
+  weight: number;
+  familyBreakdown: FamilyBreakdownEntry[];
+};
+
+export type GraphInput = {
+  deckOracleIds: string[];
+  cards: Map<string, Card>;
+  outbound: Map<string, InteractionEdge[]>;
+  inbound: Map<string, InteractionEdge[]>;
+  filters: FilterState;
+};
+
+export type GraphOutput = {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+};
+
+function pairKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+function radiusFor(edgeCount: number): number {
+  return 12 + Math.min(12, Math.sqrt(edgeCount) * 3);
+}
+
+export function buildDeckGraph(input: GraphInput): GraphOutput {
+  const deckSet = new Set(input.deckOracleIds);
+
+  // For each deck card, scan outbound + inbound edges; any neighbor not in
+  // the deck set becomes a candidate (with all incident edges to the deck).
+  const edgesByCandidate = new Map<string, Map<string, InteractionEdge[]>>();
+
+  function addCandidateEdge(deckId: string, otherId: string, e: InteractionEdge) {
+    if (deckSet.has(otherId)) return;
+    if (!input.cards.has(otherId)) return;
+    const pair = pairKey(otherId, deckId);
+    const byPair = edgesByCandidate.get(otherId) ?? new Map<string, InteractionEdge[]>();
+    const list = byPair.get(pair) ?? [];
+    list.push(e);
+    byPair.set(pair, list);
+    edgesByCandidate.set(otherId, byPair);
+  }
+
+  for (const deckId of input.deckOracleIds) {
+    for (const e of input.outbound.get(deckId) ?? []) {
+      addCandidateEdge(deckId, e.target, e);
+    }
+    for (const e of input.inbound.get(deckId) ?? []) {
+      addCandidateEdge(deckId, e.source, e);
+    }
+  }
+
+  // Score and rank.
+  type Scored = { candidateId: string; score: number };
+  const scored: Scored[] = [];
+  for (const [candId, byPair] of edgesByCandidate) {
+    const card = input.cards.get(candId);
+    if (!card) continue;
+    const s = scoreCandidate({
+      candidate: card,
+      edgesByPair: byPair,
+      deckOracleIds: deckSet,
+      filters: input.filters,
+    });
+    if (s > 0) scored.push({ candidateId: candId, score: s });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  const topCandidates = scored.slice(0, MAX_CANDIDATES).map((s) => s.candidateId);
+  const topCandSet = new Set(topCandidates);
+
+  // Build aggregated edges.
+  type EdgeAcc = {
+    pair: string;
+    a: string;
+    b: string;
+    byFamily: Map<FamilyId, number>;
+  };
+  const edgeAccs = new Map<string, EdgeAcc>();
+
+  function recordEdge(a: string, b: string, e: InteractionEdge) {
+    const fam = familyFor(e.reason.sourceTagId)?.id;
+    if (!fam) return;
+    if (input.filters.offFamilies.has(fam)) return;
+    const pk = pairKey(a, b);
+    const acc = edgeAccs.get(pk) ?? { pair: pk, a, b, byFamily: new Map<FamilyId, number>() };
+    acc.byFamily.set(fam, (acc.byFamily.get(fam) ?? 0) + 1);
+    edgeAccs.set(pk, acc);
+  }
+
+  // deck↔deck edges
+  for (const deckId of input.deckOracleIds) {
+    for (const e of input.outbound.get(deckId) ?? []) {
+      if (deckSet.has(e.target) && e.target !== deckId) {
+        recordEdge(deckId, e.target, e);
+      }
+    }
+  }
+  // deck↔candidate edges (top candidates only)
+  for (const candId of topCandidates) {
+    const byPair = edgesByCandidate.get(candId);
+    if (!byPair) continue;
+    for (const [pk, edges] of byPair) {
+      const [a, b] = pk.split('|');
+      if (!a || !b) continue;
+      const deckId = a === candId ? b : a;
+      for (const e of edges) {
+        const fam = familyFor(e.reason.sourceTagId)?.id;
+        if (!fam || input.filters.offFamilies.has(fam)) continue;
+        recordEdge(candId, deckId, e);
+      }
+    }
+  }
+
+  const edges: GraphEdge[] = [];
+  for (const acc of edgeAccs.values()) {
+    let dominantFamily: FamilyId | null = null;
+    let dominantCount = -1;
+    let totalCount = 0;
+    const breakdown: FamilyBreakdownEntry[] = [];
+    for (const [fam, count] of acc.byFamily) {
+      totalCount += count;
+      const famScore = 1 + WEIGHT_DIMINISH * (count - 1);
+      breakdown.push({ familyId: fam, count, score: famScore });
+      if (count > dominantCount) {
+        dominantCount = count;
+        dominantFamily = fam;
+      }
+    }
+    if (!dominantFamily) continue;
+    const weight = breakdown.reduce((s, b) => s + b.score, 0);
+    edges.push({
+      source: acc.a,
+      target: acc.b,
+      dominantFamily,
+      totalEdgeCount: totalCount,
+      weight,
+      familyBreakdown: breakdown,
+    });
+  }
+
+  // Edge counts per node, for visual radius.
+  const edgeCountById = new Map<string, number>();
+  for (const e of edges) {
+    edgeCountById.set(e.source, (edgeCountById.get(e.source) ?? 0) + 1);
+    edgeCountById.set(e.target, (edgeCountById.get(e.target) ?? 0) + 1);
+  }
+
+  const nodes: GraphNode[] = [];
+  for (const deckId of input.deckOracleIds) {
+    const card = input.cards.get(deckId);
+    if (!card) continue;
+    const ec = edgeCountById.get(deckId) ?? 0;
+    nodes.push({ id: deckId, cls: 'deck', card, radius: radiusFor(ec), edgeCount: ec });
+  }
+  for (const candId of topCandidates) {
+    if (!topCandSet.has(candId)) continue;
+    const card = input.cards.get(candId);
+    if (!card) continue;
+    const ec = edgeCountById.get(candId) ?? 0;
+    nodes.push({ id: candId, cls: 'candidate', card, radius: radiusFor(ec), edgeCount: ec });
+  }
+
+  return { nodes, edges };
+}

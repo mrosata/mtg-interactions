@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest';
 import type { Card, InteractionEdge } from '@shared/types';
 import {
   scoreCandidate,
+  buildDeckGraph,
   type CandidateScoreInput,
   type FilterState,
+  type GraphInput,
 } from './deckGraph';
 
 function card(id: string, colorIdentity: Card['colorIdentity'] = []): Card {
@@ -174,5 +176,138 @@ describe('scoreCandidate', () => {
       filters: { offFamilies: new Set(), onColors: new Set(['B']) },
     };
     expect(scoreCandidate(input)).toBeGreaterThan(0);
+  });
+});
+
+describe('buildDeckGraph', () => {
+  function inputWith(opts: {
+    deckIds: string[];
+    deckCards: Card[];
+    candidateCards: Card[];
+    edges: InteractionEdge[];
+    filters?: FilterState;
+  }): GraphInput {
+    const cards = new Map<string, Card>();
+    for (const c of [...opts.deckCards, ...opts.candidateCards]) cards.set(c.oracleId, c);
+    const outbound = new Map<string, InteractionEdge[]>();
+    const inbound = new Map<string, InteractionEdge[]>();
+    for (const e of opts.edges) {
+      const out = outbound.get(e.source) ?? [];
+      out.push(e);
+      outbound.set(e.source, out);
+      const inb = inbound.get(e.target) ?? [];
+      inb.push(e);
+      inbound.set(e.target, inb);
+    }
+    return {
+      deckOracleIds: opts.deckIds,
+      cards,
+      outbound,
+      inbound,
+      filters: opts.filters ?? noFilter,
+    };
+  }
+
+  it('returns empty nodes/edges for an empty deck', () => {
+    const g = buildDeckGraph(inputWith({
+      deckIds: [], deckCards: [], candidateCards: [card('c1')], edges: [],
+    }));
+    expect(g.nodes).toEqual([]);
+    expect(g.edges).toEqual([]);
+  });
+
+  it('returns deck-only nodes when deck has no edges to outside cards', () => {
+    const g = buildDeckGraph(inputWith({
+      deckIds: ['d1', 'd2'],
+      deckCards: [card('d1'), card('d2')],
+      candidateCards: [card('c1')],
+      edges: [],
+    }));
+    expect(g.nodes.map((n) => n.id).sort()).toEqual(['d1', 'd2']);
+    expect(g.nodes.every((n) => n.cls === 'deck')).toBe(true);
+    expect(g.edges).toEqual([]);
+  });
+
+  it('includes candidates that have edges to deck cards, ranked by score', () => {
+    const g = buildDeckGraph(inputWith({
+      deckIds: ['d1', 'd2'],
+      deckCards: [card('d1'), card('d2')],
+      candidateCards: [card('c1'), card('c2'), card('c3')],
+      edges: [
+        edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c2', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c2', 'd2', 'effect.life_changed', 'condition.cares_lifegain'),
+      ],
+    }));
+    const candidateNodes = g.nodes.filter((n) => n.cls === 'candidate').map((n) => n.id);
+    expect(candidateNodes).toEqual(['c2', 'c1']);
+  });
+
+  it('builds one edge per (source, target) pair with dominant family + breakdown', () => {
+    const g = buildDeckGraph(inputWith({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [card('c1')],
+      edges: [
+        edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c1', 'd1', 'effect.board_wipe', 'trigger.creature_dies'),
+        edge('c1', 'd1', 'effect.life_changed', 'condition.cares_lifegain'),
+      ],
+    }));
+    expect(g.edges).toHaveLength(1);
+    const e = g.edges[0]!;
+    const endpoints = [e.source, e.target].sort();
+    expect(endpoints).toEqual(['c1', 'd1']);
+    expect(e.dominantFamily).toBe('destruction');
+    expect(e.totalEdgeCount).toBe(3);
+    const breakdownIds = e.familyBreakdown.map((b) => b.familyId).sort();
+    expect(breakdownIds).toEqual(['destruction', 'lifegain']);
+  });
+
+  it('caps candidates at MAX_CANDIDATES', () => {
+    const deck = [card('d1')];
+    const candidates: Card[] = [];
+    const edges: InteractionEdge[] = [];
+    for (let i = 0; i < 70; i++) {
+      candidates.push(card(`c${i}`));
+      edges.push(edge(`c${i}`, 'd1', 'effect.destroy_creature', 'trigger.creature_dies'));
+    }
+    const g = buildDeckGraph(inputWith({
+      deckIds: ['d1'], deckCards: deck, candidateCards: candidates, edges,
+    }));
+    const candCount = g.nodes.filter((n) => n.cls === 'candidate').length;
+    expect(candCount).toBe(50);
+  });
+
+  it('drops candidates filtered out by color', () => {
+    const g = buildDeckGraph(inputWith({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [card('c-mono-blue', ['U']), card('c-mono-black', ['B'])],
+      edges: [
+        edge('c-mono-blue', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c-mono-black', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+      ],
+      filters: { offFamilies: new Set(), onColors: new Set(['B', 'G']) },
+    }));
+    const candidateIds = g.nodes.filter((n) => n.cls === 'candidate').map((n) => n.id);
+    expect(candidateIds).toEqual(['c-mono-black']);
+  });
+
+  it('drops edges whose family is toggled off, and candidates whose score drops to 0', () => {
+    const g = buildDeckGraph(inputWith({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [card('c1')],
+      edges: [
+        edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+      ],
+      filters: {
+        offFamilies: new Set(['destruction']),
+        onColors: new Set(['W', 'U', 'B', 'R', 'G']),
+      },
+    }));
+    expect(g.nodes.filter((n) => n.cls === 'candidate')).toEqual([]);
+    expect(g.edges).toEqual([]);
   });
 });
