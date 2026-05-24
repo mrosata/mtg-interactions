@@ -1,17 +1,46 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { Color } from '@shared/types';
 import { useGraphStore } from '../stores/graphStore';
 import { useActiveDeck, useDeckStore } from '../stores/deckStore';
 import { buildDeckGraph, buildFocusedGraph, type GraphOutput, type FilterState } from '../lib/deckGraph';
-import { type FamilyId } from '../lib/tagFamilies';
+import { FAMILIES, type FamilyId } from '../lib/tagFamilies';
 import GraphCanvas from '../components/deckGraph/GraphCanvas';
 import PillRow from '../components/deckGraph/PillRow';
 import SelectionDrawer from '../components/deckGraph/SelectionDrawer';
 
 const ALL_COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
+const ALL_COLORS_SET = new Set(ALL_COLORS);
+const FAMILY_ID_SET = new Set<FamilyId>(FAMILIES.map((f) => f.id));
 
 type Mode = 'deck' | 'focus';
+
+function parseOffFamilies(params: URLSearchParams): Set<FamilyId> {
+  const raw = params.get('off_fam');
+  if (!raw) return new Set();
+  const result = new Set<FamilyId>();
+  for (const tok of raw.split(',')) {
+    const trimmed = tok.trim() as FamilyId;
+    if (FAMILY_ID_SET.has(trimmed)) result.add(trimmed);
+  }
+  return result;
+}
+
+function parseOnColors(params: URLSearchParams, fallback: Set<Color>): Set<Color> {
+  const raw = params.get('colors');
+  if (raw === null) return fallback;
+  if (raw === '') return new Set(); // explicit "all off"
+  const result = new Set<Color>();
+  for (const tok of raw.split(',')) {
+    const trimmed = tok.trim().toUpperCase() as Color;
+    if (ALL_COLORS_SET.has(trimmed)) result.add(trimmed);
+  }
+  return result;
+}
+
+function parseMode(params: URLSearchParams): Mode {
+  return params.get('mode') === 'focus' ? 'focus' : 'deck';
+}
 
 export default function DeckGraphPage() {
   const cards = useGraphStore((s) => s.cards);
@@ -21,26 +50,45 @@ export default function DeckGraphPage() {
   const addCard = useDeckStore((s) => s.addCard);
   const removeCard = useDeckStore((s) => s.removeCard);
 
-  const [mode, setMode] = useState<Mode>('deck');
-  const [focusOracleId, setFocusOracleId] = useState<string | null>(null);
-  const [selectedOracleId, setSelectedOracleId] = useState<string | null>(null);
-  const [offFamilies, setOffFamilies] = useState<Set<FamilyId>>(new Set());
-  const [onColors, setOnColors] = useState<Set<Color>>(() => new Set(ALL_COLORS));
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Auto-init color pills from the deck's color identity, once per deck id.
-  const initializedForDeckIdRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!deck) return;
-    if (initializedForDeckIdRef.current === deck.id) return;
+  const deckColorIdentity = useMemo<Set<Color>>(() => {
+    if (!deck) return new Set(ALL_COLORS);
     const present = new Set<Color>();
     for (const entry of deck.cards) {
       const c = cards.get(entry.oracleId);
       if (!c) continue;
       for (const col of c.colorIdentity) present.add(col);
     }
-    setOnColors(present.size > 0 ? present : new Set(ALL_COLORS));
-    initializedForDeckIdRef.current = deck.id;
+    return present.size > 0 ? present : new Set(ALL_COLORS);
   }, [deck, cards]);
+
+  // URL is the source of truth for these filters. On first mount with no
+  // `colors` param, seed it from the deck's color identity so the pills
+  // reflect a sensible default (and the URL becomes shareable).
+  const initializedForDeckIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!deck) return;
+    if (initializedForDeckIdRef.current === deck.id) return;
+    if (searchParams.get('colors') !== null) {
+      initializedForDeckIdRef.current = deck.id;
+      return;
+    }
+    const next = new URLSearchParams(searchParams);
+    next.set('colors', Array.from(deckColorIdentity).join(','));
+    setSearchParams(next, { replace: true });
+    initializedForDeckIdRef.current = deck.id;
+  }, [deck, deckColorIdentity, searchParams, setSearchParams]);
+
+  const offFamilies = useMemo(() => parseOffFamilies(searchParams), [searchParams]);
+  const onColors = useMemo(
+    () => parseOnColors(searchParams, deckColorIdentity),
+    [searchParams, deckColorIdentity],
+  );
+  const mode = useMemo(() => parseMode(searchParams), [searchParams]);
+  const focusOracleId = searchParams.get('focus');
+
+  const [selectedOracleId, setSelectedOracleId] = useState<string | null>(null);
 
   // Snapshot the deck at refresh time. Memo key uses this, not live deck.
   const [refreshedDeckIds, setRefreshedDeckIds] = useState<string[]>(
@@ -75,7 +123,6 @@ export default function DeckGraphPage() {
     });
   }, [mode, focusOracleId, refreshedDeckIds, cards, outbound, inbound, filters]);
 
-  // Auto-close drawer if the selected node leaves the graph.
   useEffect(() => {
     if (selectedOracleId && !graph.nodes.some((n) => n.id === selectedOracleId)) {
       setSelectedOracleId(null);
@@ -136,18 +183,46 @@ export default function DeckGraphPage() {
     );
   }
 
+  function updateUrl(mutate: (next: URLSearchParams) => void) {
+    const next = new URLSearchParams(searchParams);
+    mutate(next);
+    setSearchParams(next);
+  }
+
   const toggleFamily = (id: FamilyId) =>
-    setOffFamilies((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
+    updateUrl((next) => {
+      const cur = new Set(offFamilies);
+      if (cur.has(id)) cur.delete(id); else cur.add(id);
+      if (cur.size === 0) next.delete('off_fam');
+      else next.set('off_fam', Array.from(cur).join(','));
     });
 
   const toggleColor = (c: Color) =>
-    setOnColors((prev) => {
-      const next = new Set(prev);
-      if (next.has(c)) next.delete(c); else next.add(c);
-      return next;
+    updateUrl((next) => {
+      const cur = new Set(onColors);
+      if (cur.has(c)) cur.delete(c); else cur.add(c);
+      next.set('colors', Array.from(cur).join(','));
+    });
+
+  const setMode = (m: Mode) =>
+    updateUrl((next) => {
+      if (m === 'deck') {
+        next.delete('mode');
+        next.delete('focus');
+      } else {
+        next.set('mode', 'focus');
+      }
+    });
+
+  const setFocusOracleId = (id: string | null) =>
+    updateUrl((next) => {
+      if (id === null) {
+        next.delete('focus');
+        next.delete('mode');
+      } else {
+        next.set('focus', id);
+        next.set('mode', 'focus');
+      }
     });
 
   const handleRefresh = () => {
@@ -184,12 +259,9 @@ export default function DeckGraphPage() {
 
       <PillRow
         mode={mode}
-        onModeChange={(m) => {
-          setMode(m);
-          if (m === 'deck') setFocusOracleId(null);
-        }}
+        onModeChange={setMode}
         focusedCardName={focusedCardName}
-        onClearFocus={() => { setFocusOracleId(null); setMode('deck'); }}
+        onClearFocus={() => setFocusOracleId(null)}
         presentFamilies={presentFamilies}
         offFamilies={offFamilies}
         onToggleFamily={toggleFamily}
@@ -206,7 +278,7 @@ export default function DeckGraphPage() {
             graph={graph}
             selectedId={selectedOracleId}
             onSelect={setSelectedOracleId}
-            onFocus={(id) => { setFocusOracleId(id); setMode('focus'); setSelectedOracleId(null); }}
+            onFocus={(id) => { setFocusOracleId(id); setSelectedOracleId(null); }}
           />
         </div>
         {selectedNode && (
