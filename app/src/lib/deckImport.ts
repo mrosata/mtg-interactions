@@ -1,3 +1,5 @@
+import type { Card } from '@shared/types';
+
 export type ImportEntry = { count: number; name: string };
 
 export type ParsedDeck = {
@@ -48,8 +50,6 @@ export function parseArenaDeck(text: string): ParsedDeck {
 
   return { name, entries, sideboardCount, unparseableLines };
 }
-
-import type { Card } from '@shared/types';
 
 export type ResolvedEntry = { oracleId: string; count: number; name: string };
 
