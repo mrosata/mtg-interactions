@@ -89,3 +89,65 @@ describe('parseArenaDeck', () => {
     expect(r.entries).toEqual([{ count: 2, name: 'Plains' }]);
   });
 });
+
+import { resolveImport } from './deckImport';
+import type { Card } from '@shared/types';
+
+function makeCard(oracleId: string, name: string): Card {
+  return {
+    oracleId, name, set: 'tst', printings: ['tst'], collectorNumber: '1',
+    manaCost: null, cmc: 0, colors: [], colorIdentity: [],
+    typeLine: '', types: [], subtypes: [], supertypes: [],
+    oracleText: '', keywords: [], power: null, toughness: null,
+    rarity: 'common', imageUrl: '', tags: [],
+  };
+}
+
+const FIXTURE_CARDS = new Map<string, Card>([
+  ['swamp-id', makeCard('swamp-id', 'Swamp')],
+  ['bolt-id',  makeCard('bolt-id',  'Lightning Bolt')],
+  ['dfc-id',   makeCard('dfc-id',   'Aquatic Alchemist // Bubble Up')],
+]);
+
+describe('resolveImport', () => {
+  it('resolves an exact name (case-insensitive)', () => {
+    const parsed = parseArenaDeck('Deck\n4 lightning bolt');
+    const r = resolveImport(parsed, FIXTURE_CARDS);
+    expect(r.resolved).toEqual([{ oracleId: 'bolt-id', count: 4, name: 'Lightning Bolt' }]);
+    expect(r.unknown).toEqual([]);
+  });
+
+  it('resolves a basic land', () => {
+    const parsed = parseArenaDeck('Deck\n5 Swamp');
+    const r = resolveImport(parsed, FIXTURE_CARDS);
+    expect(r.resolved).toEqual([{ oracleId: 'swamp-id', count: 5, name: 'Swamp' }]);
+  });
+
+  it('resolves a multi-face card given only the front-face name', () => {
+    const parsed = parseArenaDeck('Deck\n2 Aquatic Alchemist');
+    const r = resolveImport(parsed, FIXTURE_CARDS);
+    expect(r.resolved).toEqual([
+      { oracleId: 'dfc-id', count: 2, name: 'Aquatic Alchemist // Bubble Up' },
+    ]);
+  });
+
+  it('still resolves a multi-face card given the full "A // B" name', () => {
+    const parsed = parseArenaDeck('Deck\n1 Aquatic Alchemist // Bubble Up');
+    const r = resolveImport(parsed, FIXTURE_CARDS);
+    expect(r.resolved[0]?.oracleId).toBe('dfc-id');
+  });
+
+  it('routes truly unknown names into the unknown list', () => {
+    const parsed = parseArenaDeck('Deck\n4 Tarmogoyf\n2 Lightning Bolt');
+    const r = resolveImport(parsed, FIXTURE_CARDS);
+    expect(r.resolved).toEqual([{ oracleId: 'bolt-id', count: 2, name: 'Lightning Bolt' }]);
+    expect(r.unknown).toEqual([{ count: 4, name: 'Tarmogoyf' }]);
+  });
+
+  it('passes sideboardCount and unparseableLines through unchanged', () => {
+    const parsed = parseArenaDeck('Deck\nasdf\n4 Swamp\n\nSideboard\n2 Lightning Bolt');
+    const r = resolveImport(parsed, FIXTURE_CARDS);
+    expect(r.sideboardCount).toBe(2);
+    expect(r.unparseableLines).toEqual(['asdf']);
+  });
+});
