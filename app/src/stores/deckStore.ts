@@ -1,6 +1,7 @@
 // app/src/stores/deckStore.ts
 import { create } from 'zustand';
 import { db, type Deck } from '../lib/db';
+import type { ResolvedEntry } from '../lib/deckImport';
 
 const ACTIVE_DECK_KEY = 'mtg-graph:activeDeckId';
 
@@ -28,6 +29,7 @@ type DeckState = {
   activeDeckId: string | null;
   load: () => Promise<void>;
   createDeck: (name: string) => Promise<string>;
+  importDeck: (name: string | null, resolved: ResolvedEntry[]) => Promise<string>;
   setActiveDeck: (id: string | null) => void;
   renameDeck: (id: string, name: string) => Promise<void>;
   deleteDeck: (id: string) => Promise<void>;
@@ -63,6 +65,20 @@ export const useDeckStore = create<DeckState>((set, get) => ({
     const deck: Deck = {
       id: newId(), name, format: 'standard',
       cards: [], createdAt: now, updatedAt: now,
+    };
+    await persist(deck);
+    writeActiveDeckId(deck.id);
+    set({ decks: [...get().decks, deck], activeDeckId: deck.id });
+    return deck.id;
+  },
+
+  importDeck: async (name, resolved) => {
+    const now = Date.now();
+    const finalName = name ?? `Imported deck ${get().decks.length + 1}`;
+    const deck: Deck = {
+      id: newId(), name: finalName, format: 'standard',
+      cards: resolved.map((e) => ({ oracleId: e.oracleId, count: e.count, name: e.name })),
+      createdAt: now, updatedAt: now,
     };
     await persist(deck);
     writeActiveDeckId(deck.id);

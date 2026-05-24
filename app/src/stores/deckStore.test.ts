@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useActiveDeck, useDeckStore } from './deckStore';
 import { db, type Deck } from '../lib/db';
+import type { ResolvedEntry } from '../lib/deckImport';
 
 beforeEach(async () => {
   await db.decks.clear();
@@ -134,5 +135,31 @@ describe('useActiveDeck', () => {
 
     expect(result.current).toBe(initial);
     expect(renderCount).toBe(initialRenders);
+  });
+});
+
+describe('importDeck', () => {
+  it('creates a deck from resolved entries and sets it active', async () => {
+    const entries: ResolvedEntry[] = [
+      { oracleId: 'a', count: 4, name: 'Lightning Bolt' },
+      { oracleId: 'b', count: 2, name: 'Counterspell' },
+    ];
+    const id = await useDeckStore.getState().importDeck('From Arena', entries);
+    const deck = useDeckStore.getState().decks.find((d) => d.id === id)!;
+    expect(deck.name).toBe('From Arena');
+    expect(deck.cards).toEqual([
+      { oracleId: 'a', count: 4, name: 'Lightning Bolt' },
+      { oracleId: 'b', count: 2, name: 'Counterspell' },
+    ]);
+    expect(useDeckStore.getState().activeDeckId).toBe(id);
+  });
+
+  it('defaults to "Imported deck N" when no name is provided', async () => {
+    await useDeckStore.getState().createDeck('Existing');
+    const id = await useDeckStore.getState().importDeck(null, [
+      { oracleId: 'a', count: 1, name: 'Lightning Bolt' },
+    ]);
+    const deck = useDeckStore.getState().decks.find((d) => d.id === id)!;
+    expect(deck.name).toBe('Imported deck 2');
   });
 });
