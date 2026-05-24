@@ -1,8 +1,12 @@
+import { useEffect } from 'react';
 import { useImportSummaryStore } from '../stores/importSummaryStore';
 
 export default function ImportSummary() {
   const result = useImportSummaryStore((s) => s.result);
   const clear = useImportSummaryStore((s) => s.clear);
+
+  // Clear on unmount so a later return to DeckPage doesn't re-show the panel.
+  useEffect(() => () => clear(), [clear]);
 
   if (!result) return null;
 

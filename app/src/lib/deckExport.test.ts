@@ -35,4 +35,9 @@ describe('deckToArenaText', () => {
       'About\nName DFC test\n\nDeck\n3 Aquatic Alchemist // Bubble Up',
     );
   });
+
+  it('omits the trailing newline when the deck has no resolvable cards', () => {
+    const empty: Deck = { ...deck, name: 'Empty', cards: [] };
+    expect(deckToArenaText(empty, cards)).toBe('About\nName Empty\n\nDeck');
+  });
 });

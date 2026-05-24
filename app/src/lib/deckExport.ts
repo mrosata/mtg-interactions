@@ -10,5 +10,6 @@ export function deckToArenaText(deck: Deck, cards: Map<string, Card>): string {
     })
     .filter((line): line is string => line !== null);
 
-  return `About\nName ${deck.name}\n\nDeck\n${cardLines.join('\n')}`;
+  const body = cardLines.length > 0 ? `\n${cardLines.join('\n')}` : '';
+  return `About\nName ${deck.name}\n\nDeck${body}`;
 }
