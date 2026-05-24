@@ -6,15 +6,27 @@ export const tagDef: TagDef = {
   tagId: 'effect.exile_from_graveyard',
   axis: 'effect',
   label: 'Exiles from graveyard',
-  description: 'Removes cards from a graveyard by exiling them.',
+  description: 'Produces an effect that removes cards from a graveyard by exiling them. Excludes self-exile activation costs (Renew-style).',
   pairsWith: ['trigger.creature_leaves_graveyard'],
 };
+
+// Three-arm match:
+//  1. Targeted removal from a foreign or generic graveyard. The negative
+//     lookahead excludes the cost form "exile __self__ from a graveyard:" if
+//     any card ever uses that templating (rare; existing forms are "your").
+//  2. From "your graveyard" only when the object is qualified with `target` —
+//     real effects say "exile target [card type] from your graveyard"; cost
+//     forms say "exile this card / a card / N cards from your graveyard:".
+//  3. Mass wipe of opponents' graveyards (e.g. Soul-Guide Lantern's sac ability).
+const FOREIGN_OR_GENERIC = /exile .+? from (?:a |target opponent's )?graveyard(?!s*\s*[:—])|exile .+? from graveyards/;
+const OWN_TARGETED = /exile (?:up to [\w-]+ |any number of )?target .+? from your graveyard/;
+const MASS_WIPE = /exile each opponent's graveyard/;
 
 export const rule: Rule = {
   id: 'effect.exile_from_graveyard',
   axis: 'effect',
   match: (t) => {
-    const m = t.match(/exile (?:[\w\s]+? )?(?:from |out of )(?:a |your |target opponent's )?graveyard/);
+    const m = t.match(FOREIGN_OR_GENERIC) ?? t.match(OWN_TARGETED) ?? t.match(MASS_WIPE);
     return m ? { evidence: m[0] } : false;
   },
 };
