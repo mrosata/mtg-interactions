@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import BrowserShell from '../components/BrowserShell';
 import DeckPanel from '../components/DeckPanel';
 import ImportSummary from '../components/ImportSummary';
+import Toast from '../components/Toast';
 import type { Filter } from '../lib/filter';
 
 export default function DeckPage() {
@@ -24,6 +25,7 @@ export default function DeckPage() {
           rightRail={({ onCardClick }) => <DeckPanel onCardClick={onCardClick} />}
         />
       </div>
+      <Toast />
     </div>
   );
 }

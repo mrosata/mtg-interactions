@@ -8,6 +8,7 @@ import { FAMILIES, type FamilyId } from '../lib/tagFamilies';
 import GraphCanvas from '../components/deckGraph/GraphCanvas';
 import PillRow from '../components/deckGraph/PillRow';
 import SelectionDrawer from '../components/deckGraph/SelectionDrawer';
+import Toast from '../components/Toast';
 
 const ALL_COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
 const ALL_COLORS_SET = new Set(ALL_COLORS);
@@ -308,6 +309,7 @@ export default function DeckGraphPage() {
           />
         )}
       </div>
+      <Toast />
     </div>
   );
 }

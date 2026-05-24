@@ -9,6 +9,7 @@ import DeckPanelCollapsed from './DeckPanelCollapsed';
 import HoverCardPreview from './HoverCardPreview';
 import CardListRow, { CountControls } from './CardListRow';
 import { deckToArenaText } from '../lib/deckExport';
+import { useToastStore } from '../stores/toastStore';
 
 type Props = {
   onCardClick?: (oracleId: string) => void;
@@ -20,6 +21,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
   const renameDeck = useDeckStore((s) => s.renameDeck);
   const addCard = useDeckStore((s) => s.addCard);
   const removeCard = useDeckStore((s) => s.removeCard);
+  const showToast = useToastStore((s) => s.show);
 
   const [collapsed, setCollapsed] = useDeckPanelCollapsed();
   const [editingName, setEditingName] = useState(false);
@@ -119,10 +121,18 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
             )}
             <p className="text-xs text-neutral-400">{total} cards</p>
             <button
-              onClick={() => navigator.clipboard.writeText(deckToArenaText(deck, cards))}
+              onClick={async () => {
+                const text = deckToArenaText(deck, cards);
+                try {
+                  await navigator.clipboard.writeText(text);
+                  showToast(`Copied "${deck.name}" (${total} cards)`);
+                } catch {
+                  showToast('Copy failed. Select the text and copy manually.');
+                }
+              }}
               className="mt-1 text-xs text-amber-400 hover:underline"
             >
-              Copy as text
+              Export
             </button>
           </div>
           <button
