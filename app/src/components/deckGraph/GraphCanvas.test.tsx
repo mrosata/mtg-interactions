@@ -1,0 +1,80 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import GraphCanvas from './GraphCanvas';
+import type { GraphOutput } from '../../lib/deckGraph';
+
+function makeCard(id: string, name = id) {
+  return {
+    oracleId: id, name, set: 'tst', printings: ['tst'], collectorNumber: '1',
+    manaCost: null, cmc: 0, colors: [], colorIdentity: [], typeLine: '',
+    types: [], subtypes: [], supertypes: [], oracleText: '', keywords: [],
+    power: null, toughness: null, rarity: 'common' as const, imageUrl: '', tags: [],
+  };
+}
+
+function graph(): GraphOutput {
+  return {
+    nodes: [
+      { id: 'a', cls: 'deck', card: makeCard('a', 'Alpha'), radius: 14, edgeCount: 1 },
+      { id: 'b', cls: 'candidate', card: makeCard('b', 'Beta'), radius: 14, edgeCount: 1 },
+    ],
+    edges: [{
+      source: 'a', target: 'b', dominantFamily: 'destruction',
+      totalEdgeCount: 1, weight: 1,
+      familyBreakdown: [{ familyId: 'destruction', count: 1, score: 1 }],
+    }],
+  };
+}
+
+describe('GraphCanvas', () => {
+  it('renders one circle per node with an accessible label', () => {
+    render(<GraphCanvas graph={graph()} selectedId={null} onSelect={() => {}} onFocus={() => {}} />);
+    expect(screen.getByLabelText('Alpha')).toBeInTheDocument();
+    expect(screen.getByLabelText('Beta')).toBeInTheDocument();
+  });
+
+  it('calls onSelect with the oracleId when a node is clicked', () => {
+    const onSelect = vi.fn();
+    render(<GraphCanvas graph={graph()} selectedId={null} onSelect={onSelect} onFocus={() => {}} />);
+    fireEvent.click(screen.getByLabelText('Beta'));
+    expect(onSelect).toHaveBeenCalledWith('b');
+  });
+
+  it('calls onFocus with the oracleId when a node is double-clicked', () => {
+    const onFocus = vi.fn();
+    render(<GraphCanvas graph={graph()} selectedId={null} onSelect={() => {}} onFocus={onFocus} />);
+    fireEvent.doubleClick(screen.getByLabelText('Beta'));
+    expect(onFocus).toHaveBeenCalledWith('b');
+  });
+
+  it('renders deck nodes with a distinguishing amber stroke', () => {
+    const { container } = render(
+      <GraphCanvas graph={graph()} selectedId={null} onSelect={() => {}} onFocus={() => {}} />,
+    );
+    const deckCircle = container.querySelector('[data-node-id="a"] circle');
+    expect(deckCircle?.getAttribute('stroke')?.toLowerCase()).toBe('#fbbf24');
+  });
+
+  it('renders the edge with the dominant-family color', () => {
+    const { container } = render(
+      <GraphCanvas graph={graph()} selectedId={null} onSelect={() => {}} onFocus={() => {}} />,
+    );
+    const edge = container.querySelector('line[data-edge]');
+    expect(edge?.getAttribute('stroke')).toBe('#ef4444');
+  });
+
+  it('renders a multi-family marker when an edge has 2+ families', () => {
+    const g = graph();
+    g.edges[0]!.familyBreakdown.push({ familyId: 'lifegain', count: 1, score: 1 });
+    g.edges[0]!.totalEdgeCount = 2;
+    const { container } = render(
+      <GraphCanvas graph={g} selectedId={null} onSelect={() => {}} onFocus={() => {}} />,
+    );
+    expect(container.querySelector('[data-edge-multimark]')).toBeInTheDocument();
+  });
+
+  it('renders the "no edges match the current filters" message when edges are empty but nodes exist', () => {
+    render(<GraphCanvas graph={{ nodes: graph().nodes, edges: [] }} selectedId={null} onSelect={() => {}} onFocus={() => {}} />);
+    expect(screen.getByText(/no edges match/i)).toBeInTheDocument();
+  });
+});
