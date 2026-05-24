@@ -13,6 +13,7 @@ function baseProps() {
     presentFamilies: new Set<FamilyId>(['destruction', 'lifegain', 'resources']),
     offFamilies: new Set<FamilyId>(),
     onToggleFamily: vi.fn(),
+    onResetFamilies: vi.fn(),
     onColors: new Set<Color>(['B', 'G']),
     onToggleColor: vi.fn(),
     pendingMutationCount: 0,
@@ -82,5 +83,33 @@ describe('PillRow', () => {
     expect(screen.getByText('Sheoldred')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /clear focused card/i }));
     expect(props.onClearFocus).toHaveBeenCalled();
+  });
+
+  it('still renders an off family chip when its edges are no longer present in the filtered graph', () => {
+    const props = baseProps();
+    // Tribes is off, and the filter has removed all of its edges from the
+    // filtered graph — so it isn't in presentFamilies. The chip must still
+    // render so the user can toggle it back on.
+    props.presentFamilies = new Set<FamilyId>(['destruction']);
+    props.offFamilies = new Set<FamilyId>(['tribes']);
+    render(<PillRow {...props} />);
+    const chip = screen.getByRole('button', { name: /Tribes/ });
+    expect(chip).toBeInTheDocument();
+    expect(chip).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(chip);
+    expect(props.onToggleFamily).toHaveBeenCalledWith('tribes');
+  });
+
+  it('shows a Reset link only when at least one family is off, and calls onResetFamilies', () => {
+    const propsOn = baseProps();
+    const { rerender } = render(<PillRow {...propsOn} />);
+    expect(screen.queryByRole('button', { name: /^Reset$/ })).toBeNull();
+
+    const propsOff = baseProps();
+    propsOff.offFamilies = new Set<FamilyId>(['tribes', 'lifegain']);
+    rerender(<PillRow {...propsOff} />);
+    const reset = screen.getByRole('button', { name: /^Reset$/ });
+    fireEvent.click(reset);
+    expect(propsOff.onResetFamilies).toHaveBeenCalled();
   });
 });

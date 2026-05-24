@@ -20,6 +20,7 @@ type Props = {
   presentFamilies: Set<FamilyId>;
   offFamilies: Set<FamilyId>;
   onToggleFamily: (id: FamilyId) => void;
+  onResetFamilies: () => void;
   onColors: Set<Color>;
   onToggleColor: (c: Color) => void;
   pendingMutationCount: number;
@@ -65,7 +66,9 @@ export default function PillRow(props: Props) {
 
       <div className="flex items-center gap-1.5">
         <span className="uppercase tracking-wide text-neutral-500">Families</span>
-        {FAMILIES.filter((f) => props.presentFamilies.has(f.id)).map((f) => {
+        {FAMILIES.filter(
+          (f) => props.presentFamilies.has(f.id) || props.offFamilies.has(f.id),
+        ).map((f) => {
           const isOff = props.offFamilies.has(f.id);
           const count = props.familyEdgeCounts.get(f.id);
           return (
@@ -91,6 +94,15 @@ export default function PillRow(props: Props) {
             </button>
           );
         })}
+        {props.offFamilies.size > 0 && (
+          <button
+            type="button"
+            onClick={props.onResetFamilies}
+            className="ml-1 text-amber-400 hover:text-amber-200 hover:underline"
+          >
+            Reset
+          </button>
+        )}
       </div>
 
       <div className="flex items-center gap-1">

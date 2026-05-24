@@ -205,6 +205,8 @@ export default function DeckGraphPage() {
       else next.set('off_fam', Array.from(cur).join(','));
     });
 
+  const resetFamilies = () => updateUrl((next) => next.delete('off_fam'));
+
   const toggleColor = (c: Color) =>
     updateUrl((next) => {
       const cur = new Set(onColors);
@@ -273,6 +275,7 @@ export default function DeckGraphPage() {
         presentFamilies={presentFamilies}
         offFamilies={offFamilies}
         onToggleFamily={toggleFamily}
+        onResetFamilies={resetFamilies}
         onColors={onColors}
         onToggleColor={toggleColor}
         pendingMutationCount={pendingMutationCount}
