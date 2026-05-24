@@ -4,8 +4,11 @@ import {
   scoreCandidate,
   buildDeckGraph,
   buildFocusedGraph,
+  neighborStats,
+  deckConnectionSummary,
   type CandidateScoreInput,
   type FilterState,
+  type GraphEdge,
   type GraphInput,
 } from './deckGraph';
 
@@ -368,5 +371,100 @@ describe('buildFocusedGraph', () => {
     });
     const ids = g.nodes.map((n) => n.id).sort();
     expect(ids).toEqual(['f1', 'n2']);
+  });
+});
+
+describe('neighborStats', () => {
+  function graphEdge(source: string, target: string, weight: number, totalEdgeCount: number): GraphEdge {
+    return {
+      source, target,
+      dominantFamily: 'destruction',
+      totalEdgeCount,
+      weight,
+      familyBreakdown: [{ familyId: 'destruction', count: totalEdgeCount, score: weight }],
+    };
+  }
+
+  it('returns one stat per incident edge, with neighbor card + deck count', () => {
+    const cards = new Map([['d1', card('d1')], ['d2', card('d2')]]);
+    const stats = neighborStats(
+      'sel',
+      [graphEdge('sel', 'd1', 1, 1), graphEdge('d2', 'sel', 2, 2)],
+      cards,
+      new Map([['d1', 4], ['d2', 2]]),
+    );
+    expect(stats).toHaveLength(2);
+    expect(stats.map((s) => s.oracleId).sort()).toEqual(['d1', 'd2']);
+    const d1 = stats.find((s) => s.oracleId === 'd1');
+    expect(d1?.deckCount).toBe(4);
+    expect(d1?.inDeck).toBe(true);
+  });
+
+  it('skips edges whose neighbor is not in the card map', () => {
+    const cards = new Map([['d1', card('d1')]]);
+    const stats = neighborStats(
+      'sel',
+      [graphEdge('sel', 'd1', 1, 1), graphEdge('sel', 'missing', 1, 1)],
+      cards,
+      new Map(),
+    );
+    expect(stats).toHaveLength(1);
+    expect(stats[0]?.oracleId).toBe('d1');
+  });
+
+  it('marks neighbors not in the deck as inDeck=false with deckCount=0', () => {
+    const cards = new Map([['cand', card('cand')]]);
+    const [stat] = neighborStats('sel', [graphEdge('sel', 'cand', 1, 1)], cards, new Map());
+    expect(stat?.inDeck).toBe(false);
+    expect(stat?.deckCount).toBe(0);
+  });
+
+  it('sorts by weight desc, then deck count desc, then name asc', () => {
+    const cards = new Map([
+      ['a', card('a')],
+      ['b', card('b')],
+      ['c', card('c')],
+      ['d', card('d')],
+    ]);
+    const stats = neighborStats(
+      'sel',
+      [
+        graphEdge('sel', 'a', 2, 2),   // weight 2
+        graphEdge('sel', 'b', 5, 5),   // weight 5 — wins
+        graphEdge('sel', 'c', 2, 2),   // weight 2, deck 3 — beats a (deck 1) at tie
+        graphEdge('sel', 'd', 2, 2),   // weight 2, deck 0 — last
+      ],
+      cards,
+      new Map([['a', 1], ['c', 3]]),
+    );
+    expect(stats.map((s) => s.oracleId)).toEqual(['b', 'c', 'a', 'd']);
+  });
+});
+
+describe('deckConnectionSummary', () => {
+  function makeStat(oracleId: string, deckCount: number) {
+    return {
+      oracleId,
+      card: card(oracleId),
+      weight: 1,
+      totalEdgeCount: 1,
+      familyBreakdown: [],
+      deckCount,
+      inDeck: deckCount > 0,
+    };
+  }
+
+  it('counts unique deck cards and total copies', () => {
+    const summary = deckConnectionSummary([makeStat('a', 4), makeStat('b', 2), makeStat('c', 1)]);
+    expect(summary).toEqual({ uniqueCards: 3, totalCopies: 7 });
+  });
+
+  it('ignores neighbors not in the deck', () => {
+    const summary = deckConnectionSummary([makeStat('a', 4), makeStat('cand', 0)]);
+    expect(summary).toEqual({ uniqueCards: 1, totalCopies: 4 });
+  });
+
+  it('handles an empty neighbor list', () => {
+    expect(deckConnectionSummary([])).toEqual({ uniqueCards: 0, totalCopies: 0 });
   });
 });

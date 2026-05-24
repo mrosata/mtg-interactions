@@ -257,6 +257,59 @@ export type FocusInput = {
   filters: FilterState;
 };
 
+export type NeighborStat = {
+  oracleId: string;
+  card: Card;
+  weight: number;
+  totalEdgeCount: number;
+  familyBreakdown: FamilyBreakdownEntry[];
+  deckCount: number;
+  inDeck: boolean;
+};
+
+export function neighborStats(
+  selectedId: string,
+  incidentEdges: GraphEdge[],
+  cards: Map<string, Card>,
+  deckCounts: Map<string, number>,
+): NeighborStat[] {
+  const out: NeighborStat[] = [];
+  for (const e of incidentEdges) {
+    const neighborId = e.source === selectedId ? e.target : e.source;
+    const card = cards.get(neighborId);
+    if (!card) continue;
+    const deckCount = deckCounts.get(neighborId) ?? 0;
+    out.push({
+      oracleId: neighborId,
+      card,
+      weight: e.weight,
+      totalEdgeCount: e.totalEdgeCount,
+      familyBreakdown: e.familyBreakdown,
+      deckCount,
+      inDeck: deckCount > 0,
+    });
+  }
+  out.sort((a, b) =>
+    b.weight - a.weight
+    || b.deckCount - a.deckCount
+    || a.card.name.localeCompare(b.card.name),
+  );
+  return out;
+}
+
+export type DeckConnectionSummary = { uniqueCards: number; totalCopies: number };
+
+export function deckConnectionSummary(neighbors: NeighborStat[]): DeckConnectionSummary {
+  let uniqueCards = 0;
+  let totalCopies = 0;
+  for (const n of neighbors) {
+    if (!n.inDeck) continue;
+    uniqueCards += 1;
+    totalCopies += n.deckCount;
+  }
+  return { uniqueCards, totalCopies };
+}
+
 export function buildFocusedGraph(input: FocusInput): GraphOutput {
   const focus = input.cards.get(input.focusOracleId);
   if (!focus) return { nodes: [], edges: [] };

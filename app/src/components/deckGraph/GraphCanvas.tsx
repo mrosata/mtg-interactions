@@ -14,11 +14,12 @@ const SELECTED = '#ef4444';
 type Props = {
   graph: GraphOutput;
   selectedId: string | null;
+  hoveredId: string | null;
   onSelect: (id: string) => void;
   onFocus: (id: string) => void;
 };
 
-export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Props) {
+export default function GraphCanvas({ graph, selectedId, hoveredId, onSelect, onFocus }: Props) {
   const [viewport, setViewport] = useState({ width: 800, height: 600 });
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -89,8 +90,13 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
   // same effect on edges (simpler than per-frame width math).
   const nodeOuterRefs = useRef<Map<string, SVGGElement | null>>(new Map());
   const nodeInnerRefs = useRef<Map<string, SVGGElement | null>>(new Map());
+  const haloRefs = useRef<Map<string, SVGCircleElement | null>>(new Map());
   const edgeRefs = useRef<Map<string, SVGLineElement | null>>(new Map());
   const markRefs = useRef<Map<string, SVGGElement | null>>(new Map());
+  const hoveredIdRef = useRef<string | null>(hoveredId);
+  useEffect(() => {
+    hoveredIdRef.current = hoveredId;
+  }, [hoveredId]);
   useEffect(() => {
     let raf = 0;
     const tick = () => {
@@ -106,6 +112,11 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
       for (const [, el] of nodeInnerRefs.current) {
         if (!el) continue;
         el.setAttribute('transform', invScaleStr);
+      }
+      const hov = hoveredIdRef.current;
+      for (const [id, el] of haloRefs.current) {
+        if (!el) continue;
+        el.setAttribute('opacity', id === hov ? '1' : '0');
       }
       for (const edge of graph.edges) {
         const key = `${edge.source}|${edge.target}`;
@@ -204,6 +215,18 @@ export default function GraphCanvas({ graph, selectedId, onSelect, onFocus }: Pr
                   onDoubleClick={(ev) => { ev.stopPropagation(); onFocus(n.id); }}
                 >
                   <g ref={(el) => { nodeInnerRefs.current.set(n.id, el); }}>
+                    <circle
+                      ref={(el) => { haloRefs.current.set(n.id, el); }}
+                      r={n.radius + 5}
+                      fill="none"
+                      stroke="#fbbf24"
+                      strokeWidth={2}
+                      strokeDasharray="3 2"
+                      opacity={0}
+                      vectorEffect="non-scaling-stroke"
+                      pointerEvents="none"
+                      data-halo
+                    />
                     <circle
                       r={n.radius}
                       fill="#161616"

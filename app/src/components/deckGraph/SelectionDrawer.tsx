@@ -1,8 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { GraphNode, GraphEdge } from '../../lib/deckGraph';
+import {
+  deckConnectionSummary,
+  neighborStats,
+  type GraphEdge,
+  type GraphNode,
+  type NeighborStat,
+} from '../../lib/deckGraph';
 import { FAMILIES, type FamilyId } from '../../lib/tagFamilies';
+import type { Card } from '@shared/types';
 import ManaCost from '../ManaCost';
 import ConfirmModal from '../ConfirmModal';
+import CardListRow from '../CardListRow';
+import HoverCardPreview from '../HoverCardPreview';
 
 const FAMILY_DEFS = new Map(FAMILIES.map((f) => [f.id, f]));
 
@@ -10,16 +19,37 @@ type Props = {
   node: GraphNode;
   incidentEdges: GraphEdge[];
   deckCount: number;
+  cards: Map<string, Card>;
+  deckCounts: Map<string, number>;
   onAdd: () => void;
   onRemoveOne: () => void;
   onRemoveAll: () => void;
   onClose: () => void;
+  onAddNeighbor: (oracleId: string, qty: number) => void | Promise<void>;
+  onRemoveNeighbor: (oracleId: string, qty: number) => void | Promise<void>;
+  onSelectNeighbor: (oracleId: string) => void;
+  onHoverNeighbor: (oracleId: string | null) => void;
+  onToggleFamily: (id: FamilyId) => void;
 };
 
 export default function SelectionDrawer({
-  node, incidentEdges, deckCount, onAdd, onRemoveOne, onRemoveAll, onClose,
+  node,
+  incidentEdges,
+  deckCount,
+  cards,
+  deckCounts,
+  onAdd,
+  onRemoveOne,
+  onRemoveAll,
+  onClose,
+  onAddNeighbor,
+  onRemoveNeighbor,
+  onSelectNeighbor,
+  onHoverNeighbor,
+  onToggleFamily,
 }: Props) {
   const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
+  const [hover, setHover] = useState<{ url: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -29,17 +59,33 @@ export default function SelectionDrawer({
     return () => window.removeEventListener('keydown', handler);
   }, [onClose, confirmingRemoveAll]);
 
-  const { neighborCount, byFamily } = useMemo(() => {
-    const neighbors = new Set<string>();
+  // Clear the graph halo when the drawer unmounts so a stale highlight
+  // can't survive a selection change.
+  useEffect(() => {
+    return () => onHoverNeighbor(null);
+  }, [onHoverNeighbor]);
+
+  const byFamily = useMemo(() => {
     const fam = new Map<FamilyId, number>();
     for (const e of incidentEdges) {
-      neighbors.add(e.source === node.id ? e.target : e.source);
       for (const b of e.familyBreakdown) {
         fam.set(b.familyId, (fam.get(b.familyId) ?? 0) + b.count);
       }
     }
-    return { neighborCount: neighbors.size, byFamily: fam };
-  }, [incidentEdges, node.id]);
+    return fam;
+  }, [incidentEdges]);
+
+  const neighbors = useMemo(
+    () => neighborStats(node.id, incidentEdges, cards, deckCounts),
+    [node.id, incidentEdges, cards, deckCounts],
+  );
+
+  const summary = useMemo(() => deckConnectionSummary(neighbors), [neighbors]);
+  const summaryText =
+    summary.uniqueCards === 0
+      ? 'No connections to cards in your deck'
+      : `Connects to ${summary.uniqueCards} ${summary.uniqueCards === 1 ? 'card' : 'cards'}` +
+        ` · ${summary.totalCopies} ${summary.totalCopies === 1 ? 'copy' : 'copies'} in your deck`;
 
   return (
     <aside className="h-full w-80 shrink-0 overflow-y-auto border-l border-neutral-800 bg-neutral-950 p-4">
@@ -74,20 +120,35 @@ export default function SelectionDrawer({
       )}
 
       <div className="mt-3">
-        <p className="text-xs text-neutral-400">Connects to {neighborCount} cards in your deck</p>
-        <ul className="mt-1 space-y-0.5">
-          {Array.from(byFamily.entries()).map(([famId, count]) => {
-            const fd = FAMILY_DEFS.get(famId);
-            if (!fd) return null;
-            return (
-              <li key={famId} className="flex items-center gap-2 text-xs text-neutral-300">
-                <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: fd.color }} />
-                <span>{fd.label}</span>
-                <span className="text-neutral-500">·{count}</span>
-              </li>
-            );
-          })}
-        </ul>
+        <p className="text-xs text-neutral-400">{summaryText}</p>
+        {byFamily.size > 0 && (
+          <>
+            <p className="mt-2 text-[10px] uppercase tracking-wider text-neutral-500">
+              Shared interactions
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-1">
+              {Array.from(byFamily.entries()).map(([famId, count]) => {
+                const fd = FAMILY_DEFS.get(famId);
+                if (!fd) return null;
+                return (
+                  <li key={famId}>
+                    <button
+                      type="button"
+                      onClick={() => onToggleFamily(famId)}
+                      aria-label={`Hide ${fd.label} edges`}
+                      title={`Hide ${fd.label} edges`}
+                      className="inline-flex items-center gap-1 rounded border border-neutral-800 px-1.5 py-0.5 text-xs text-neutral-300 hover:border-neutral-600 hover:text-neutral-100"
+                    >
+                      <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: fd.color }} />
+                      <span>{fd.label}</span>
+                      <span className="text-neutral-500">·{count}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </div>
 
       <div className="mt-4 space-y-2">
@@ -123,6 +184,49 @@ export default function SelectionDrawer({
         )}
       </div>
 
+      {neighbors.length > 0 && (
+        <div className="mt-5">
+          <p className="text-[10px] uppercase tracking-wider text-neutral-500">
+            Connected cards · {neighbors.length}
+          </p>
+          <ul className="mt-1 space-y-0.5">
+            {neighbors.map((n) => (
+              <CardListRow
+                key={n.oracleId}
+                oracleId={n.oracleId}
+                name={n.card.name}
+                count={n.deckCount}
+                manaCost={n.card.manaCost}
+                onAdd={(qty) => onAddNeighbor(n.oracleId, qty)}
+                onRemove={(qty) => onRemoveNeighbor(n.oracleId, qty)}
+                onClickName={() => {
+                  setHover(null);
+                  onHoverNeighbor(null);
+                  onSelectNeighbor(n.oracleId);
+                }}
+                onMouseEnter={(ev) => {
+                  if (n.card.imageUrl) {
+                    setHover({ url: n.card.imageUrl, x: ev.clientX, y: ev.clientY });
+                  }
+                  onHoverNeighbor(n.oracleId);
+                }}
+                onMouseMove={(ev) =>
+                  setHover((h) => (h ? { ...h, x: ev.clientX, y: ev.clientY } : null))
+                }
+                onMouseLeave={() => {
+                  setHover(null);
+                  onHoverNeighbor(null);
+                }}
+                rightSlot={<NeighborBadges stat={n} />}
+              />
+            ))}
+          </ul>
+          {hover && (
+            <HoverCardPreview mode="cursor" url={hover.url} x={hover.x} y={hover.y} width={240} />
+          )}
+        </div>
+      )}
+
       {confirmingRemoveAll && (
         <ConfirmModal
           title="Remove all copies?"
@@ -138,5 +242,32 @@ export default function SelectionDrawer({
         />
       )}
     </aside>
+  );
+}
+
+function NeighborBadges({ stat }: { stat: NeighborStat }) {
+  return (
+    <span className="ml-1 flex shrink-0 items-center gap-1.5">
+      <span className="flex items-center gap-0.5" aria-label="Shared families">
+        {stat.familyBreakdown.map((b) => {
+          const fd = FAMILY_DEFS.get(b.familyId);
+          if (!fd) return null;
+          return (
+            <span
+              key={b.familyId}
+              title={`${fd.label} · ${b.count}`}
+              className="inline-block h-1.5 w-1.5 rounded-full"
+              style={{ background: fd.color }}
+            />
+          );
+        })}
+      </span>
+      <span
+        className="font-mono text-[10px] text-neutral-500"
+        title={`${stat.totalEdgeCount} shared interaction${stat.totalEdgeCount === 1 ? '' : 's'}`}
+      >
+        ×{stat.totalEdgeCount}
+      </span>
+    </span>
   );
 }

@@ -28,36 +28,36 @@ function graph(): GraphOutput {
 
 describe('GraphCanvas', () => {
   it('renders one circle per node with an accessible label', () => {
-    render(<GraphCanvas graph={graph()} selectedId={null} onSelect={() => {}} onFocus={() => {}} />);
+    render(<GraphCanvas graph={graph()} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={() => {}} />);
     expect(screen.getByLabelText('Alpha')).toBeInTheDocument();
     expect(screen.getByLabelText('Beta')).toBeInTheDocument();
   });
 
   it('calls onSelect with the oracleId when a node is clicked', () => {
     const onSelect = vi.fn();
-    render(<GraphCanvas graph={graph()} selectedId={null} onSelect={onSelect} onFocus={() => {}} />);
+    render(<GraphCanvas graph={graph()} selectedId={null} hoveredId={null} onSelect={onSelect} onFocus={() => {}} />);
     fireEvent.click(screen.getByLabelText('Beta'));
     expect(onSelect).toHaveBeenCalledWith('b');
   });
 
   it('calls onFocus with the oracleId when a node is double-clicked', () => {
     const onFocus = vi.fn();
-    render(<GraphCanvas graph={graph()} selectedId={null} onSelect={() => {}} onFocus={onFocus} />);
+    render(<GraphCanvas graph={graph()} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={onFocus} />);
     fireEvent.doubleClick(screen.getByLabelText('Beta'));
     expect(onFocus).toHaveBeenCalledWith('b');
   });
 
   it('renders deck nodes with a distinguishing amber stroke', () => {
     const { container } = render(
-      <GraphCanvas graph={graph()} selectedId={null} onSelect={() => {}} onFocus={() => {}} />,
+      <GraphCanvas graph={graph()} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={() => {}} />,
     );
-    const deckCircle = container.querySelector('[data-node-id="a"] circle');
+    const deckCircle = container.querySelector('[data-node-id="a"] circle:not([data-halo])');
     expect(deckCircle?.getAttribute('stroke')?.toLowerCase()).toBe('#fbbf24');
   });
 
   it('renders the edge with the dominant-family color', () => {
     const { container } = render(
-      <GraphCanvas graph={graph()} selectedId={null} onSelect={() => {}} onFocus={() => {}} />,
+      <GraphCanvas graph={graph()} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={() => {}} />,
     );
     const edge = container.querySelector('line[data-edge]');
     expect(edge?.getAttribute('stroke')).toBe('#ef4444');
@@ -68,13 +68,24 @@ describe('GraphCanvas', () => {
     g.edges[0]!.familyBreakdown.push({ familyId: 'lifegain', count: 1, score: 1 });
     g.edges[0]!.totalEdgeCount = 2;
     const { container } = render(
-      <GraphCanvas graph={g} selectedId={null} onSelect={() => {}} onFocus={() => {}} />,
+      <GraphCanvas graph={g} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={() => {}} />,
     );
     expect(container.querySelector('[data-edge-multimark]')).toBeInTheDocument();
   });
 
+  it('renders a halo circle inside every node (hidden by default)', () => {
+    const { container } = render(
+      <GraphCanvas graph={graph()} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={() => {}} />,
+    );
+    const halos = container.querySelectorAll('[data-node-id] circle[data-halo]');
+    expect(halos).toHaveLength(2);
+    for (const h of halos) {
+      expect(h.getAttribute('stroke')?.toLowerCase()).toBe('#fbbf24');
+    }
+  });
+
   it('renders the "no edges match the current filters" message when edges are empty but nodes exist', () => {
-    render(<GraphCanvas graph={{ nodes: graph().nodes, edges: [] }} selectedId={null} onSelect={() => {}} onFocus={() => {}} />);
+    render(<GraphCanvas graph={{ nodes: graph().nodes, edges: [] }} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={() => {}} />);
     expect(screen.getByText(/no edges match/i)).toBeInTheDocument();
   });
 });

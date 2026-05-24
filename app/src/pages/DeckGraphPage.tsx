@@ -89,6 +89,7 @@ export default function DeckGraphPage() {
   const focusOracleId = searchParams.get('focus');
 
   const [selectedOracleId, setSelectedOracleId] = useState<string | null>(null);
+  const [hoveredOracleId, setHoveredOracleId] = useState<string | null>(null);
 
   // Snapshot the deck at refresh time. Memo key uses this, not live deck.
   const [refreshedDeckIds, setRefreshedDeckIds] = useState<string[]>(
@@ -152,8 +153,14 @@ export default function DeckGraphPage() {
         : [],
     [selectedOracleId, graph],
   );
+  const deckCountsByOracleId = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of deck?.cards ?? []) m.set(c.oracleId, c.count);
+    return m;
+  }, [deck]);
+
   const selectedDeckCount = selectedOracleId
-    ? deck?.cards.find((c) => c.oracleId === selectedOracleId)?.count ?? 0
+    ? deckCountsByOracleId.get(selectedOracleId) ?? 0
     : 0;
   const focusedCardName = focusOracleId ? cards.get(focusOracleId)?.name ?? focusOracleId : null;
 
@@ -277,6 +284,7 @@ export default function DeckGraphPage() {
           <GraphCanvas
             graph={graph}
             selectedId={selectedOracleId}
+            hoveredId={hoveredOracleId}
             onSelect={setSelectedOracleId}
             onFocus={(id) => { setFocusOracleId(id); setSelectedOracleId(null); }}
           />
@@ -286,10 +294,17 @@ export default function DeckGraphPage() {
             node={selectedNode}
             incidentEdges={incidentEdges}
             deckCount={selectedDeckCount}
+            cards={cards}
+            deckCounts={deckCountsByOracleId}
             onAdd={handleAdd}
             onRemoveOne={handleRemoveOne}
             onRemoveAll={handleRemoveAll}
             onClose={() => setSelectedOracleId(null)}
+            onAddNeighbor={(id, qty) => addCard(id, qty, cards.get(id)?.name)}
+            onRemoveNeighbor={(id, qty) => removeCard(id, qty)}
+            onSelectNeighbor={(id) => setSelectedOracleId(id)}
+            onHoverNeighbor={setHoveredOracleId}
+            onToggleFamily={toggleFamily}
           />
         )}
       </div>
