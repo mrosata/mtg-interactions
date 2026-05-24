@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { useToastStore } from '../stores/toastStore';
 import { MemoryRouter } from 'react-router-dom';
 import DecksPage from './DecksPage';
 import { useDeckStore } from '../stores/deckStore';
@@ -115,5 +116,39 @@ describe('DecksPage', () => {
     const buttons = screen.getAllByRole('button', { name: /delete/i });
     fireEvent.click(buttons[0]!);
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('DecksPage import/export', () => {
+  beforeEach(setup);
+  beforeEach(() => {
+    useToastStore.getState().dismiss();
+  });
+
+  it('opens the import modal when "Import" is clicked', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /import/i }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /import deck/i })).toBeInTheDocument();
+  });
+
+  it('row Export button copies Arena-format text to the clipboard and does not open the deck', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true, value: { writeText },
+    });
+    const id = await useDeckStore.getState().createDeck('Exportable');
+    await useDeckStore.getState().setActiveDeck(id);
+    await useDeckStore.getState().addCard('a', 4, 'a');
+
+    renderPage();
+    const exportButtons = screen.getAllByRole('button', { name: /export/i });
+    fireEvent.click(exportButtons[0]!);
+
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    const arg = writeText.mock.calls[0]![0] as string;
+    expect(arg).toContain('About\nName Exportable\n\nDeck\n4 a');
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(useToastStore.getState().message).toMatch(/copied/i);
   });
 });

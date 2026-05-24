@@ -2,11 +2,16 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDeckStore } from '../stores/deckStore';
 import { useGraphStore } from '../stores/graphStore';
+import { useToastStore } from '../stores/toastStore';
 import ConfirmModal from '../components/ConfirmModal';
+import ImportDeckModal from '../components/ImportDeckModal';
+import Toast from '../components/Toast';
 import ManaCost from '../components/ManaCost';
 import { deckColors } from '../lib/deckColors';
+import { deckToArenaText } from '../lib/deckExport';
 import { relativeTime } from '../lib/relativeTime';
 import type { Color } from '@shared/types';
+import type { Deck } from '../lib/db';
 
 const COLOR_HEX: Record<Color, string> = {
   W: '#f4eecf',
@@ -38,9 +43,11 @@ export default function DecksPage() {
   const deleteDeck = useDeckStore((s) => s.deleteDeck);
   const renameDeck = useDeckStore((s) => s.renameDeck);
   const cards = useGraphStore((s) => s.cards);
+  const showToast = useToastStore((s) => s.show);
   const navigate = useNavigate();
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const handleCreate = async () => {
     await createDeck(`Untitled Deck ${decks.length + 1}`);
@@ -58,13 +65,32 @@ export default function DecksPage() {
     setPendingDelete(null);
   };
 
+  const exportDeck = async (deck: Deck) => {
+    const text = deckToArenaText(deck, cards);
+    try {
+      await navigator.clipboard.writeText(text);
+      const total = deck.cards.reduce((s, c) => s + c.count, 0);
+      showToast(`Copied "${deck.name}" (${total} cards)`);
+    } catch {
+      showToast('Copy failed. Select the text and copy manually.');
+    }
+  };
+
   return (
     <div className="p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-semibold">Decks</h2>
-        <button onClick={handleCreate} className="rounded bg-amber-500 px-3 py-1 text-black">
-          New deck
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setImportOpen(true)}
+            className="rounded border border-neutral-700 px-3 py-1 text-sm"
+          >
+            Import
+          </button>
+          <button onClick={handleCreate} className="rounded bg-amber-500 px-3 py-1 text-black">
+            New deck
+          </button>
+        </div>
       </div>
       <ul className="space-y-2">
         {decks.length === 0 && <li className="py-4 text-neutral-500">No decks yet.</li>}
@@ -125,6 +151,15 @@ export default function DecksPage() {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
+                    exportDeck(d);
+                  }}
+                  className="rounded border border-neutral-700 px-2 py-1 text-sm text-neutral-300 hover:border-neutral-500"
+                >
+                  Export
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
                     setPendingDelete({ id: d.id, name: d.name });
                   }}
                   className="rounded border border-neutral-700 px-2 py-1 text-sm text-red-400 hover:border-red-500"
@@ -151,6 +186,8 @@ export default function DecksPage() {
           onCancel={() => setPendingDelete(null)}
         />
       )}
+      {importOpen && <ImportDeckModal onClose={() => setImportOpen(false)} />}
+      <Toast />
     </div>
   );
 }
