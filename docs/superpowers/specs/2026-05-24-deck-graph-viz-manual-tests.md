@@ -533,6 +533,30 @@ Confirm the active deck is set, then navigate to `/deck/graph`.
 
 ---
 
+### 7.6 Nodes, labels, and edges stay visually constant as zoom changes
+
+**Steps:**
+1. Land on `/deck/graph`. Measure (visually or via devtools `getBoundingClientRect`) the on-screen diameter of any node and the rendered px-size of its label.
+2. Zoom in (wheel up) until scale ≈ 2×.
+3. Re-measure the same node and label.
+
+**Expected:**
+- Node circle's on-screen diameter is unchanged (within a pixel).
+- Label font size is unchanged.
+- Edge stroke widths are unchanged.
+- Node *positions* DO move outward — the camera zoomed in on a sub-region — but each node and label remains crisp at its design size.
+- Implementation reference: each node group has an inner `<g>` whose `transform` attribute is rewritten every RAF tick as `scale(1/zoom.k)`. Edge lines and marker circles use SVG `vector-effect="non-scaling-stroke"` so strokes don't widen with zoom.
+
+**Selectors / future Playwright contract:**
+- Baseline: `const baseRect = await page.locator('[data-node-id="<id>"] circle').boundingBox()`
+- Action: `for (let i = 0; i < 5; i++) await page.locator('[data-testid="graph-canvas"]').dispatchEvent('wheel', { deltaY: -100 })` (or use `page.mouse.wheel`)
+- Wait ~100ms for RAF to settle.
+- Assertion: `const newRect = await page.locator('[data-node-id="<id>"] circle').boundingBox(); expect(Math.abs(newRect.width - baseRect.width)).toBeLessThan(2)`
+- Assertion: `[data-layer="zoom-target"]` transform reflects a scale > 1 (zoom did happen)
+- Assertion: any `[data-node-id] > g` inner element has `transform` matching `/scale\([\d.]+\)/` where the value < 1
+
+---
+
 ## Suite 8 — URL state synchronization
 
 ### 8.1 Toggling a family pill pushes a URL state
