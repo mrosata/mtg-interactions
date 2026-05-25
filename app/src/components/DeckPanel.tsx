@@ -10,7 +10,7 @@ import HoverCardPreview from './HoverCardPreview';
 import CardListRow, { CountControls } from './CardListRow';
 import { deckToArenaText } from '../lib/deckExport';
 import { useToastStore } from '../stores/toastStore';
-import { isDirty } from '../lib/deckDiff';
+import { added, removed, isDirty } from '../lib/deckDiff';
 
 type Props = {
   onCardClick?: (oracleId: string) => void;
@@ -24,6 +24,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
   const removeCard = useDeckStore((s) => s.removeCard);
   const saveDeck = useDeckStore((s) => s.saveDeck);
   const discardChanges = useDeckStore((s) => s.discardChanges);
+  const restoreRemoved = useDeckStore((s) => s.restoreRemoved);
   const showToast = useToastStore((s) => s.show);
 
   const [collapsed, setCollapsed] = useDeckPanelCollapsed();
@@ -70,6 +71,8 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
 
   const total = deck?.workingCards.reduce((s, c) => s + c.count, 0) ?? 0;
   const dirty = deck ? isDirty(deck) : false;
+  const addedSet = useMemo(() => new Set(deck ? added(deck).map((c) => c.oracleId) : []), [deck]);
+  const removedEntries = useMemo(() => (deck ? removed(deck) : []), [deck]);
   const warnings = deck ? deckLegality(deck, cards) : [];
 
   const jumpToType = (type: DeckType) => {
@@ -193,6 +196,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
                     manaCost={cards.get(e.oracleId)?.manaCost ?? null}
                     onAdd={(qty) => addCard(e.oracleId, qty, cards.get(e.oracleId)?.name)}
                     onRemove={(qty) => removeCard(e.oracleId, qty)}
+                    className={addedSet.has(e.oracleId) ? 'border-l-2 border-green-500 pl-1' : ''}
                     onClickName={
                       onCardClick
                         ? () => {
@@ -217,7 +221,13 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
               <h3 className="text-xs uppercase tracking-wide text-neutral-400">Unknown</h3>
               <ul className="mt-1 space-y-0.5">
                 {grouped['Unknown'].map((e) => (
-                  <li key={e.oracleId} className="flex items-center gap-2 px-1 py-0.5 text-sm">
+                  <li
+                    key={e.oracleId}
+                    data-testid="card-row"
+                    className={`flex items-center gap-2 px-1 py-0.5 text-sm${
+                      addedSet.has(e.oracleId) ? ' border-l-2 border-green-500 pl-1' : ''
+                    }`}
+                  >
                     <CountControls
                       count={e.count}
                       onAdd={(qty) => addCard(e.oracleId, qty)}
@@ -229,6 +239,34 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
               </ul>
             </div>
           ) : null}
+          {removedEntries.length > 0 && (
+            <div>
+              <h3 className="text-xs uppercase tracking-wide text-neutral-400">Removed cards</h3>
+              <ul className="mt-1 space-y-0.5">
+                {removedEntries.map((r) => {
+                  const displayName = cards.get(r.oracleId)?.name ?? r.name ?? `Unknown card (oracleId: ${r.oracleId.slice(0, 8)})`;
+                  return (
+                    <li
+                      key={r.oracleId}
+                      data-testid="removed-row"
+                      className="border-l-2 border-red-500 pl-1"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => restoreRemoved(r.oracleId)}
+                        aria-label={`Restore ${displayName}`}
+                        className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left text-sm text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100"
+                      >
+                        <span className="tabular-nums text-neutral-500">{r.count}×</span>
+                        <span className="truncate">{displayName}</span>
+                        <span className="ml-auto text-xs text-neutral-500">Restore</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
         {hover && (
           <HoverCardPreview mode="cursor" url={hover.url} x={hover.x} y={hover.y} width={240} />
