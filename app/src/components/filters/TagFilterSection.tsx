@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { TagAxis, TagDef } from '@shared/types';
 import SelectedTagChips from './SelectedTagChips';
+import { useFilterSectionCollapsed } from '../../lib/useFilterSectionCollapsed';
 
 type Props = {
   title: string;
@@ -10,6 +11,7 @@ type Props = {
   selected: string[];
   onToggle: (tagId: string) => void;
   zeroResultPreview?: (tagId: string) => boolean;
+  storageKey?: string;
 };
 
 const AXIS_ORDER: TagAxis[] = ['trigger', 'effect', 'condition'];
@@ -29,11 +31,14 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 export default function TagFilterSection({
-  title, tags, groupByAxis, pinnedTagIds, selected, onToggle, zeroResultPreview,
+  title, tags, groupByAxis, pinnedTagIds, selected, onToggle, zeroResultPreview, storageKey,
 }: Props) {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounced(search, 150);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useFilterSectionCollapsed(
+    storageKey ?? null,
+    storageKey ? true : false,
+  );
 
   const catalog = useMemo(() => new Map(tags.map((t) => [t.tagId, t])), [tags]);
 
@@ -107,7 +112,7 @@ export default function TagFilterSection({
       <div className="flex items-center justify-between">
         <button
           type="button"
-          onClick={() => setCollapsed((c) => !c)}
+          onClick={() => setCollapsed(!collapsed)}
           className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400 hover:text-neutral-200"
         >
           <span aria-hidden="true" className="inline-block w-3 text-neutral-500">

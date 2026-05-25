@@ -1,7 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import FilterPanel from './FilterPanel';
 import type { Card, TagDef } from '@shared/types';
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
 
 function makeCard(over: Partial<Card> = {}): Card {
   return {
@@ -46,6 +50,7 @@ describe('FilterPanel', () => {
   it('toggles a tag selection via the Interactions section', () => {
     const onChange = vi.fn();
     render(<FilterPanel value={{}} onChange={onChange} cards={[]} tagCatalog={catalog} />);
+    fireEvent.click(screen.getByRole('button', { name: /interactions/i }));
     fireEvent.click(screen.getByLabelText('Draw cards'));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tags: ['effect.draw'] }));
   });
@@ -111,6 +116,7 @@ describe('FilterPanel', () => {
         tagCatalog={catalog}
       />,
     );
+    fireEvent.click(screen.getByRole('button', { name: /deck themes/i }));
     const tokens = screen.getByLabelText('Tokens matter').closest('label');
     expect(tokens!.getAttribute('aria-disabled')).toBe('true');
   });

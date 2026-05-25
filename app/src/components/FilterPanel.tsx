@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Filter } from '../lib/filter';
 import { applyFilter } from '../lib/filter';
 import type { Card, Color, Rarity, TagDef } from '@shared/types';
@@ -6,7 +6,12 @@ import { STANDARD_SETS } from '@shared/sets';
 import { useActiveDeck } from '../stores/deckStore';
 import { useGraphStore } from '../stores/graphStore';
 import { deckThemes } from '../lib/deckThemes';
+import { useFilterSectionCollapsed } from '../lib/useFilterSectionCollapsed';
 import TagFilterSection from './filters/TagFilterSection';
+
+const SETS_STORAGE_KEY = 'mtg-graph:filter-sets-collapsed';
+const INTERACTIONS_STORAGE_KEY = 'mtg-graph:filter-interactions-collapsed';
+const THEMES_STORAGE_KEY = 'mtg-graph:filter-themes-collapsed';
 
 const COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
 
@@ -96,7 +101,7 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
   }, [baseFiltered]);
 
   const selectedTags = value.tags ?? [];
-  const [setsCollapsed, setSetsCollapsed] = useState(false);
+  const [setsCollapsed, setSetsCollapsed] = useFilterSectionCollapsed(SETS_STORAGE_KEY, true);
 
   return (
     <div className="scrollbar-slim flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-4">
@@ -235,10 +240,36 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
       </section>
 
       <section className="border-t border-neutral-900 pt-3">
+        <TagFilterSection
+          title="Interactions"
+          tags={interactionTags}
+          groupByAxis
+          selected={selectedTags.filter((id) => {
+            const def = tagCatalog.get(id);
+            return def && (def.category ?? 'interaction') !== 'theme';
+          })}
+          onToggle={toggleTag}
+          storageKey={INTERACTIONS_STORAGE_KEY}
+        />
+      </section>
+
+      <section className="border-t border-neutral-900 pt-3">
+        <TagFilterSection
+          title="Deck themes"
+          tags={themeTags}
+          pinnedTagIds={pinnedThemeIds}
+          selected={selectedTags.filter((id) => tagCatalog.get(id)?.category === 'theme')}
+          onToggle={toggleTag}
+          zeroResultPreview={themeZeroResult}
+          storageKey={THEMES_STORAGE_KEY}
+        />
+      </section>
+
+      <section className="border-t border-neutral-900 pt-3">
         <div className="flex items-center justify-between">
           <button
             type="button"
-            onClick={() => setSetsCollapsed((c) => !c)}
+            onClick={() => setSetsCollapsed(!setsCollapsed)}
             className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400 hover:text-neutral-200"
           >
             <span aria-hidden="true" className="inline-block w-3 text-neutral-500">
@@ -283,30 +314,6 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
             })}
           </ul>
         )}
-      </section>
-
-      <section className="border-t border-neutral-900 pt-3">
-        <TagFilterSection
-          title="Interactions"
-          tags={interactionTags}
-          groupByAxis
-          selected={selectedTags.filter((id) => {
-            const def = tagCatalog.get(id);
-            return def && (def.category ?? 'interaction') !== 'theme';
-          })}
-          onToggle={toggleTag}
-        />
-      </section>
-
-      <section className="border-t border-neutral-900 pt-3">
-        <TagFilterSection
-          title="Deck themes"
-          tags={themeTags}
-          pinnedTagIds={pinnedThemeIds}
-          selected={selectedTags.filter((id) => tagCatalog.get(id)?.category === 'theme')}
-          onToggle={toggleTag}
-          zeroResultPreview={themeZeroResult}
-        />
       </section>
     </div>
   );
