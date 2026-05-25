@@ -351,7 +351,6 @@ export type BridgeExpansionInput = {
 export function expandWithBridges(input: BridgeExpansionInput): GraphOutput {
   const { base, selectedId, deckOracleIds, cards, outbound, inbound, filters } = input;
   const baseNodeIds = new Set(base.nodes.map((n) => n.id));
-  if (!baseNodeIds.has(selectedId)) return base;
 
   const candidateIds = new Set<string>();
   function collectFromEdge(other: string, fam: FamilyId | undefined) {
@@ -491,6 +490,53 @@ export function expandWithBridges(input: BridgeExpansionInput): GraphOutput {
     const ec = incidentCount.get(b.bridgeId) ?? 0;
     return { id: b.bridgeId, cls: 'bridge', card: b.bridgeCard, radius: radiusFor(ec), edgeCount: ec };
   });
+
+  // If selectedId is itself off-canvas (e.g. user clicked a previously-rendered
+  // bridge), render it as a synthetic 'bridge' node with its own deck-reach
+  // edges. Mirrors the deck-reach computation we did for each candidate bridge.
+  if (!baseNodeIds.has(selectedId)) {
+    const selectedCard = cards.get(selectedId);
+    if (selectedCard) {
+      const selectedToDeck = new Map<string, Map<FamilyId, number>>();
+      const tallySelectedToDeck = (deckId: string, fam: FamilyId | undefined) => {
+        if (!fam || filters.offFamilies.has(fam)) return;
+        if (!deckOracleIds.has(deckId)) return;
+        let m = selectedToDeck.get(deckId);
+        if (!m) {
+          m = new Map<FamilyId, number>();
+          selectedToDeck.set(deckId, m);
+        }
+        m.set(fam, (m.get(fam) ?? 0) + 1);
+      };
+      for (const e of outbound.get(selectedId) ?? []) {
+        tallySelectedToDeck(e.target, familyFor(e.reason.sourceTagId)?.id);
+      }
+      for (const e of inbound.get(selectedId) ?? []) {
+        tallySelectedToDeck(e.source, familyFor(e.reason.sourceTagId)?.id);
+      }
+      for (const [deckId, fams] of selectedToDeck) {
+        bridgeEdges.push(buildBridgeEdge(selectedId, deckId, fams));
+      }
+
+      // Only materialise the synthetic node when it has at least one deck-reach
+      // edge or is an endpoint of a bridge edge (i.e. it's actually connected
+      // to something meaningful). An isolated card with no edges stays invisible.
+      const selectedIncidentCount = bridgeEdges.filter(
+        (e) => e.source === selectedId || e.target === selectedId,
+      ).length;
+      if (selectedIncidentCount > 0) {
+        bridgeNodes.push({
+          id: selectedId,
+          cls: 'bridge',
+          card: selectedCard,
+          radius: radiusFor(selectedIncidentCount),
+          edgeCount: selectedIncidentCount,
+        });
+      }
+    }
+  }
+
+  if (bridgeNodes.length === 0 && bridgeEdges.length === 0) return base;
 
   return {
     nodes: [...base.nodes, ...bridgeNodes],

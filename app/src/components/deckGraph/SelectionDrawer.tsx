@@ -94,7 +94,7 @@ export default function SelectionDrawer({
       <div className="flex items-start justify-between">
         <div>
           <p className="text-[10px] uppercase tracking-wider text-neutral-500">
-            Selected · {node.cls === 'deck' ? 'in deck' : 'candidate'}
+            Selected · {node.cls === 'deck' ? 'in deck' : node.cls === 'bridge' ? 'bridge' : 'candidate'}
           </p>
           <h3 className="mt-0.5 text-base font-semibold text-neutral-100">{node.card.name}</h3>
         </div>
@@ -154,7 +154,7 @@ export default function SelectionDrawer({
       </div>
 
       <div className="mt-4 space-y-2">
-        {node.cls === 'candidate' && (
+        {node.cls !== 'deck' && (
           <button
             type="button"
             onClick={onAdd}

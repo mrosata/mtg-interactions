@@ -240,6 +240,33 @@ describe('SelectionDrawer — neighbor list', () => {
   });
 });
 
+describe('SelectionDrawer — bridge node treatment', () => {
+  function bridgeNode(): GraphNode {
+    return { id: 'br1', cls: 'bridge', card: makeCard('br1', 'Bridge One'), radius: 14, edgeCount: 2 };
+  }
+
+  it('labels the selected card as "bridge" in the header', () => {
+    render(
+      <SelectionDrawer
+        {...defaultProps({ node: bridgeNode() })}
+      />,
+    );
+    expect(screen.getByText(/Selected · bridge/i)).toBeInTheDocument();
+  });
+
+  it('shows the Add to deck button for a bridge node', () => {
+    const onAdd = vi.fn();
+    render(
+      <SelectionDrawer
+        {...defaultProps({ node: bridgeNode(), onAdd })}
+      />,
+    );
+    const btn = screen.getByRole('button', { name: /\+ Add to deck/i });
+    fireEvent.click(btn);
+    expect(onAdd).toHaveBeenCalled();
+  });
+});
+
 describe('SelectionDrawer — bridge indicator', () => {
   function bridgeEdge(source: string, target: string): GraphEdge {
     return {

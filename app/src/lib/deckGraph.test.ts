@@ -556,7 +556,7 @@ describe('expandWithBridges', () => {
     };
   }
 
-  it('returns base unchanged when selected id is not in the base graph', () => {
+  it('returns base unchanged when selected id is not in cards or has no edges', () => {
     const ctx = setup({
       deckIds: ['d1'], deckCards: [card('d1')],
       candidateCards: [], bridgeCards: [], edges: [],
@@ -565,6 +565,51 @@ describe('expandWithBridges', () => {
       ...ctx,
       selectedId: 'missing',
     });
+    expect(out).toBe(ctx.base);
+  });
+
+  it('adds a synthetic bridge node and deck-reach edges when the selected card is off-canvas', () => {
+    // selectedBridge is not in deck, not a candidate in the base graph (because we
+    // explicitly hold it back via the setup helper's bridgeCards arg), but it has
+    // edges to a deck card AND to a brand-new off-canvas bridge that also reaches
+    // the deck. Simulates the "user clicked a bridge from a previous expansion."
+    const ctx = setup({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [],
+      bridgeCards: [card('clickedBridge'), card('newBridge')],
+      edges: [
+        // clickedBridge reaches the deck (this is what made it a bridge originally)
+        edge('clickedBridge', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        // clickedBridge has another off-canvas neighbor newBridge that itself reaches the deck
+        edge('clickedBridge', 'newBridge', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('newBridge', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+      ],
+    });
+    const out = expandWithBridges({ ...ctx, selectedId: 'clickedBridge' });
+    // The clicked bridge appears as a synthetic node.
+    const clicked = out.nodes.find((n) => n.id === 'clickedBridge');
+    expect(clicked?.cls).toBe('bridge');
+    // clickedBridge ↔ d1 edge is present, kind 'bridge'.
+    const deckReach = out.edges.find(
+      (e) =>
+        [e.source, e.target].sort().join('|') === 'clickedBridge|d1' && e.kind === 'bridge',
+    );
+    expect(deckReach).toBeDefined();
+    // newBridge also surfaces as a bridge (of the new selection).
+    const newBr = out.nodes.find((n) => n.id === 'newBridge');
+    expect(newBr?.cls).toBe('bridge');
+  });
+
+  it('returns base unchanged when off-canvas selectedId has no deck reach and no bridges', () => {
+    const ctx = setup({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [],
+      bridgeCards: [card('isolated')],
+      edges: [],  // isolated has no edges at all
+    });
+    const out = expandWithBridges({ ...ctx, selectedId: 'isolated' });
     expect(out).toBe(ctx.base);
   });
 
