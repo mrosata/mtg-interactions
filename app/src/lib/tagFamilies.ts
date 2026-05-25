@@ -16,21 +16,22 @@ export type FamilyDef = {
   id: FamilyId;
   label: string;
   color: string;
+  description: string;
 };
 
 export const FAMILIES: FamilyDef[] = [
-  { id: 'destruction',     label: 'Destruction',         color: '#ef4444' },
-  { id: 'counter-magic',   label: 'Counter-magic',       color: '#a855f7' },
-  { id: 'bounce-blink',    label: 'Bounce / Blink',      color: '#06b6d4' },
-  { id: 'resources',       label: 'Resources',           color: '#22c55e' },
-  { id: 'tribes',          label: 'Tribes',              color: '#ec4899' },
-  { id: 'spellslinger',    label: 'Spellslinger',        color: '#0ea5e9' },
-  { id: 'card-selection',  label: 'Card Selection',      color: '#eab308' },
-  { id: 'tap-untap-steal', label: 'Tap/Untap & Steal',   color: '#84cc16' },
-  { id: 'lifegain',        label: 'Lifegain',            color: '#f97316' },
-  { id: 'themes',          label: 'Archetype Themes',    color: '#a3a3a3' },
-  { id: 'set-mechanics',   label: 'Set Mechanics',       color: '#14b8a6' },
-  { id: 'keywords',        label: 'Keyword Properties',  color: '#64748b' },
+  { id: 'destruction',     label: 'Destruction',         color: '#ef4444', description: 'Board wipes, targeted removal, sacrifice, damage, and leaves-battlefield triggers' },
+  { id: 'counter-magic',   label: 'Counter-magic',       color: '#a855f7', description: 'Counterspells and spell-cast triggers that interact with them' },
+  { id: 'bounce-blink',    label: 'Bounce / Blink',      color: '#06b6d4', description: 'Return permanents to hand, or exile and return them to the battlefield' },
+  { id: 'resources',       label: 'Resources',           color: '#22c55e', description: 'Mana ramp, tokens, treasure, food, clues, manlands, extra land drops' },
+  { id: 'tribes',          label: 'Tribes',              color: '#ec4899', description: 'Creature-type-matters effects and tribal payoffs' },
+  { id: 'spellslinger',    label: 'Spellslinger',        color: '#0ea5e9', description: 'Instant/sorcery payoffs, cast triggers, copy spells, cost reduction' },
+  { id: 'card-selection',  label: 'Card Selection',      color: '#eab308', description: 'Draw, discard, scry, surveil, mill, and tutors' },
+  { id: 'tap-untap-steal', label: 'Tap/Untap & Steal',   color: '#84cc16', description: 'Tap and untap effects, control change, copy permanents, pacify' },
+  { id: 'lifegain',        label: 'Lifegain',            color: '#f97316', description: 'Life total changes and lifegain payoffs' },
+  { id: 'themes',          label: 'Archetype Themes',    color: '#a3a3a3', description: 'Archetype payoffs: graveyard, artifacts, enchantments, lands, reanimator, ETB triggers' },
+  { id: 'set-mechanics',   label: 'Set Mechanics',       color: '#14b8a6', description: 'Recent-set keyword mechanics: kicker, plot, warp, bending, gift, harmonize, prepared' },
+  { id: 'keywords',        label: 'Keyword Properties',  color: '#64748b', description: 'Evergreen ability keywords: flying, trample, deathtouch, +1/+1 counters, and more' },
 ];
 
 const FAMILY_BY_ID = new Map(FAMILIES.map((f) => [f.id, f]));

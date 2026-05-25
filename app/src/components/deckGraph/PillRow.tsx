@@ -38,6 +38,7 @@ export default function PillRow(props: Props) {
           <button
             type="button"
             onClick={() => props.onModeChange('deck')}
+            title="Show every card in the deck and the interactions between them"
             className={`px-2 py-1 ${props.mode === 'deck' ? 'bg-amber-900/40 text-amber-200' : 'text-neutral-300 hover:bg-neutral-900'}`}
           >
             Deck
@@ -45,6 +46,7 @@ export default function PillRow(props: Props) {
           <button
             type="button"
             onClick={() => props.onModeChange('focus')}
+            title="Pick a card to highlight only its neighborhood of interactions"
             className={`px-2 py-1 ${props.mode === 'focus' ? 'bg-amber-900/40 text-amber-200' : 'text-neutral-300 hover:bg-neutral-900'}`}
           >
             Card focus
@@ -78,6 +80,7 @@ export default function PillRow(props: Props) {
               key={f.id}
               aria-pressed={!isOff}
               onClick={() => props.onToggleFamily(f.id)}
+              title={`${f.label} — ${f.description}${isOff ? ' (click to show)' : ' (click to hide)'}`}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 ${
                 isOff
                   ? 'border-neutral-800 bg-neutral-900 text-neutral-600 line-through'
