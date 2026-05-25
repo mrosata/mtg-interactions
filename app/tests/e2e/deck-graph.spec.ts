@@ -672,3 +672,55 @@ test.describe('Suite 9 — Browser history', () => {
     expect(page.url()).toBe(before);
   });
 });
+
+// =============================================================================
+// Suite 10 — Bridge expansion (2nd-degree reach on selection)
+// =============================================================================
+test.describe('Suite 10 — Bridge expansion', () => {
+  test.beforeEach(async ({ page }) => {
+    await setupSultaiAndGoto(page);
+  });
+
+  test('10.1 Selecting a candidate that has bridges renders dashed bridge nodes; deselecting clears them', async ({ page }) => {
+    const deckIds = new Set(SULTAI_TEST_DECK.map((c) => c.oracleId));
+    const allIds = await page.locator('[data-node-id]').evaluateAll((els) =>
+      els.map((el) => (el as Element).getAttribute('data-node-id')!).filter(Boolean),
+    );
+    const candidateIds = allIds.filter((id) => !deckIds.has(id));
+    test.skip(candidateIds.length === 0, 'No candidates rendered');
+
+    // Try each candidate until one produces a dashed (bridge) node.
+    let foundBridge = false;
+    for (const id of candidateIds) {
+      const before = await page.locator('[data-node-id]').count();
+      await page.locator(`[data-node-id="${id}"]`).first().click();
+      // Wait a moment for the React memo + d3 re-init to settle.
+      await page.waitForTimeout(150);
+      const dashedCount = await page
+        .locator('[data-node-id] circle[stroke-dasharray="3 2"]:not([data-halo])')
+        .count();
+      if (dashedCount > 0) {
+        foundBridge = true;
+        const after = await page.locator('[data-node-id]').count();
+        expect(after).toBeGreaterThan(before);
+
+        // Bridge edges should also be present and dashed.
+        const dashedEdges = await page.locator('line[data-bridge-edge]').count();
+        expect(dashedEdges).toBeGreaterThan(0);
+
+        // Close the drawer; bridges should disappear.
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(150);
+        const dashedAfter = await page
+          .locator('[data-node-id] circle[stroke-dasharray="3 2"]:not([data-halo])')
+          .count();
+        expect(dashedAfter).toBe(0);
+        break;
+      }
+      // No bridges from this candidate — close and try the next.
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(50);
+    }
+    test.skip(!foundBridge, 'No candidate in the rendered graph produced a bridge expansion');
+  });
+});
