@@ -32,12 +32,23 @@ export function useDeckGraphSimulation(graph: GraphOutput, viewport: Viewport): 
   const simRef = useRef<Simulation<SimNode, SimLink> | null>(null);
   const nodeMapRef = useRef<Map<string, SimNode>>(new Map());
   const positionsRef = useRef<Map<string, { x: number; y: number }>>(new Map());
+  // Tracks the previous base-topology hash so a bridge-only change can use a
+  // gentler alpha kick — base nodes stay visually still while only bridges settle.
+  const lastBaseTopologyKeyRef = useRef<string | null>(null);
 
   // Topology key: change to set of node ids or edge pairs forces re-init.
   const topologyKey =
     JSON.stringify(graph.nodes.map((n) => n.id).sort()) +
     '||' +
     JSON.stringify(graph.edges.map((e) => [e.source, e.target].sort()).sort());
+
+  // Base-only topology key — excludes bridge nodes and bridge edges. When this
+  // is unchanged across a re-init, the alpha kick is reduced so deck + candidate
+  // nodes don't visibly jump when the user is just clicking between selections.
+  const baseTopologyKey =
+    JSON.stringify(graph.nodes.filter((n) => n.cls !== 'bridge').map((n) => n.id).sort()) +
+    '||' +
+    JSON.stringify(graph.edges.filter((e) => e.kind !== 'bridge').map((e) => [e.source, e.target].sort()).sort());
 
   useEffect(() => {
     const existing = nodeMapRef.current;
@@ -77,6 +88,9 @@ export function useDeckGraphSimulation(graph: GraphOutput, viewport: Viewport): 
       source: e.source, target: e.target, weight: e.weight,
     }));
 
+    const baseChanged = lastBaseTopologyKeyRef.current !== baseTopologyKey;
+    lastBaseTopologyKeyRef.current = baseTopologyKey;
+
     if (!simRef.current) {
       simRef.current = forceSimulation<SimNode, SimLink>(simNodes)
         .force('link', forceLink<SimNode, SimLink>(simLinks)
@@ -90,7 +104,8 @@ export function useDeckGraphSimulation(graph: GraphOutput, viewport: Viewport): 
       simRef.current.nodes(simNodes);
       const linkForce = simRef.current.force('link') as ForceLink<SimNode, SimLink> | null;
       if (linkForce) linkForce.links(simLinks);
-      simRef.current.alpha(0.3).restart();
+      // Bridges in/out only → light nudge so settled base nodes stay put.
+      simRef.current.alpha(baseChanged ? 0.3 : 0.05).restart();
     }
 
     const onTick = () => {
@@ -107,7 +122,7 @@ export function useDeckGraphSimulation(graph: GraphOutput, viewport: Viewport): 
       simRef.current?.on('tick', null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topologyKey, viewport.width, viewport.height]);
+  }, [topologyKey, baseTopologyKey, viewport.width, viewport.height]);
 
   useEffect(() => {
     return () => { simRef.current?.stop(); };
