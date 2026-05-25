@@ -255,7 +255,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
                         type="button"
                         onClick={() => restoreRemoved(r.oracleId)}
                         aria-label={`Restore ${displayName}`}
-                        className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left text-sm text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100"
+                        className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left text-sm text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
                       >
                         <span className="tabular-nums text-neutral-500">{r.count}×</span>
                         <span className="truncate">{displayName}</span>
