@@ -27,6 +27,36 @@ function graph(): GraphOutput {
   };
 }
 
+function graphWithBridge(): GraphOutput {
+  return {
+    nodes: [
+      { id: 'a', cls: 'deck',      card: makeCard('a', 'Alpha'),   radius: 14, edgeCount: 1 },
+      { id: 'b', cls: 'candidate', card: makeCard('b', 'Beta'),    radius: 14, edgeCount: 1 },
+      { id: 'c', cls: 'bridge',    card: makeCard('c', 'Charlie'), radius: 14, edgeCount: 2 },
+    ],
+    edges: [
+      {
+        source: 'a', target: 'b', dominantFamily: 'destruction',
+        totalEdgeCount: 1, weight: 1,
+        familyBreakdown: [{ familyId: 'destruction', count: 1, score: 1 }],
+        kind: 'base',
+      },
+      {
+        source: 'b', target: 'c', dominantFamily: 'destruction',
+        totalEdgeCount: 1, weight: 1,
+        familyBreakdown: [{ familyId: 'destruction', count: 1, score: 1 }],
+        kind: 'bridge',
+      },
+      {
+        source: 'c', target: 'a', dominantFamily: 'destruction',
+        totalEdgeCount: 1, weight: 1,
+        familyBreakdown: [{ familyId: 'destruction', count: 1, score: 1 }],
+        kind: 'bridge',
+      },
+    ],
+  };
+}
+
 describe('GraphCanvas', () => {
   it('renders one circle per node with an accessible label', () => {
     render(<GraphCanvas graph={graph()} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={() => {}} />);
@@ -88,6 +118,42 @@ describe('GraphCanvas', () => {
   it('renders the "no edges match the current filters" message when edges are empty but nodes exist', () => {
     render(<GraphCanvas graph={{ nodes: graph().nodes, edges: [] }} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={() => {}} />);
     expect(screen.getByText(/no edges match/i)).toBeInTheDocument();
+  });
+
+  it('renders bridge nodes with a dashed neutral stroke', () => {
+    const { container } = render(
+      <GraphCanvas graph={graphWithBridge()} selectedId="b" hoveredId={null} onSelect={() => {}} onFocus={() => {}} />,
+    );
+    const bridgeCircle = container.querySelector('[data-node-id="c"] circle:not([data-halo])');
+    expect(bridgeCircle?.getAttribute('stroke-dasharray')).toBe('3 2');
+    expect(bridgeCircle?.getAttribute('stroke')?.toLowerCase()).toBe('#3a3a3a');
+  });
+
+  it('renders bridge edges dashed', () => {
+    const { container } = render(
+      <GraphCanvas graph={graphWithBridge()} selectedId="b" hoveredId={null} onSelect={() => {}} onFocus={() => {}} />,
+    );
+    // Use data-bridge-edge to distinguish in the assertion (added in the impl step).
+    const bridgeEdges = container.querySelectorAll('line[data-bridge-edge]');
+    expect(bridgeEdges.length).toBeGreaterThan(0);
+    for (const el of bridgeEdges) {
+      expect(el.getAttribute('stroke-dasharray')).toBe('4 3');
+    }
+  });
+
+  it('keeps every bridge edge at opacity ≥ 0.75 (incident: 1, non-incident bridge: 0.75)', () => {
+    const { container } = render(
+      <GraphCanvas graph={graphWithBridge()} selectedId="b" hoveredId={null} onSelect={() => {}} onFocus={() => {}} />,
+    );
+    // The b↔c bridge edge is incident to selected (b) → opacity 1.
+    // The c↔a bridge edge is NOT incident to selected → should use elevated
+    // 0.75, NOT the base-graph dim of 0.25.
+    const bridgeEdges = container.querySelectorAll('line[data-bridge-edge]');
+    expect(bridgeEdges.length).toBe(2);
+    for (const el of bridgeEdges) {
+      const op = Number(el.getAttribute('stroke-opacity') ?? '1');
+      expect(op).toBeGreaterThanOrEqual(0.75);
+    }
   });
 });
 

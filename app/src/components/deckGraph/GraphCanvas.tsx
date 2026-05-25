@@ -176,9 +176,11 @@ export default function GraphCanvas({ graph, selectedId, hoveredId, onSelect, on
               const width = 1 + Math.sqrt(Math.max(0, e.totalEdgeCount - 1));
               const isIncident =
                 selectedId !== null && (e.source === selectedId || e.target === selectedId);
-              const opacity = isIncident ? 1 : 0.25;
+              const isBridge = e.kind === 'bridge';
+              const opacity = isIncident ? 1 : isBridge ? 0.75 : 0.25;
               const key = `${e.source}|${e.target}`;
               const isMulti = e.familyBreakdown.length >= 2;
+              const dashArray = isBridge ? '4 3' : undefined;
               return (
                 <g key={key}>
                   <line
@@ -186,8 +188,10 @@ export default function GraphCanvas({ graph, selectedId, hoveredId, onSelect, on
                     stroke={color}
                     strokeWidth={width}
                     strokeOpacity={opacity}
+                    strokeDasharray={dashArray}
                     vectorEffect="non-scaling-stroke"
                     data-edge
+                    {...(isBridge ? { 'data-bridge-edge': '' } : {})}
                   />
                   {isMulti && (
                     <g
@@ -210,9 +214,14 @@ export default function GraphCanvas({ graph, selectedId, hoveredId, onSelect, on
           </g>
           <g data-layer="nodes">
             {graph.nodes.map((n) => {
+              const isBridge = n.cls === 'bridge';
               const stroke =
-                selectedId === n.id ? SELECTED : n.cls === 'deck' ? AMBER : NEUTRAL;
+                selectedId === n.id ? SELECTED
+                : n.cls === 'deck'  ? AMBER
+                : isBridge          ? '#3a3a3a'
+                : NEUTRAL;
               const strokeWidth = selectedId === n.id ? 3 : n.cls === 'deck' ? 1.8 : 1;
+              const strokeDash = isBridge ? '3 2' : undefined;
               const label =
                 n.card.name.length > 14 ? n.card.name.slice(0, 13) + '…' : n.card.name;
               return (
@@ -245,6 +254,7 @@ export default function GraphCanvas({ graph, selectedId, hoveredId, onSelect, on
                       fill="#161616"
                       stroke={stroke}
                       strokeWidth={strokeWidth}
+                      strokeDasharray={strokeDash}
                       vectorEffect="non-scaling-stroke"
                     />
                     <text
