@@ -15,7 +15,7 @@ export const rule: Rule = {
   axis: 'effect',
   match: (t) => {
     const m = t.match(
-      /(?:^|\.|,) ?(?:(?:you|target player|target opponent) (?:may )?)?(?:gains?|loses?) \d+ life/,
+      /(?:(?:^|[.,:\n] ?)(?:then |and |may )?| and | then )(?:(?:you|target player|target opponent) (?:may )?)?(?:gains?|loses?) \d+ life/,
     );
     return m ? { evidence: m[0] } : false;
   },

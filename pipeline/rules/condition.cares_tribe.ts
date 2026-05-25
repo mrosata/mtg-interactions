@@ -3,13 +3,23 @@ import type { Rule } from './types';
 import type { TagDef } from '../../shared/types';
 import { THEME_TRIBES, tribePattern, capitalize, pluralize } from '../themes';
 
+// Strip token-creation and animation framings before matching, so the tribe word
+// appearing as the TYPE of a created/transformed token doesn't fire the rule. The
+// rule should only fire on genuine tribal-payoff references (anthems, gates, etc.).
+const TOKEN_CREATE = /\bcreates?\s+(?:[\w\/]+\s+){1,7}?tokens?\b/g;
+const BECOMES_CREATURE = /\bbecomes?\s+(?:[\w\/]+\s+){1,7}?creature\b/g;
+
+function stripFraming(t: string): string {
+  return t.replace(TOKEN_CREATE, '').replace(BECOMES_CREATURE, '');
+}
+
 function makeRule(tribe: string): Rule {
   const re = new RegExp(`\\b${tribePattern(tribe)}\\b`);
   return {
     id: `condition.cares_tribe.${tribe}`,
     axis: 'condition',
     match: (t) => {
-      const m = t.match(re);
+      const m = stripFraming(t).match(re);
       return m ? { evidence: m[0] } : false;
     },
     // nearMiss is degenerate for a single-keyword rule; coverage CLI skips it.

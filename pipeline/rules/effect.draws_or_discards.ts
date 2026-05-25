@@ -15,7 +15,7 @@ export const rule: Rule = {
   axis: 'effect',
   match: (t) => {
     const m = t.match(
-      /(?:^|\.|,) ?(?:you )?(?:draw|discard)s? (?:a card|\d+ cards?|(?:two|three|four|five|six|seven|eight|nine|ten) cards?)/,
+      /(?:(?:^|[.,:\n] ?)(?:then |and |may |• )?| and | then )(?:you (?:may )?)?(?:draws?|discards?) (?:a card|\d+ cards?|(?:two|three|four|five|six|seven|eight|nine|ten) cards?)/,
     );
     return m ? { evidence: m[0] } : false;
   },

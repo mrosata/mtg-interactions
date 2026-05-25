@@ -11,6 +11,11 @@ describe('effect.life_changed', () => {
     // "may" between pronoun and verb is common (e.g. Ancient Cornucopia).
     [", you may gain 1 life for each of that spell's colors"],
     ['you may gain 2 life'],
+    // Colon-introduced effect on activated abilities (regression: Candy Trail).
+    ['{2}, {t}, sacrifice this artifact: you gain 3 life and draw a card'],
+    ['{t}: you gain 1 life'],
+    // Sequential / conjunction frames.
+    ['draw a card, then you gain 2 life'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

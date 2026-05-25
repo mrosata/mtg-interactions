@@ -15,11 +15,15 @@ export const tagDef: TagDef = {
   ],
 };
 
-const PATTERN_TEXT =
-  /\bwhen(?:ever)?\s+(?:a\s+|an\s+|another\s+|the\s+|each\s+|each\s+other\s+)?(?:[\w\-]+\s+){0,3}?land(?:\s+[\w\-]+){0,4}?\s+leaves the battlefield\b/;
+const LTB_VERB = '(?:leaves the battlefield|is put into a graveyard from the battlefield)';
 
-const PATTERN_SELF =
-  /\bwhen(?:ever)?\s+(?:this\s+\w+\s+|__self__\s+)leaves the battlefield\b/;
+const PATTERN_TEXT = new RegExp(
+  `\\bwhen(?:ever)?\\s+(?:a\\s+|an\\s+|another\\s+|the\\s+|each\\s+|each\\s+other\\s+)?(?:[\\w\\-]+\\s+){0,3}?land(?:\\s+[\\w\\-]+){0,4}?\\s+${LTB_VERB}\\b`,
+);
+
+const PATTERN_SELF = new RegExp(
+  `\\bwhen(?:ever)?\\s+(?:this\\s+\\w+\\s+|__self__\\s+)${LTB_VERB}\\b`,
+);
 
 export const rule: Rule = {
   id: 'trigger.land_leaves_battlefield',

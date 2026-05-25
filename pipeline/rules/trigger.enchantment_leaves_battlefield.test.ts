@@ -16,6 +16,9 @@ describe('trigger.enchantment_leaves_battlefield', () => {
     ['whenever an enchantment leaves the battlefield'],
     ['whenever another enchantment you control leaves the battlefield'],
     ['when an aura enchantment leaves the battlefield'],
+    // Graveyard-equivalent wording (regression: Bitter Chill).
+    ['whenever an enchantment is put into a graveyard from the battlefield'],
+    ['when an aura is put into a graveyard from the battlefield'],
   ])('text-matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });
@@ -24,6 +27,7 @@ describe('trigger.enchantment_leaves_battlefield', () => {
     ['whenever a creature leaves the battlefield'],
     ['whenever an artifact leaves the battlefield'],
     ['whenever a permanent leaves the battlefield'],
+    ['whenever a creature is put into a graveyard from the battlefield'],
   ])('text does not match: %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });
@@ -43,6 +47,19 @@ describe('trigger.enchantment_leaves_battlefield', () => {
   it('matchCard: SELF trigger on an enchantment-creature DOES match', () => {
     const card = makeCard({ types: ['enchantment', 'creature'] });
     const normalizedText = 'when __self__ leaves the battlefield, draw a card';
+    expect(rule.matchCard!(card, normalizedText)).toBeTruthy();
+  });
+
+  // Regression: Bitter Chill — self trigger using "is put into a graveyard from the battlefield".
+  it('matchCard: SELF graveyard wording on an enchantment (this aura) DOES match', () => {
+    const card = makeCard({ types: ['enchantment'], subtypes: ['aura'] });
+    const normalizedText = 'when this aura is put into a graveyard from the battlefield, you may pay {1}';
+    expect(rule.matchCard!(card, normalizedText)).toBeTruthy();
+  });
+
+  it('matchCard: SELF graveyard wording on a self-named card DOES match', () => {
+    const card = makeCard({ types: ['enchantment'] });
+    const normalizedText = 'when __self__ is put into a graveyard from the battlefield, draw a card';
     expect(rule.matchCard!(card, normalizedText)).toBeTruthy();
   });
 });

@@ -46,4 +46,39 @@ describe('condition.cares_subtype', () => {
       expect(r.axis).toBe('condition');
     }
   });
+
+  // Regression: Bitter Chill — "When this Aura enters" / "When this Aura is put into
+  // a graveyard from the battlefield" are SELF-references. Tagging cares_subtype.aura
+  // pulls the card into Aura-tribal payoff graph edges where it shouldn't appear.
+  it('aura does NOT match self-references like "this aura"', () => {
+    const r = ruleFor('condition.cares_subtype.aura');
+    expect(r.match('when this aura enters, tap enchanted creature')).toBe(false);
+    expect(r.match('when this aura is put into a graveyard from the battlefield, draw a card')).toBe(false);
+  });
+
+  it('saga does NOT match self-reference "this saga"', () => {
+    const r = ruleFor('condition.cares_subtype.saga');
+    expect(r.match('when this saga gets a lore counter, do x')).toBe(false);
+  });
+
+  it('aura still matches external references after self-strip', () => {
+    const r = ruleFor('condition.cares_subtype.aura');
+    expect(r.match('whenever an aura enters the battlefield under your control')).toBeTruthy();
+    expect(r.match('when this aura enters and another aura you control enters, draw two cards')).toBeTruthy();
+  });
+
+  // Regression: Become Brutes / Curse of the Werefox / Besotted Knight — Role tokens
+  // are CREATED by the card; the "role" mention is the token type, not a payoff. The
+  // rule should not fire on token-creation framing alone.
+  it('role does NOT match token-creation framing alone', () => {
+    const r = ruleFor('condition.cares_subtype.role');
+    expect(r.match('create a wicked role token attached to target creature')).toBe(false);
+    expect(r.match('create a 1/1 white human creature token')).toBe(false);
+  });
+
+  it('role still matches genuine payoff references after token-strip', () => {
+    const r = ruleFor('condition.cares_subtype.role');
+    expect(r.match('whenever a role enters under your control, draw a card')).toBeTruthy();
+    expect(r.match('roles you control have indestructible')).toBeTruthy();
+  });
 });

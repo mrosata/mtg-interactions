@@ -41,4 +41,30 @@ describe('condition.cares_tribe parametric', () => {
     // word boundary — "elementally" or "complemental" would be false positives
     expect(ele.match('this creature gains menace')).toBe(false);
   });
+
+  // Regression: Brave the Wilds — "target land becomes a 3/3 Elemental creature with haste"
+  // is token/animate framing, not an Elemental-tribal payoff. Same for Devouring Sugarmaw
+  // "Create a 1/1 white Human creature token". The rule should not fire on these alone.
+  it('elemental does NOT match "becomes a [...] elemental creature" framing alone', () => {
+    const ele = rules.find((r) => r.id === 'condition.cares_tribe.elemental')!;
+    expect(ele.match('target land becomes a 3/3 elemental creature with haste')).toBe(false);
+  });
+
+  it('human does NOT match "create a [N/N] [color] human creature token" framing alone', () => {
+    const h = rules.find((r) => r.id === 'condition.cares_tribe.human')!;
+    expect(h.match('create a 1/1 white human creature token and a food token')).toBe(false);
+    expect(h.match('create three 1/1 white human creature tokens')).toBe(false);
+  });
+
+  it('zombie does NOT match "create a [N/N] zombie creature token" framing alone', () => {
+    const z = rules.find((r) => r.id === 'condition.cares_tribe.zombie')!;
+    expect(z.match('create a 2/2 black zombie creature token')).toBe(false);
+  });
+
+  // But genuine tribal references in the same card should still match after the strip.
+  it('human still matches payoff references after token-strip', () => {
+    const h = rules.find((r) => r.id === 'condition.cares_tribe.human')!;
+    expect(h.match('if you control four or more humans, this creature gets +1/+1. create a 1/1 white human creature token.')).toBeTruthy();
+    expect(h.match('humans you control gain lifelink')).toBeTruthy();
+  });
 });
