@@ -46,7 +46,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
   const grouped = useMemo(() => {
     const out: Partial<Record<DeckType | 'Unknown', { oracleId: string; count: number; name: string }[]>> = {};
     if (!deck) return out;
-    for (const entry of deck.cards) {
+    for (const entry of deck.workingCards) {
       const card = cards.get(entry.oracleId);
       if (!card) {
         const name = entry.name ?? `Unknown card (oracleId: ${entry.oracleId.slice(0, 8)})`;
@@ -65,7 +65,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
     [deck, cards],
   );
 
-  const total = deck?.cards.reduce((s, c) => s + c.count, 0) ?? 0;
+  const total = deck?.workingCards.reduce((s, c) => s + c.count, 0) ?? 0;
   const warnings = deck ? deckLegality(deck, cards) : [];
 
   const jumpToType = (type: DeckType) => {

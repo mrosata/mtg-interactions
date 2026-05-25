@@ -10,7 +10,7 @@ export type LegalityWarning = {
 export function deckLegality(deck: Deck, cards: Map<string, Card>): LegalityWarning[] {
   const warnings: LegalityWarning[] = [];
 
-  const totalCount = deck.cards.reduce((s, c) => s + c.count, 0);
+  const totalCount = deck.workingCards.reduce((s, c) => s + c.count, 0);
   if (totalCount < 60) {
     warnings.push({
       severity: 'warning',
@@ -18,7 +18,7 @@ export function deckLegality(deck: Deck, cards: Map<string, Card>): LegalityWarn
     });
   }
 
-  for (const entry of deck.cards) {
+  for (const entry of deck.workingCards) {
     const card = cards.get(entry.oracleId);
     if (!card) {
       warnings.push({

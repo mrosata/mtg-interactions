@@ -63,7 +63,7 @@ describe('ImportDeckModal', () => {
     const decks = useDeckStore.getState().decks;
     expect(decks).toHaveLength(1);
     expect(decks[0]!.name).toBe('Pasted');
-    expect(decks[0]!.cards.map((c) => c.oracleId)).toEqual(['swamp', 'bolt']);
+    expect(decks[0]!.workingCards.map((c) => c.oracleId)).toEqual(['swamp', 'bolt']);
   });
 
   it('writes the summary into importSummaryStore when there are unknown cards', async () => {

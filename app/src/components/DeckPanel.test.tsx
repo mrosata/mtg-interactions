@@ -30,7 +30,8 @@ beforeEach(() => {
     activeDeckId: 'd1',
     decks: [{
       id: 'd1', name: 'My Deck', format: 'standard',
-      cards: [{ oracleId: 'bolt', count: 4 }, { oracleId: 'bear', count: 4 }],
+      originalCards: [{ oracleId: 'bolt', count: 4 }, { oracleId: 'bear', count: 4 }],
+      workingCards: [{ oracleId: 'bolt', count: 4 }, { oracleId: 'bear', count: 4 }],
       createdAt: 0, updatedAt: 0,
     }],
   });
@@ -65,7 +66,8 @@ describe('DeckPanel', () => {
       activeDeckId: 'd1',
       decks: [{
         id: 'd1', name: 'My Deck', format: 'standard',
-        cards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1 }],
+        originalCards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1 }],
+        workingCards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1 }],
         createdAt: 0, updatedAt: 0,
       }],
     });
@@ -79,7 +81,8 @@ describe('DeckPanel', () => {
       activeDeckId: 'd1',
       decks: [{
         id: 'd1', name: 'My Deck', format: 'standard',
-        cards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1, name: 'Rotated Card' }],
+        originalCards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1, name: 'Rotated Card' }],
+        workingCards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1, name: 'Rotated Card' }],
         createdAt: 0, updatedAt: 0,
       }],
     });

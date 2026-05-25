@@ -1,13 +1,4 @@
-type DeckCard = { oracleId: string; count: number; name?: string };
-type Deck = {
-  id: string;
-  name: string;
-  format: 'standard';
-  originalCards: DeckCard[];
-  workingCards: DeckCard[];
-  createdAt: number;
-  updatedAt: number;
-};
+import type { Deck, DeckCard } from './db';
 
 function indexByOracleId(entries: DeckCard[]): Map<string, DeckCard> {
   const out = new Map<string, DeckCard>();

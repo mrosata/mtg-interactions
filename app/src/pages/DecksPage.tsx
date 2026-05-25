@@ -69,7 +69,7 @@ export default function DecksPage() {
     const text = deckToArenaText(deck, cards);
     try {
       await navigator.clipboard.writeText(text);
-      const total = deck.cards.reduce((s, c) => s + c.count, 0);
+      const total = deck.workingCards.reduce((s, c) => s + c.count, 0);
       showToast(`Copied "${deck.name}" (${total} cards)`);
     } catch {
       showToast('Copy failed. Select the text and copy manually.');
@@ -96,7 +96,7 @@ export default function DecksPage() {
         {decks.length === 0 && <li className="py-4 text-neutral-500">No decks yet.</li>}
         {decks.map((d) => {
           const colors = deckColors(d, cards);
-          const total = d.cards.reduce((s, c) => s + c.count, 0);
+          const total = d.workingCards.reduce((s, c) => s + c.count, 0);
           const isActive = activeDeckId === d.id;
           const isEditing = editingId === d.id;
           return (

@@ -17,7 +17,7 @@ function card(id: string, types: string[], opts: Partial<Card> = {}): Card {
 function deck(entries: { oracleId: string; count: number }[]): Deck {
   return {
     id: 'd', name: 'd', format: 'standard',
-    cards: entries, createdAt: 0, updatedAt: 0,
+    originalCards: entries, workingCards: entries, createdAt: 0, updatedAt: 0,
   };
 }
 

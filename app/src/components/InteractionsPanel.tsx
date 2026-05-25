@@ -78,7 +78,7 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
   const activeDeck = useActiveDeck();
 
   function countInDeck(id: string): number {
-    return activeDeck?.cards.find((c) => c.oracleId === id)?.count ?? 0;
+    return activeDeck?.workingCards.find((c) => c.oracleId === id)?.count ?? 0;
   }
 
   const [tab, setTab] = useState<TabKey>('interactions');

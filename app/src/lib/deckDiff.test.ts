@@ -1,16 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isDirty, added, removed } from './deckDiff';
-
-type DeckCard = { oracleId: string; count: number; name?: string };
-type Deck = {
-  id: string;
-  name: string;
-  format: 'standard';
-  originalCards: DeckCard[];
-  workingCards: DeckCard[];
-  createdAt: number;
-  updatedAt: number;
-};
+import type { Deck } from './db';
 
 function makeDeck(overrides: Partial<Deck> = {}): Deck {
   return {

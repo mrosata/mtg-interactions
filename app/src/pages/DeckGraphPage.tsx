@@ -56,7 +56,7 @@ export default function DeckGraphPage() {
   const deckColorIdentity = useMemo<Set<Color>>(() => {
     if (!deck) return new Set(ALL_COLORS);
     const present = new Set<Color>();
-    for (const entry of deck.cards) {
+    for (const entry of deck.workingCards) {
       const c = cards.get(entry.oracleId);
       if (!c) continue;
       for (const col of c.colorIdentity) present.add(col);
@@ -94,17 +94,17 @@ export default function DeckGraphPage() {
 
   // Snapshot the deck at refresh time. Memo key uses this, not live deck.
   const [refreshedDeckIds, setRefreshedDeckIds] = useState<string[]>(
-    () => deck?.cards.map((c) => c.oracleId) ?? [],
+    () => deck?.workingCards.map((c) => c.oracleId) ?? [],
   );
   useEffect(() => {
-    if (deck && refreshedDeckIds.length === 0 && deck.cards.length > 0) {
-      setRefreshedDeckIds(deck.cards.map((c) => c.oracleId));
+    if (deck && refreshedDeckIds.length === 0 && deck.workingCards.length > 0) {
+      setRefreshedDeckIds(deck.workingCards.map((c) => c.oracleId));
     }
   }, [deck, refreshedDeckIds.length]);
 
   const pendingMutationCount = useMemo(() => {
     if (!deck) return 0;
-    const liveSet = new Set(deck.cards.map((c) => c.oracleId));
+    const liveSet = new Set(deck.workingCards.map((c) => c.oracleId));
     const snapSet = new Set(refreshedDeckIds);
     let diffs = 0;
     for (const id of liveSet) if (!snapSet.has(id)) diffs++;
@@ -156,7 +156,7 @@ export default function DeckGraphPage() {
   );
   const deckCountsByOracleId = useMemo(() => {
     const m = new Map<string, number>();
-    for (const c of deck?.cards ?? []) m.set(c.oracleId, c.count);
+    for (const c of deck?.workingCards ?? []) m.set(c.oracleId, c.count);
     return m;
   }, [deck]);
 
@@ -178,7 +178,7 @@ export default function DeckGraphPage() {
     );
   }
 
-  if (deck.cards.length === 0) {
+  if (deck.workingCards.length === 0) {
     return (
       <div className="flex h-full items-center justify-center p-8 text-center">
         <div>
@@ -236,7 +236,7 @@ export default function DeckGraphPage() {
     });
 
   const handleRefresh = () => {
-    setRefreshedDeckIds(deck.cards.map((c) => c.oracleId));
+    setRefreshedDeckIds(deck.workingCards.map((c) => c.oracleId));
   };
 
   const handleAdd = async () => {
@@ -259,7 +259,7 @@ export default function DeckGraphPage() {
           <Link to="/deck" className="text-sm text-neutral-400 hover:text-neutral-200" aria-label="Back to deck list">
             ← {deck.name}
           </Link>
-          <span className="text-xs text-neutral-500">· {deck.cards.reduce((s, c) => s + c.count, 0)} cards</span>
+          <span className="text-xs text-neutral-500">· {deck.workingCards.reduce((s, c) => s + c.count, 0)} cards</span>
         </div>
         <div className="inline-flex overflow-hidden rounded border border-neutral-700 text-xs">
           <Link to="/deck" className="px-2 py-1 text-neutral-300 hover:bg-neutral-900">List</Link>
