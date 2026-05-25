@@ -114,4 +114,38 @@ describe('applyFilter', () => {
     const f: Filter = { colors: ['R'], types: ['Creature'] };
     expect(applyFilter(cards, f).map((c) => c.oracleId)).toEqual(['rcreature']);
   });
+
+  it('filters by name substring (case-insensitive)', () => {
+    const cards = [
+      card({ oracleId: 'bolt', name: 'Lightning Bolt' }),
+      card({ oracleId: 'chain', name: 'Chain Lightning' }),
+      card({ oracleId: 'counter', name: 'Counterspell' }),
+    ];
+    expect(applyFilter(cards, { name: 'lightning' }).map((c) => c.oracleId))
+      .toEqual(['bolt', 'chain']);
+  });
+
+  it('returns all cards when name filter is empty string', () => {
+    const cards = [card({ oracleId: 'a', name: 'Anything' })];
+    expect(applyFilter(cards, { name: '' }).map((c) => c.oracleId)).toEqual(['a']);
+  });
+
+  it('combines name with other filters via AND', () => {
+    const cards = [
+      card({ oracleId: 'r_bolt', name: 'Lightning Bolt', colors: ['R'] }),
+      card({ oracleId: 'u_bolt', name: 'Lightning Bolt of Mine', colors: ['U'] }),
+    ];
+    expect(applyFilter(cards, { name: 'lightning', colors: ['R'] }).map((c) => c.oracleId))
+      .toEqual(['r_bolt']);
+  });
+
+  it('filters by cmcMin combined with cmcMax', () => {
+    const cards = [
+      card({ oracleId: 'one', cmc: 1 }),
+      card({ oracleId: 'three', cmc: 3 }),
+      card({ oracleId: 'five', cmc: 5 }),
+    ];
+    expect(applyFilter(cards, { cmcMin: 2, cmcMax: 4 }).map((c) => c.oracleId))
+      .toEqual(['three']);
+  });
 });

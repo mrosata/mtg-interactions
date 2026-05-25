@@ -10,6 +10,7 @@ export type Filter = {
   rarities?: Rarity[];
   sets?: string[];
   text?: string;
+  name?: string;
   tags?: string[];
 };
 
@@ -27,6 +28,7 @@ export function applyFilter(cards: Card[], f: Filter): Card[] {
     if (f.rarities?.length && !f.rarities.includes(c.rarity)) return false;
     if (f.sets?.length && !c.printings.some((p) => f.sets!.includes(p))) return false;
     if (f.text && !c.oracleText.toLowerCase().includes(f.text.toLowerCase())) return false;
+    if (f.name && !c.name.toLowerCase().includes(f.name.toLowerCase())) return false;
     if (f.tags?.length) {
       const cardTagIds = new Set(c.tags.map((t) => t.tagId));
       if (!f.tags.every((id) => cardTagIds.has(id))) return false;
