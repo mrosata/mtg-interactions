@@ -273,6 +273,7 @@ export type NeighborStat = {
   familyBreakdown: FamilyBreakdownEntry[];
   deckCount: number;
   inDeck: boolean;
+  cls?: GraphNodeCls;
 };
 
 export function neighborStats(
@@ -280,6 +281,7 @@ export function neighborStats(
   incidentEdges: GraphEdge[],
   cards: Map<string, Card>,
   deckCounts: Map<string, number>,
+  nodesById?: Map<string, GraphNode>,
 ): NeighborStat[] {
   const out: NeighborStat[] = [];
   for (const e of incidentEdges) {
@@ -295,6 +297,7 @@ export function neighborStats(
       familyBreakdown: e.familyBreakdown,
       deckCount,
       inDeck: deckCount > 0,
+      cls: nodesById?.get(neighborId)?.cls,
     });
   }
   out.sort((a, b) =>

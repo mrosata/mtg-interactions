@@ -21,6 +21,7 @@ type Props = {
   deckCount: number;
   cards: Map<string, Card>;
   deckCounts: Map<string, number>;
+  nodesById: Map<string, GraphNode>;
   onAdd: () => void;
   onRemoveOne: () => void;
   onRemoveAll: () => void;
@@ -38,6 +39,7 @@ export default function SelectionDrawer({
   deckCount,
   cards,
   deckCounts,
+  nodesById,
   onAdd,
   onRemoveOne,
   onRemoveAll,
@@ -76,8 +78,8 @@ export default function SelectionDrawer({
   }, [incidentEdges]);
 
   const neighbors = useMemo(
-    () => neighborStats(node.id, incidentEdges, cards, deckCounts),
-    [node.id, incidentEdges, cards, deckCounts],
+    () => neighborStats(node.id, incidentEdges, cards, deckCounts, nodesById),
+    [node.id, incidentEdges, cards, deckCounts, nodesById],
   );
 
   const summary = useMemo(() => deckConnectionSummary(neighbors), [neighbors]);
@@ -248,6 +250,14 @@ export default function SelectionDrawer({
 function NeighborBadges({ stat }: { stat: NeighborStat }) {
   return (
     <span className="ml-1 flex shrink-0 items-center gap-1.5">
+      {stat.cls === 'bridge' && (
+        <span
+          data-bridge-indicator
+          title="Bridge: reachable via the selected card"
+          aria-label="Bridge neighbor"
+          className="inline-block h-2 w-2 rounded-full border border-dashed border-neutral-400"
+        />
+      )}
       <span className="flex items-center gap-0.5" aria-label="Shared families">
         {stat.familyBreakdown.map((b) => {
           const fd = FAMILY_DEFS.get(b.familyId);

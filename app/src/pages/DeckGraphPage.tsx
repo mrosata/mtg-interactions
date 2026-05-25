@@ -177,6 +177,12 @@ export default function DeckGraphPage() {
         : [],
     [selectedOracleId, expandedGraph],
   );
+  const nodesById = useMemo(() => {
+    const m = new Map<string, GraphNode>();
+    for (const n of expandedGraph.nodes) m.set(n.id, n);
+    return m;
+  }, [expandedGraph]);
+
   const deckCountsByOracleId = useMemo(() => {
     const m = new Map<string, number>();
     for (const c of deck?.workingCards ?? []) m.set(c.oracleId, c.count);
@@ -323,6 +329,7 @@ export default function DeckGraphPage() {
             deckCount={selectedDeckCount}
             cards={cards}
             deckCounts={deckCountsByOracleId}
+            nodesById={nodesById}
             onAdd={handleAdd}
             onRemoveOne={handleRemoveOne}
             onRemoveAll={handleRemoveAll}

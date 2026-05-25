@@ -4,6 +4,7 @@ import SelectionDrawer from './SelectionDrawer';
 import type { GraphNode, GraphEdge } from '../../lib/deckGraph';
 import type { Card } from '@shared/types';
 
+
 function makeCard(id: string, name: string, manaCost: string | null = '{2}{B}{B}'): Card {
   return {
     oracleId: id, name, set: 'tst', printings: ['tst'], collectorNumber: '1',
@@ -36,6 +37,7 @@ function defaultProps(overrides: Partial<React.ComponentProps<typeof SelectionDr
       ['sheoldred', makeCard('sheoldred', 'Sheoldred, the Apocalypse')],
     ]),
     deckCounts: new Map<string, number>([['sheoldred', 4]]),
+    nodesById: new Map<string, GraphNode>(),
     onAdd: vi.fn(),
     onRemoveOne: vi.fn(),
     onRemoveAll: vi.fn(),
@@ -235,5 +237,40 @@ describe('SelectionDrawer — neighbor list', () => {
     render(<SelectionDrawer {...multiNeighbor()} />);
     const row = document.querySelector('[data-oracle-id="sheoldred"]')!;
     expect(within(row as HTMLElement).getByText('×4')).toBeInTheDocument();
+  });
+});
+
+describe('SelectionDrawer — bridge indicator', () => {
+  function bridgeEdge(source: string, target: string): GraphEdge {
+    return {
+      source, target,
+      dominantFamily: 'lifegain', totalEdgeCount: 1, weight: 1,
+      familyBreakdown: [{ familyId: 'lifegain', count: 1, score: 1 }],
+      kind: 'bridge',
+    };
+  }
+
+  it('renders a bridge indicator on rows whose neighbor cls === "bridge"', () => {
+    const sheoldred = makeCard('sheoldred', 'Sheoldred, the Apocalypse');
+    const brCard = makeCard('br1', 'Bridge One');
+    const candidateRowEdge = lifegainEdge('sheoldred', 'bloodgift');
+    const bridgeRowEdge = bridgeEdge('br1', 'bloodgift');
+    render(
+      <SelectionDrawer
+        {...defaultProps({
+          incidentEdges: [candidateRowEdge, bridgeRowEdge],
+          cards: new Map([['sheoldred', sheoldred], ['br1', brCard]]),
+          deckCounts: new Map([['sheoldred', 4]]),
+          nodesById: new Map<string, GraphNode>([
+            ['sheoldred', { id: 'sheoldred', cls: 'candidate', card: sheoldred, radius: 14, edgeCount: 1 }],
+            ['br1',       { id: 'br1',       cls: 'bridge',    card: brCard,    radius: 14, edgeCount: 2 }],
+          ]),
+        })}
+      />,
+    );
+    const bridgeRow = document.querySelector('[data-oracle-id="br1"]')!;
+    const candRow = document.querySelector('[data-oracle-id="sheoldred"]')!;
+    expect(bridgeRow.querySelector('[data-bridge-indicator]')).not.toBeNull();
+    expect(candRow.querySelector('[data-bridge-indicator]')).toBeNull();
   });
 });
