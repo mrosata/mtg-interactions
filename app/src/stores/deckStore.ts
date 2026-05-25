@@ -156,9 +156,9 @@ export const useDeckStore = create<DeckState>((set, get) => ({
         updatedAt: Date.now(),
       };
     });
+    set({ decks });
     const updated = decks.find((d) => d.id === id);
     if (updated) await persist(updated);
-    set({ decks });
   },
 
   discardChanges: async (id) => {
@@ -169,9 +169,9 @@ export const useDeckStore = create<DeckState>((set, get) => ({
         workingCards: d.originalCards.map((c) => ({ ...c })),
       };
     });
+    set({ decks });
     const updated = decks.find((d) => d.id === id);
     if (updated) await persist(updated);
-    set({ decks });
   },
 
   restoreRemoved: async (oracleId) => {

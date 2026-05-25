@@ -10,6 +10,7 @@ import HoverCardPreview from './HoverCardPreview';
 import CardListRow, { CountControls } from './CardListRow';
 import { deckToArenaText } from '../lib/deckExport';
 import { useToastStore } from '../stores/toastStore';
+import { isDirty } from '../lib/deckDiff';
 
 type Props = {
   onCardClick?: (oracleId: string) => void;
@@ -21,6 +22,8 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
   const renameDeck = useDeckStore((s) => s.renameDeck);
   const addCard = useDeckStore((s) => s.addCard);
   const removeCard = useDeckStore((s) => s.removeCard);
+  const saveDeck = useDeckStore((s) => s.saveDeck);
+  const discardChanges = useDeckStore((s) => s.discardChanges);
   const showToast = useToastStore((s) => s.show);
 
   const [collapsed, setCollapsed] = useDeckPanelCollapsed();
@@ -66,6 +69,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
   );
 
   const total = deck?.workingCards.reduce((s, c) => s + c.count, 0) ?? 0;
+  const dirty = deck ? isDirty(deck) : false;
   const warnings = deck ? deckLegality(deck, cards) : [];
 
   const jumpToType = (type: DeckType) => {
@@ -116,10 +120,28 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
                 className="cursor-pointer truncate text-lg font-semibold hover:underline"
                 title="Click to rename"
               >
-                {deck.name}
+                {deck.name}{dirty ? '*' : ''}
               </h2>
             )}
             <p className="text-xs text-neutral-400">{total} cards</p>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => saveDeck(deck.id)}
+                disabled={!dirty}
+                className="rounded bg-amber-500 px-2 py-0.5 text-xs font-semibold text-black disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => discardChanges(deck.id)}
+                disabled={!dirty}
+                className="rounded border border-red-500/50 px-2 py-0.5 text-xs text-red-400 disabled:cursor-not-allowed disabled:border-neutral-800 disabled:text-neutral-600"
+              >
+                Discard
+              </button>
+            </div>
             <button
               onClick={async () => {
                 const text = deckToArenaText(deck, cards);

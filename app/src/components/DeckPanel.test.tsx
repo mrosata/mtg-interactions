@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import DeckPanel from './DeckPanel';
 import { STORAGE_KEY } from '../lib/useDeckPanelCollapsed';
 import { useGraphStore } from '../stores/graphStore';
@@ -133,5 +133,105 @@ describe('DeckPanel — collapse toggle', () => {
     return Promise.resolve().then(() => {
       expect(scrollSpy).toHaveBeenCalled();
     });
+  });
+});
+
+describe('DeckPanel — dirty state, Save, Discard', () => {
+  it('does not render a "*" in the title when the deck is clean', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 4 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    const title = screen.getByRole('heading', { name: /my deck/i });
+    expect(title.textContent).not.toMatch(/\*/);
+  });
+
+  it('renders a "*" suffix in the title when the deck is dirty', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 2 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    const title = screen.getByRole('heading', { name: /my deck/i });
+    expect(title.textContent).toMatch(/\*$/);
+  });
+
+  it('Save and Discard buttons are disabled when the deck is clean', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 4 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^discard$/i })).toBeDisabled();
+  });
+
+  it('Save and Discard buttons are enabled when the deck is dirty', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 2 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^discard$/i })).toBeEnabled();
+  });
+
+  it('clicking Save invokes saveDeck and clears dirty indicators', async () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 2 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    });
+    const title = screen.getByRole('heading', { name: /my deck/i });
+    expect(title.textContent).not.toMatch(/\*/);
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
+  });
+
+  it('clicking Discard invokes discardChanges and clears dirty indicators', async () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 2 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^discard$/i }));
+    });
+    const title = screen.getByRole('heading', { name: /my deck/i });
+    expect(title.textContent).not.toMatch(/\*/);
+    expect(useDeckStore.getState().decks[0]!.workingCards).toEqual([{ oracleId: 'bolt', count: 4 }]);
   });
 });
