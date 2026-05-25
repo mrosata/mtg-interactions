@@ -6,6 +6,9 @@ function indexByOracleId(entries: DeckCard[]): Map<string, DeckCard> {
   return out;
 }
 
+// Assumes both card lists hold at most one entry per oracleId — an invariant the
+// deckStore enforces in addCard/removeCard. With that invariant, equal length
+// plus per-id count match is sufficient for equality.
 export function isDirty(deck: Deck): boolean {
   if (deck.originalCards.length !== deck.workingCards.length) return true;
   const orig = indexByOracleId(deck.originalCards);
