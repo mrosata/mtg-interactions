@@ -3,7 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { Color } from '@shared/types';
 import { useGraphStore } from '../stores/graphStore';
 import { useActiveDeck, useDeckStore } from '../stores/deckStore';
-import { buildDeckGraph, buildFocusedGraph, type GraphOutput, type FilterState } from '../lib/deckGraph';
+import {
+  buildDeckGraph,
+  buildFocusedGraph,
+  type ColorFilter,
+  type FilterState,
+  type GraphOutput,
+} from '../lib/deckGraph';
 import { FAMILIES, type FamilyId } from '../lib/tagFamilies';
 import GraphCanvas from '../components/deckGraph/GraphCanvas';
 import PillRow from '../components/deckGraph/PillRow';
@@ -11,7 +17,7 @@ import SelectionDrawer from '../components/deckGraph/SelectionDrawer';
 import Toast from '../components/Toast';
 
 const ALL_COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
-const ALL_COLORS_SET = new Set(ALL_COLORS);
+const ALL_COLOR_FILTERS_SET = new Set<ColorFilter>([...ALL_COLORS, 'C']);
 const FAMILY_ID_SET = new Set<FamilyId>(FAMILIES.map((f) => f.id));
 
 type Mode = 'deck' | 'focus';
@@ -27,14 +33,14 @@ function parseOffFamilies(params: URLSearchParams): Set<FamilyId> {
   return result;
 }
 
-function parseOnColors(params: URLSearchParams, fallback: Set<Color>): Set<Color> {
+function parseOnColors(params: URLSearchParams, fallback: Set<ColorFilter>): Set<ColorFilter> {
   const raw = params.get('colors');
   if (raw === null) return fallback;
-  if (raw === '') return new Set(); // explicit "all off"
-  const result = new Set<Color>();
+  if (raw === '') return new Set(); // explicit "all off" → no filter
+  const result = new Set<ColorFilter>();
   for (const tok of raw.split(',')) {
-    const trimmed = tok.trim().toUpperCase() as Color;
-    if (ALL_COLORS_SET.has(trimmed)) result.add(trimmed);
+    const trimmed = tok.trim().toUpperCase() as ColorFilter;
+    if (ALL_COLOR_FILTERS_SET.has(trimmed)) result.add(trimmed);
   }
   return result;
 }
@@ -53,15 +59,17 @@ export default function DeckGraphPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const deckColorIdentity = useMemo<Set<Color>>(() => {
-    if (!deck) return new Set(ALL_COLORS);
-    const present = new Set<Color>();
+  const deckColorIdentity = useMemo<Set<ColorFilter>>(() => {
+    // Always seed with 'C' so colorless cards (Sol Ring, etc.) are visible by
+    // default; the user can untoggle it explicitly.
+    if (!deck) return new Set<ColorFilter>([...ALL_COLORS, 'C']);
+    const present = new Set<ColorFilter>(['C']);
     for (const entry of deck.workingCards) {
       const c = cards.get(entry.oracleId);
       if (!c) continue;
       for (const col of c.colorIdentity) present.add(col);
     }
-    return present.size > 0 ? present : new Set(ALL_COLORS);
+    return present.size > 1 ? present : new Set<ColorFilter>([...ALL_COLORS, 'C']);
   }, [deck, cards]);
 
   // URL is the source of truth for these filters. On first mount with no
@@ -207,7 +215,7 @@ export default function DeckGraphPage() {
 
   const resetFamilies = () => updateUrl((next) => next.delete('off_fam'));
 
-  const toggleColor = (c: Color) =>
+  const toggleColor = (c: ColorFilter) =>
     updateUrl((next) => {
       const cur = new Set(onColors);
       if (cur.has(c)) cur.delete(c); else cur.add(c);

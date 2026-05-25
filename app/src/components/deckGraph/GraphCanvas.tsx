@@ -11,6 +11,25 @@ const AMBER = '#fbbf24';
 const NEUTRAL = '#3a3a3a';
 const SELECTED = '#ef4444';
 
+// d3-zoom filter: decides which events trigger pan/zoom. Returning false also
+// skips d3-zoom's preventDefault(), so a rejected wheel event falls through to
+// the browser — and a wheel-with-ctrlKey (Mac trackpad pinch) then zooms the
+// PAGE. The node-target check must therefore apply only to pointer events.
+export function shouldHandleZoomEvent(event: {
+  type: string;
+  button?: number;
+  ctrlKey?: boolean;
+  target: EventTarget | null;
+}): boolean {
+  if (event.type === 'mousedown' && event.button !== 0) return false;
+  if (event.ctrlKey && event.type !== 'wheel') return false;
+  if (event.type !== 'wheel') {
+    const target = event.target as Element | null;
+    if (target?.closest?.('[data-node-id]')) return false;
+  }
+  return true;
+}
+
 type Props = {
   graph: GraphOutput;
   selectedId: string | null;
@@ -53,13 +72,7 @@ export default function GraphCanvas({ graph, selectedId, hoveredId, onSelect, on
 
     const behavior = d3Zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.4, 3])
-      .filter((event) => {
-        if (event.button !== 0 && event.type === 'mousedown') return false;
-        if (event.ctrlKey && event.type !== 'wheel') return false;
-        const target = event.target as Element | null;
-        if (target?.closest('[data-node-id]')) return false;
-        return true;
-      })
+      .filter(shouldHandleZoomEvent)
       .on('zoom', (event) => {
         gEl.setAttribute('transform', event.transform.toString());
         zoomScaleRef.current = event.transform.k;

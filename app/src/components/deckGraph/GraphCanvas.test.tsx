@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import GraphCanvas from './GraphCanvas';
+import GraphCanvas, { shouldHandleZoomEvent } from './GraphCanvas';
 import type { GraphOutput } from '../../lib/deckGraph';
 
 function makeCard(id: string, name = id) {
@@ -87,5 +87,43 @@ describe('GraphCanvas', () => {
   it('renders the "no edges match the current filters" message when edges are empty but nodes exist', () => {
     render(<GraphCanvas graph={{ nodes: graph().nodes, edges: [] }} selectedId={null} hoveredId={null} onSelect={() => {}} onFocus={() => {}} />);
     expect(screen.getByText(/no edges match/i)).toBeInTheDocument();
+  });
+});
+
+describe('shouldHandleZoomEvent', () => {
+  function nodeTarget() {
+    const node = document.createElement('g');
+    node.setAttribute('data-node-id', 'a');
+    const child = document.createElement('circle');
+    node.appendChild(child);
+    return child;
+  }
+
+  it('accepts wheel events targeting a node so the canvas (not the page) zooms', () => {
+    expect(
+      shouldHandleZoomEvent({ type: 'wheel', target: nodeTarget(), ctrlKey: false, button: 0 }),
+    ).toBe(true);
+  });
+
+  it('accepts trackpad pinch (wheel + ctrlKey) over a node', () => {
+    expect(
+      shouldHandleZoomEvent({ type: 'wheel', target: nodeTarget(), ctrlKey: true, button: 0 }),
+    ).toBe(true);
+  });
+
+  it('rejects mousedown on a node so drag-from-node never starts a pan', () => {
+    expect(
+      shouldHandleZoomEvent({ type: 'mousedown', target: nodeTarget(), ctrlKey: false, button: 0 }),
+    ).toBe(false);
+  });
+
+  it('accepts wheel events over empty canvas', () => {
+    const target = document.createElement('svg');
+    expect(shouldHandleZoomEvent({ type: 'wheel', target, ctrlKey: false, button: 0 })).toBe(true);
+  });
+
+  it('rejects right-button mousedown', () => {
+    const target = document.createElement('svg');
+    expect(shouldHandleZoomEvent({ type: 'mousedown', target, ctrlKey: false, button: 2 })).toBe(false);
   });
 });

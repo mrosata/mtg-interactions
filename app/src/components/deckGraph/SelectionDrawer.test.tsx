@@ -113,7 +113,7 @@ describe('SelectionDrawer — connection summary', () => {
         })}
       />,
     );
-    expect(screen.getByText(/Connects to 2 cards · 6 copies in your deck/i)).toBeInTheDocument();
+    expect(screen.getByText(/Connects to 2 nodes · 6 cards in your deck/i)).toBeInTheDocument();
   });
 
   it('singularizes when there is exactly one card / one copy', () => {
@@ -126,7 +126,7 @@ describe('SelectionDrawer — connection summary', () => {
         })}
       />,
     );
-    expect(screen.getByText(/Connects to 1 card · 1 copy in your deck/i)).toBeInTheDocument();
+    expect(screen.getByText(/Connects to 1 node · 1 card in your deck/i)).toBeInTheDocument();
   });
 
   it('shows "No connections" when no neighbor is in the deck', () => {

@@ -46,7 +46,7 @@ function edge(source: string, target: string, sourceTagId: string, targetTagId: 
 
 const noFilter: FilterState = {
   offFamilies: new Set(),
-  onColors: new Set(['W', 'U', 'B', 'R', 'G']),
+  onColors: new Set(), // empty = no color restriction
 };
 
 describe('scoreCandidate', () => {
@@ -170,7 +170,19 @@ describe('scoreCandidate', () => {
     expect(scoreCandidate(input)).toBeGreaterThan(0);
   });
 
-  it('treats colorless cards as always color-eligible', () => {
+  it('treats an empty onColors set as no color restriction', () => {
+    const input: CandidateScoreInput = {
+      candidate: card('c1', ['W', 'U', 'B', 'R', 'G']),
+      edgesByPair: new Map([
+        ['c1|d1', [edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies')]],
+      ]),
+      deckOracleIds: new Set(['d1']),
+      filters: { offFamilies: new Set(), onColors: new Set() },
+    };
+    expect(scoreCandidate(input)).toBeGreaterThan(0);
+  });
+
+  it('excludes colorless candidates when "C" is not in onColors', () => {
     const input: CandidateScoreInput = {
       candidate: card('c1', []),
       edgesByPair: new Map([
@@ -178,6 +190,18 @@ describe('scoreCandidate', () => {
       ]),
       deckOracleIds: new Set(['d1']),
       filters: { offFamilies: new Set(), onColors: new Set(['B']) },
+    };
+    expect(scoreCandidate(input)).toBe(0);
+  });
+
+  it('includes colorless candidates when "C" is in onColors', () => {
+    const input: CandidateScoreInput = {
+      candidate: card('c1', []),
+      edgesByPair: new Map([
+        ['c1|d1', [edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies')]],
+      ]),
+      deckOracleIds: new Set(['d1']),
+      filters: { offFamilies: new Set(), onColors: new Set(['B', 'C']) },
     };
     expect(scoreCandidate(input)).toBeGreaterThan(0);
   });

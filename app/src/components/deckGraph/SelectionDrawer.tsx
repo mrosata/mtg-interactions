@@ -84,8 +84,8 @@ export default function SelectionDrawer({
   const summaryText =
     summary.uniqueCards === 0
       ? 'No connections to cards in your deck'
-      : `Connects to ${summary.uniqueCards} ${summary.uniqueCards === 1 ? 'card' : 'cards'}` +
-        ` · ${summary.totalCopies} ${summary.totalCopies === 1 ? 'copy' : 'copies'} in your deck`;
+      : `Connects to ${summary.uniqueCards} ${summary.uniqueCards === 1 ? 'node' : 'nodes'}` +
+        ` · ${summary.totalCopies} ${summary.totalCopies === 1 ? 'card' : 'cards'} in your deck`;
 
   return (
     <aside className="h-full w-80 shrink-0 overflow-y-auto border-l border-neutral-800 bg-neutral-950 p-4">

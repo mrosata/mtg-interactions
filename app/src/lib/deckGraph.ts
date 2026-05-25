@@ -5,9 +5,11 @@ export const MAX_CANDIDATES = 50;
 const WEIGHT_DIMINISH = 0.3;
 const BREADTH_BONUS = 0.2;
 
+export type ColorFilter = Color | 'C';
+
 export type FilterState = {
   offFamilies: Set<FamilyId>;
-  onColors: Set<Color>;
+  onColors: Set<ColorFilter>;
 };
 
 export type CandidateScoreInput = {
@@ -23,8 +25,12 @@ function edgeFamily(e: InteractionEdge): FamilyId | undefined {
   return familyFor(e.reason.sourceTagId)?.id;
 }
 
-function colorAllowed(card: Card, onColors: Set<Color>): boolean {
-  // Option B: card's color identity must be a SUBSET of toggled-on colors.
+function colorAllowed(card: Card, onColors: Set<ColorFilter>): boolean {
+  // Empty filter = no restriction (any color passes).
+  if (onColors.size === 0) return true;
+  // Colorless cards (empty colorIdentity) pass only if 'C' is toggled on.
+  if (card.colorIdentity.length === 0) return onColors.has('C');
+  // Otherwise the card's color identity must be a SUBSET of toggled-on colors.
   for (const c of card.colorIdentity) {
     if (!onColors.has(c)) return false;
   }

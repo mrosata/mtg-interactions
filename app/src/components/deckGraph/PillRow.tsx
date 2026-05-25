@@ -1,13 +1,14 @@
-import type { Color } from '@shared/types';
 import { FAMILIES, type FamilyId } from '../../lib/tagFamilies';
+import type { ColorFilter } from '../../lib/deckGraph';
 import ManaSymbol from '../ManaSymbol';
 
-const COLORS: { id: Color; label: string }[] = [
+const COLORS: { id: ColorFilter; label: string }[] = [
   { id: 'W', label: 'White' },
   { id: 'U', label: 'Blue' },
   { id: 'B', label: 'Black' },
   { id: 'R', label: 'Red' },
   { id: 'G', label: 'Green' },
+  { id: 'C', label: 'Colorless' },
 ];
 
 type Mode = 'deck' | 'focus';
@@ -21,8 +22,8 @@ type Props = {
   offFamilies: Set<FamilyId>;
   onToggleFamily: (id: FamilyId) => void;
   onResetFamilies: () => void;
-  onColors: Set<Color>;
-  onToggleColor: (c: Color) => void;
+  onColors: Set<ColorFilter>;
+  onToggleColor: (c: ColorFilter) => void;
   pendingMutationCount: number;
   onRefresh: () => void;
   familyEdgeCounts: Map<FamilyId, number>;

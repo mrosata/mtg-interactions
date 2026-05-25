@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import PillRow from './PillRow';
 import { type FamilyId } from '../../lib/tagFamilies';
-import type { Color } from '@shared/types';
+import type { ColorFilter } from '../../lib/deckGraph';
 
 function baseProps() {
   return {
@@ -14,7 +14,7 @@ function baseProps() {
     offFamilies: new Set<FamilyId>(),
     onToggleFamily: vi.fn(),
     onResetFamilies: vi.fn(),
-    onColors: new Set<Color>(['B', 'G']),
+    onColors: new Set<ColorFilter>(['B', 'G']),
     onToggleColor: vi.fn(),
     pendingMutationCount: 0,
     onRefresh: vi.fn(),
@@ -53,6 +53,15 @@ describe('PillRow', () => {
     render(<PillRow {...props} />);
     fireEvent.click(screen.getByRole('button', { name: /^White$/ }));
     expect(props.onToggleColor).toHaveBeenCalledWith('W');
+  });
+
+  it('renders a colorless toggle and emits "C" on click', () => {
+    const props = baseProps();
+    render(<PillRow {...props} />);
+    const btn = screen.getByRole('button', { name: /^Colorless$/ });
+    expect(btn).toBeInTheDocument();
+    fireEvent.click(btn);
+    expect(props.onToggleColor).toHaveBeenCalledWith('C');
   });
 
   it('shows the Refresh button with a badge when pendingMutationCount > 0', () => {
