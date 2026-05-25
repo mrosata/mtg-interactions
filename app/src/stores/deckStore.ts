@@ -35,6 +35,9 @@ type DeckState = {
   deleteDeck: (id: string) => Promise<void>;
   addCard: (oracleId: string, qty: number, name?: string) => Promise<void>;
   removeCard: (oracleId: string, qty: number) => Promise<void>;
+  saveDeck: (id: string) => Promise<void>;
+  discardChanges: (id: string) => Promise<void>;
+  restoreRemoved: (oracleId: string) => Promise<void>;
 };
 
 function newId(): string {
@@ -138,6 +141,51 @@ export const useDeckStore = create<DeckState>((set, get) => ({
         .map((c) => (c.oracleId === oracleId ? { ...c, count: c.count - qty } : c))
         .filter((c) => c.count > 0);
       return { ...d, workingCards };
+    });
+    const updated = decks.find((d) => d.id === id);
+    if (updated) await persist(updated);
+    set({ decks });
+  },
+
+  saveDeck: async (id) => {
+    const decks = get().decks.map((d) => {
+      if (d.id !== id) return d;
+      return {
+        ...d,
+        originalCards: d.workingCards.map((c) => ({ ...c })),
+        updatedAt: Date.now(),
+      };
+    });
+    const updated = decks.find((d) => d.id === id);
+    if (updated) await persist(updated);
+    set({ decks });
+  },
+
+  discardChanges: async (id) => {
+    const decks = get().decks.map((d) => {
+      if (d.id !== id) return d;
+      return {
+        ...d,
+        workingCards: d.originalCards.map((c) => ({ ...c })),
+      };
+    });
+    const updated = decks.find((d) => d.id === id);
+    if (updated) await persist(updated);
+    set({ decks });
+  },
+
+  restoreRemoved: async (oracleId) => {
+    const id = get().activeDeckId;
+    if (!id) throw new Error('No active deck');
+    const decks = get().decks.map((d) => {
+      if (d.id !== id) return d;
+      const orig = d.originalCards.find((c) => c.oracleId === oracleId);
+      if (!orig) return d; // not in original — no-op
+      if (d.workingCards.find((c) => c.oracleId === oracleId)) return d; // already present — no-op
+      const restored = orig.name
+        ? { oracleId, count: orig.count, name: orig.name }
+        : { oracleId, count: orig.count };
+      return { ...d, workingCards: [...d.workingCards, restored] };
     });
     const updated = decks.find((d) => d.id === id);
     if (updated) await persist(updated);

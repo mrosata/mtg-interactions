@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useActiveDeck, useDeckStore } from './deckStore';
 import { db, type Deck } from '../lib/db';
 import type { ResolvedEntry } from '../lib/deckImport';
+import { isDirty } from '../lib/deckDiff';
 
 beforeEach(async () => {
   await db.decks.clear();
@@ -163,5 +164,105 @@ describe('importDeck', () => {
     ]);
     const deck = useDeckStore.getState().decks.find((d) => d.id === id)!;
     expect(deck.name).toBe('Imported deck 2');
+  });
+});
+
+describe('saveDeck', () => {
+  it('copies workingCards into originalCards and clears dirty state', async () => {
+    await useDeckStore.getState().createDeck('S');
+    await useDeckStore.getState().addCard('a', 4);
+    const before = useDeckStore.getState().decks[0]!;
+    expect(isDirty(before)).toBe(true);
+
+    await useDeckStore.getState().saveDeck(before.id);
+    const after = useDeckStore.getState().decks[0]!;
+    expect(after.originalCards).toEqual(after.workingCards);
+    expect(isDirty(after)).toBe(false);
+  });
+
+  it('bumps updatedAt on save', async () => {
+    const id = await useDeckStore.getState().createDeck('S');
+    const created = useDeckStore.getState().decks[0]!;
+    await new Promise((r) => setTimeout(r, 2));
+    await useDeckStore.getState().addCard('a', 1);
+    await useDeckStore.getState().saveDeck(id);
+    const saved = useDeckStore.getState().decks[0]!;
+    expect(saved.updatedAt).toBeGreaterThan(created.updatedAt);
+  });
+});
+
+describe('addCard / removeCard no longer bump updatedAt', () => {
+  it('working edits leave updatedAt unchanged', async () => {
+    await useDeckStore.getState().createDeck('S');
+    const before = useDeckStore.getState().decks[0]!;
+    await new Promise((r) => setTimeout(r, 2));
+    await useDeckStore.getState().addCard('a', 1);
+    await useDeckStore.getState().removeCard('a', 1);
+    const after = useDeckStore.getState().decks[0]!;
+    expect(after.updatedAt).toBe(before.updatedAt);
+  });
+});
+
+describe('discardChanges', () => {
+  it('reverts workingCards to originalCards', async () => {
+    const id = await useDeckStore.getState().createDeck('D');
+    await useDeckStore.getState().addCard('a', 4);
+    await useDeckStore.getState().saveDeck(id);
+    await useDeckStore.getState().addCard('b', 1);
+    await useDeckStore.getState().removeCard('a', 4);
+
+    await useDeckStore.getState().discardChanges(id);
+
+    const after = useDeckStore.getState().decks[0]!;
+    expect(after.workingCards).toEqual(after.originalCards);
+    expect(isDirty(after)).toBe(false);
+  });
+
+  it('does not bump updatedAt', async () => {
+    const id = await useDeckStore.getState().createDeck('D');
+    await useDeckStore.getState().addCard('a', 1);
+    await useDeckStore.getState().saveDeck(id);
+    const savedAt = useDeckStore.getState().decks[0]!.updatedAt;
+    await new Promise((r) => setTimeout(r, 2));
+    await useDeckStore.getState().addCard('b', 1);
+    await useDeckStore.getState().discardChanges(id);
+    expect(useDeckStore.getState().decks[0]!.updatedAt).toBe(savedAt);
+  });
+});
+
+describe('restoreRemoved', () => {
+  it('re-adds an entry at its original count', async () => {
+    const id = await useDeckStore.getState().createDeck('R');
+    await useDeckStore.getState().addCard('a', 4);
+    await useDeckStore.getState().saveDeck(id);
+    await useDeckStore.getState().removeCard('a', 4); // now in tray
+    await useDeckStore.getState().restoreRemoved('a');
+    const after = useDeckStore.getState().decks[0]!;
+    expect(after.workingCards).toEqual([{ oracleId: 'a', count: 4 }]);
+  });
+
+  it('preserves the original name when present', async () => {
+    const id = await useDeckStore.getState().createDeck('R');
+    await useDeckStore.getState().addCard('a', 2, 'Lightning Bolt');
+    await useDeckStore.getState().saveDeck(id);
+    await useDeckStore.getState().removeCard('a', 2);
+    await useDeckStore.getState().restoreRemoved('a');
+    expect(useDeckStore.getState().decks[0]!.workingCards).toEqual([
+      { oracleId: 'a', count: 2, name: 'Lightning Bolt' },
+    ]);
+  });
+
+  it('is a no-op when the card is still in working', async () => {
+    await useDeckStore.getState().createDeck('R');
+    await useDeckStore.getState().addCard('a', 4);
+    await useDeckStore.getState().saveDeck(useDeckStore.getState().decks[0]!.id);
+    await useDeckStore.getState().restoreRemoved('a'); // still there
+    expect(useDeckStore.getState().decks[0]!.workingCards).toEqual([{ oracleId: 'a', count: 4 }]);
+  });
+
+  it('is a no-op when the oracleId is not in originalCards', async () => {
+    await useDeckStore.getState().createDeck('R');
+    await useDeckStore.getState().restoreRemoved('ghost');
+    expect(useDeckStore.getState().decks[0]!.workingCards).toEqual([]);
   });
 });
