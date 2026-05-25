@@ -16,7 +16,7 @@ function makeGraph(nodeIds: string[], edges: { source: string; target: string }[
       radius: 14, edgeCount: 0,
     })),
     edges: edges.map((e) => ({
-      ...e, dominantFamily: 'destruction' as const, totalEdgeCount: 1, weight: 1,
+      ...e, kind: 'base' as const, dominantFamily: 'destruction' as const, totalEdgeCount: 1, weight: 1,
       familyBreakdown: [{ familyId: 'destruction' as const, count: 1, score: 1 }],
     })),
   };
