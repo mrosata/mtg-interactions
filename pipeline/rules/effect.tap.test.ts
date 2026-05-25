@@ -20,6 +20,12 @@ describe('effect.tap', () => {
     ['draw a card'],                                        // unrelated
     ['destroy target creature'],                            // unrelated
     ['flying'],                                             // unrelated
+    // Regression: Devouring Sugarmaw — "tap this creature" is a self-tap drawback
+    // (cost or replacement), not a control/removal effect on another permanent.
+    ['if you don\'t, tap this creature'],
+    ['tap this creature: add one mana of any color'],
+    ['tap __self__: draw a card'],
+    ['tap this permanent and put a counter on it'],
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });

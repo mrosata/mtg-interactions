@@ -21,6 +21,12 @@ describe('trigger.self_etb', () => {
     ['whenever this creature enters or attacks, draw a card'],
     // reversed order
     ['whenever this creature attacks or enters, scry 1'],
+    // Regression: Bitter Chill — "this Aura" / "this Room" / "this Equipment"
+    // are valid modern self-references on those typed permanents.
+    ['when this aura enters, tap enchanted creature'],
+    ['when this room enters, draw two cards'],
+    ['when this equipment enters, attach to target creature you control'],
+    ['when this vehicle enters, crew it'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

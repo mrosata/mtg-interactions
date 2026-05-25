@@ -16,7 +16,11 @@ export const tagDef: TagDef = {
 // adjective "tapped" (different word). The body deliberately requires a
 // permanent-typed noun (creature/permanent/artifact/land/enchantment) so we
 // don't capture spurious uses of "tap" in non-effect contexts.
-const PATTERN = /\btap (?:up to (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+) )?(?:target )?(?:[\w\-]+ ){0,3}(?:creature|permanent|artifact|land|enchantment)s?\b/;
+//
+// Negative lookahead `(?!this |__self__)` excludes self-tap drawback frames
+// ("tap this creature", "tap __self__") — those are costs or replacement
+// effects on the card itself, not soft-control on another permanent.
+const PATTERN = /\btap (?!this |__self__)(?:up to (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+) )?(?:target )?(?:[\w\-]+ ){0,3}(?:creature|permanent|artifact|land|enchantment)s?\b/;
 
 export const rule: Rule = {
   id: 'effect.tap',

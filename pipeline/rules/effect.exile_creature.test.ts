@@ -13,6 +13,10 @@ describe('effect.exile_creature', () => {
     // Broad / qualified-broad including creature
     ['exile target permanent'],
     ['exile target nonland permanent'],
+    // Regression: Cooped Up — Aura-frame activated exile.
+    ['{2}{w}: exile enchanted creature'],
+    ['exile enchanted creature'],
+    ['exile equipped creature'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

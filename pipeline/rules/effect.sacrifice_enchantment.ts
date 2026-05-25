@@ -10,8 +10,11 @@ export const tagDef: TagDef = {
   pairsWith: ['trigger.enchantment_leaves_battlefield'],
 };
 
+// Filler `[\w\-]+[,\s]+` accepts comma-and-space so multi-type sac lists
+// ("sacrifice an artifact, enchantment, or token" — Bargain phrasing)
+// match: the comma after "artifact" is the separator between list items.
 const PATTERN_OWN =
-  /\bsacrifice(?:s)?\s+(?:a\s+|an\s+|another\s+|target\s+|each\s+|all\s+|X\s+|\w+\s+)(?:[\w\-]+\s+){0,4}?enchantments?\b/;
+  /\bsacrifice(?:s)?\s+(?:a\s+|an\s+|another\s+|target\s+|each\s+|all\s+|X\s+|\w+\s+)(?:[\w\-]+[,\s]+){0,4}?enchantments?\b/;
 
 const PATTERN_BROAD =
   /\bsacrifice(?:s)?\s+(?:a\s+|an\s+|another\s+|target\s+|each\s+|all\s+|X\s+)(?!(?:[\w\-]+\s+){0,5}nonenchantment\s+)(?:[\w\-]+\s+){0,5}?permanents?\b/;

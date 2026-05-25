@@ -18,7 +18,7 @@ export const tagDef: TagDef = {
 // "enters with" is excluded — that's an ETB-modifier, not a triggered ability.
 const SELF_ETB = new RegExp(
   '\\b(?:when|whenever) ' +
-  '(?:__self__|this (?:creature|artifact|enchantment|land|permanent|planeswalker|vehicle|saga))' +
+  '(?:__self__|this (?:creature|artifact|enchantment|land|permanent|planeswalker|vehicle|saga|aura|room|equipment|battle))' +
   ' (?:enters(?:\\s+or attacks)?(?!\\s+with)|attacks or enters)' +
   '\\b[^.]*?,',
 );

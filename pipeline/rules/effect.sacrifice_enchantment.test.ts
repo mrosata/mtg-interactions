@@ -9,6 +9,11 @@ describe('effect.sacrifice_enchantment', () => {
     ['sacrifice a permanent'],
     ['sacrifice a nonland permanent'],
     ['sacrifice a noncreature permanent'],
+    // Regression: Bargain phrasing — Devouring Sugarmaw / multiple Bargain cards.
+    // Multi-type sac lists where "enchantment" appears mid-list with commas.
+    ['sacrifice an artifact, enchantment, or token'],
+    ['sacrifice a creature, an enchantment, or a land'],
+    ['you may sacrifice an artifact, enchantment, or token as you cast this spell'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });
