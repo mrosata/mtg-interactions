@@ -10,6 +10,14 @@ import TagFilterSection from './filters/TagFilterSection';
 
 const COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
 
+const COLOR_STYLES: Record<Color, string> = {
+  W: 'bg-amber-50 text-amber-900 border-amber-200',
+  U: 'bg-blue-100 text-blue-900 border-blue-200',
+  B: 'bg-neutral-800 text-neutral-300 border-neutral-700',
+  R: 'bg-red-100 text-red-900 border-red-200',
+  G: 'bg-emerald-100 text-emerald-900 border-emerald-200',
+};
+
 type Props = {
   value: Filter;
   onChange: (next: Filter) => void;
@@ -125,20 +133,22 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
         <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
           Colors
         </label>
-        <div className="mt-2 flex gap-1">
-          {COLORS.map((c) => (
-            <button
-              key={c}
-              onClick={() => toggleColor(c)}
-              className={`h-7 w-7 rounded border text-sm font-semibold transition ${
-                value.colors?.includes(c)
-                  ? 'border-amber-500 bg-amber-500 text-black'
-                  : 'border-neutral-800 text-neutral-300 hover:border-neutral-600'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
+        <div className="mt-2 flex gap-1.5">
+          {COLORS.map((c) => {
+            const on = value.colors?.includes(c) ?? false;
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-label={c}
+                aria-pressed={on}
+                onClick={() => toggleColor(c)}
+                className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold transition ${COLOR_STYLES[c]} ${on ? 'ring-2 ring-amber-400/70' : 'opacity-30 hover:opacity-60'}`}
+              >
+                {c}
+              </button>
+            );
+          })}
         </div>
       </section>
 
