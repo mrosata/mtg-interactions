@@ -438,12 +438,16 @@ test.describe('Suite 10 — Navigation', () => {
 // Suite — Save / Discard / persistence
 // =============================================================================
 test.describe('Suite — Save / Discard / persistence', () => {
-  test('remove → see tray + Save, click Save → indicators clear', async ({ page }) => {
-    await resetState(page);
-    const { creature } = await seedMixedTypesDeck(page);
+  let creature: { oracleId: string; name: string };
+
+  test.beforeEach(async ({ page }) => {
+    const seeded = await seedMixedTypesDeck(page);
+    creature = seeded.creature;
     await page.goto('/deck');
     await waitForHydration(page);
+  });
 
+  test('remove → see tray + Save, click Save → indicators clear', async ({ page }) => {
     // Remove the creature fully (count starts at 1, so one click is enough)
     const removeBtn = page
       .getByTestId('card-row')
@@ -458,7 +462,7 @@ test.describe('Suite — Save / Discard / persistence', () => {
     await expect(removedRow).toHaveClass(/border-red-500/);
 
     // Title has *
-    await expect(page.getByRole('heading', { name: /sultai test\*/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^sultai test\*$/i })).toBeVisible();
 
     // Save button enabled
     const saveBtn = page.getByRole('button', { name: /^save$/i });
@@ -472,34 +476,24 @@ test.describe('Suite — Save / Discard / persistence', () => {
   });
 
   test('working state persists across reload', async ({ page }) => {
-    await resetState(page);
-    const { creature } = await seedMixedTypesDeck(page);
-    await page.goto('/deck');
-    await waitForHydration(page);
-
     // Remove a card fully
     await page
       .getByTestId('card-row')
       .filter({ hasText: creature.name })
       .getByRole('button', { name: /remove one copy/i })
       .click();
-    await expect(page.getByRole('heading', { name: /sultai test\*/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^sultai test\*$/i })).toBeVisible();
 
     // Reload
     await page.reload();
     await waitForHydration(page);
 
     // Dirty state still there
-    await expect(page.getByRole('heading', { name: /sultai test\*/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^sultai test\*$/i })).toBeVisible();
     await expect(page.getByText(/removed cards/i)).toBeVisible();
   });
 
   test('Discard reverts working back to baseline', async ({ page }) => {
-    await resetState(page);
-    const { creature } = await seedMixedTypesDeck(page);
-    await page.goto('/deck');
-    await waitForHydration(page);
-
     await page
       .getByTestId('card-row')
       .filter({ hasText: creature.name })
