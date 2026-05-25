@@ -332,3 +332,155 @@ export function buildFocusedGraph(input: FocusInput): GraphOutput {
     filters: input.filters,
   });
 }
+
+export const MAX_BRIDGES = 20;
+
+export type BridgeExpansionInput = {
+  base: GraphOutput;
+  selectedId: string;
+  deckOracleIds: Set<string>;
+  cards: Map<string, Card>;
+  outbound: Map<string, InteractionEdge[]>;
+  inbound: Map<string, InteractionEdge[]>;
+  filters: FilterState;
+};
+
+export function expandWithBridges(input: BridgeExpansionInput): GraphOutput {
+  const { base, selectedId, deckOracleIds, cards, outbound, inbound, filters } = input;
+  const baseNodeIds = new Set(base.nodes.map((n) => n.id));
+  if (!baseNodeIds.has(selectedId)) return base;
+
+  const candidateIds = new Set<string>();
+  function collectFromEdge(other: string, fam: FamilyId | undefined) {
+    if (!fam || filters.offFamilies.has(fam)) return;
+    if (other === selectedId) return;
+    if (baseNodeIds.has(other)) return;
+    if (deckOracleIds.has(other)) return;
+    if (!cards.has(other)) return;
+    candidateIds.add(other);
+  }
+  for (const e of outbound.get(selectedId) ?? []) {
+    collectFromEdge(e.target, familyFor(e.reason.sourceTagId)?.id);
+  }
+  for (const e of inbound.get(selectedId) ?? []) {
+    collectFromEdge(e.source, familyFor(e.reason.sourceTagId)?.id);
+  }
+
+  type BridgeData = {
+    bridgeId: string;
+    bridgeCard: Card;
+    selectedFamilyCounts: Map<FamilyId, number>;
+    deckFamilyCountsByDeckId: Map<string, Map<FamilyId, number>>;
+  };
+  const bridges: BridgeData[] = [];
+  for (const bridgeId of candidateIds) {
+    const bridgeCard = cards.get(bridgeId);
+    if (!bridgeCard) continue;
+    if (!colorAllowed(bridgeCard, filters.onColors)) continue;
+
+    const selFamCounts = new Map<FamilyId, number>();
+    function tallySel(fam: FamilyId | undefined) {
+      if (!fam || filters.offFamilies.has(fam)) return;
+      selFamCounts.set(fam, (selFamCounts.get(fam) ?? 0) + 1);
+    }
+    for (const e of outbound.get(selectedId) ?? []) {
+      if (e.target === bridgeId) tallySel(familyFor(e.reason.sourceTagId)?.id);
+    }
+    for (const e of inbound.get(selectedId) ?? []) {
+      if (e.source === bridgeId) tallySel(familyFor(e.reason.sourceTagId)?.id);
+    }
+    if (selFamCounts.size === 0) continue;
+
+    const deckFamCounts = new Map<string, Map<FamilyId, number>>();
+    function tallyDeck(deckId: string, fam: FamilyId | undefined) {
+      if (!fam || filters.offFamilies.has(fam)) return;
+      if (deckId === selectedId) return;
+      if (!deckOracleIds.has(deckId)) return;
+      let m = deckFamCounts.get(deckId);
+      if (!m) {
+        m = new Map<FamilyId, number>();
+        deckFamCounts.set(deckId, m);
+      }
+      m.set(fam, (m.get(fam) ?? 0) + 1);
+    }
+    for (const e of outbound.get(bridgeId) ?? []) {
+      tallyDeck(e.target, familyFor(e.reason.sourceTagId)?.id);
+    }
+    for (const e of inbound.get(bridgeId) ?? []) {
+      tallyDeck(e.source, familyFor(e.reason.sourceTagId)?.id);
+    }
+    if (deckFamCounts.size === 0) continue;
+
+    bridges.push({
+      bridgeId,
+      bridgeCard,
+      selectedFamilyCounts: selFamCounts,
+      deckFamilyCountsByDeckId: deckFamCounts,
+    });
+  }
+
+  function weightFromFamCounts(m: Map<FamilyId, number>): number {
+    let total = 0;
+    for (const c of m.values()) total += 1 + WEIGHT_DIMINISH * (c - 1);
+    return total;
+  }
+  type Ranked = BridgeData & { totalReachWeight: number };
+  const ranked: Ranked[] = bridges.map((b) => {
+    let total = 0;
+    for (const m of b.deckFamilyCountsByDeckId.values()) total += weightFromFamCounts(m);
+    return { ...b, totalReachWeight: total };
+  });
+  ranked.sort((a, b) =>
+    b.totalReachWeight - a.totalReachWeight
+    || a.bridgeCard.name.localeCompare(b.bridgeCard.name),
+  );
+  const top = ranked.slice(0, MAX_BRIDGES);
+
+  function buildBridgeEdge(a: string, b: string, fams: Map<FamilyId, number>): GraphEdge {
+    const breakdown: FamilyBreakdownEntry[] = [];
+    let dominantFamily: FamilyId | null = null;
+    let dominantCount = -1;
+    let total = 0;
+    for (const [fam, count] of fams) {
+      total += count;
+      breakdown.push({ familyId: fam, count, score: 1 + WEIGHT_DIMINISH * (count - 1) });
+      if (count > dominantCount) {
+        dominantCount = count;
+        dominantFamily = fam;
+      }
+    }
+    const weight = breakdown.reduce((s, e) => s + e.score, 0);
+    return {
+      source: a,
+      target: b,
+      dominantFamily: dominantFamily!,
+      totalEdgeCount: total,
+      weight,
+      familyBreakdown: breakdown,
+      kind: 'bridge',
+    };
+  }
+
+  const bridgeEdges: GraphEdge[] = [];
+  for (const b of top) {
+    bridgeEdges.push(buildBridgeEdge(selectedId, b.bridgeId, b.selectedFamilyCounts));
+    for (const [deckId, fams] of b.deckFamilyCountsByDeckId) {
+      bridgeEdges.push(buildBridgeEdge(b.bridgeId, deckId, fams));
+    }
+  }
+
+  const incidentCount = new Map<string, number>();
+  for (const e of bridgeEdges) {
+    incidentCount.set(e.source, (incidentCount.get(e.source) ?? 0) + 1);
+    incidentCount.set(e.target, (incidentCount.get(e.target) ?? 0) + 1);
+  }
+  const bridgeNodes: GraphNode[] = top.map((b) => {
+    const ec = incidentCount.get(b.bridgeId) ?? 0;
+    return { id: b.bridgeId, cls: 'bridge', card: b.bridgeCard, radius: radiusFor(ec), edgeCount: ec };
+  });
+
+  return {
+    nodes: [...base.nodes, ...bridgeNodes],
+    edges: [...base.edges, ...bridgeEdges],
+  };
+}

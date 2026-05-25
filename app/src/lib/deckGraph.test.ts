@@ -6,10 +6,12 @@ import {
   buildFocusedGraph,
   neighborStats,
   deckConnectionSummary,
+  expandWithBridges,
   type CandidateScoreInput,
   type FilterState,
   type GraphEdge,
   type GraphInput,
+  type GraphOutput,
 } from './deckGraph';
 
 function card(id: string, colorIdentity: Card['colorIdentity'] = []): Card {
@@ -491,5 +493,249 @@ describe('deckConnectionSummary', () => {
 
   it('handles an empty neighbor list', () => {
     expect(deckConnectionSummary([])).toEqual({ uniqueCards: 0, totalCopies: 0 });
+  });
+});
+
+describe('expandWithBridges', () => {
+  // Helper: build a GraphOutput + edge maps from a flat list of InteractionEdges.
+  // Returns the pieces needed to call expandWithBridges.
+  function setup(opts: {
+    deckIds: string[];
+    deckCards: Card[];
+    candidateCards: Card[];   // appear in base graph
+    bridgeCards: Card[];      // exist in `cards` map only; off-canvas relative to base graph
+    edges: InteractionEdge[];
+    filters?: FilterState;
+  }) {
+    const cards = new Map<string, Card>();
+    for (const c of [...opts.deckCards, ...opts.candidateCards, ...opts.bridgeCards]) {
+      cards.set(c.oracleId, c);
+    }
+    const bridgeIds = new Set(opts.bridgeCards.map((c) => c.oracleId));
+
+    // Two edge maps: base maps drive buildDeckGraph (so bridge cards stay
+    // off-canvas), full maps are what expandWithBridges sees (the whole
+    // interaction graph). In production this distinction emerges naturally
+    // from MAX_CANDIDATES capping the base graph; in tiny fixtures we have
+    // to filter explicitly.
+    const outbound = new Map<string, InteractionEdge[]>();
+    const inbound = new Map<string, InteractionEdge[]>();
+    const baseOutbound = new Map<string, InteractionEdge[]>();
+    const baseInbound = new Map<string, InteractionEdge[]>();
+    for (const e of opts.edges) {
+      const out = outbound.get(e.source) ?? [];
+      out.push(e);
+      outbound.set(e.source, out);
+      const inb = inbound.get(e.target) ?? [];
+      inb.push(e);
+      inbound.set(e.target, inb);
+      if (!bridgeIds.has(e.source) && !bridgeIds.has(e.target)) {
+        const bo = baseOutbound.get(e.source) ?? [];
+        bo.push(e);
+        baseOutbound.set(e.source, bo);
+        const bi = baseInbound.get(e.target) ?? [];
+        bi.push(e);
+        baseInbound.set(e.target, bi);
+      }
+    }
+    const filters = opts.filters ?? noFilter;
+    const base = buildDeckGraph({
+      deckOracleIds: opts.deckIds,
+      cards,
+      outbound: baseOutbound,
+      inbound: baseInbound,
+      filters,
+    });
+    return {
+      base,
+      cards,
+      outbound,
+      inbound,
+      filters,
+      deckOracleIds: new Set(opts.deckIds),
+    };
+  }
+
+  it('returns base unchanged when selected id is not in the base graph', () => {
+    const ctx = setup({
+      deckIds: ['d1'], deckCards: [card('d1')],
+      candidateCards: [], bridgeCards: [], edges: [],
+    });
+    const out = expandWithBridges({
+      ...ctx,
+      selectedId: 'missing',
+    });
+    expect(out).toBe(ctx.base);
+  });
+
+  it('adds a bridge node for an off-canvas neighbor that connects back to the deck', () => {
+    const ctx = setup({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [card('c1')],
+      bridgeCards: [card('br1')],
+      edges: [
+        edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),     // base graph
+        edge('c1', 'br1', 'effect.destroy_creature', 'trigger.creature_dies'),    // selected → bridge
+        edge('br1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),    // bridge → deck
+      ],
+    });
+    const out = expandWithBridges({ ...ctx, selectedId: 'c1' });
+    const bridgeNode = out.nodes.find((n) => n.id === 'br1');
+    expect(bridgeNode?.cls).toBe('bridge');
+
+    const bridgeEdges = out.edges.filter((e) => e.kind === 'bridge');
+    const pairs = bridgeEdges.map((e) => [e.source, e.target].sort().join('|')).sort();
+    expect(pairs).toEqual(['br1|c1', 'br1|d1']);
+  });
+
+  it('excludes neighbors with no path back to the deck', () => {
+    const ctx = setup({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [card('c1')],
+      bridgeCards: [card('lonely')],
+      edges: [
+        edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c1', 'lonely', 'effect.destroy_creature', 'trigger.creature_dies'), // no edge from lonely to deck
+      ],
+    });
+    const out = expandWithBridges({ ...ctx, selectedId: 'c1' });
+    expect(out.nodes.find((n) => n.id === 'lonely')).toBeUndefined();
+  });
+
+  it('does not add a node that is already in the base graph', () => {
+    // c2 is a base-graph candidate AND a neighbor of c1. It must not be re-added.
+    const ctx = setup({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [card('c1'), card('c2')],
+      bridgeCards: [],
+      edges: [
+        edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c2', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c1', 'c2', 'effect.destroy_creature', 'trigger.creature_dies'),
+      ],
+    });
+    const out = expandWithBridges({ ...ctx, selectedId: 'c1' });
+    const c2Nodes = out.nodes.filter((n) => n.id === 'c2');
+    expect(c2Nodes).toHaveLength(1);
+    expect(c2Nodes[0]?.cls).toBe('candidate');
+    // No bridge edges should have been emitted, since c2 isn't a bridge candidate.
+    expect(out.edges.filter((e) => e.kind === 'bridge')).toHaveLength(0);
+  });
+
+  it('caps surviving bridges at MAX_BRIDGES, ranked by summed bridge-to-deck weight', () => {
+    const deckIds = ['d1'];
+    const deckCards = [card('d1')];
+    const candidateCards = [card('c1')];
+    const bridgeCards: Card[] = [];
+    const edges: InteractionEdge[] = [
+      edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+    ];
+    // 30 bridges, each connected to selected (c1) once.
+    // The first 20 (br00..br19) also reach the deck multiple times — higher
+    // reach-weight; they should be the ones kept. Br20..br29 reach the deck
+    // only once (lower weight); they should be dropped.
+    for (let i = 0; i < 30; i++) {
+      const id = `br${String(i).padStart(2, '0')}`;
+      bridgeCards.push(card(id));
+      edges.push(edge('c1', id, 'effect.destroy_creature', 'trigger.creature_dies'));
+      const reachCount = i < 20 ? 3 : 1;
+      for (let k = 0; k < reachCount; k++) {
+        edges.push(edge(id, 'd1', 'effect.destroy_creature', 'trigger.creature_dies'));
+      }
+    }
+    const ctx = setup({ deckIds, deckCards, candidateCards, bridgeCards, edges });
+    const out = expandWithBridges({ ...ctx, selectedId: 'c1' });
+    const bridgeIds = out.nodes.filter((n) => n.cls === 'bridge').map((n) => n.id).sort();
+    expect(bridgeIds).toHaveLength(20);
+    // The high-weight 20 (br00..br19) win.
+    expect(bridgeIds).toEqual(Array.from({ length: 20 }, (_, i) => `br${String(i).padStart(2, '0')}`));
+  });
+
+  it('drops a bridge whose only reach-to-deck edge is in a filtered-off family', () => {
+    const ctx = setup({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [card('c1')],
+      bridgeCards: [card('br1')],
+      edges: [
+        edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c1', 'br1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('br1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+      ],
+      filters: {
+        offFamilies: new Set(['destruction']),
+        onColors: new Set(['W', 'U', 'B', 'R', 'G']),
+      },
+    });
+    const out = expandWithBridges({ ...ctx, selectedId: 'c1' });
+    expect(out.nodes.find((n) => n.id === 'br1')).toBeUndefined();
+  });
+
+  it('drops a colorless bridge when "C" is not in onColors', () => {
+    const ctx = setup({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [card('c1')],
+      bridgeCards: [card('br1', [])], // colorless
+      edges: [
+        edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c1', 'br1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('br1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+      ],
+      filters: { offFamilies: new Set(), onColors: new Set(['B']) },
+    });
+    const out = expandWithBridges({ ...ctx, selectedId: 'c1' });
+    expect(out.nodes.find((n) => n.id === 'br1')).toBeUndefined();
+  });
+
+  it('when selected is a deck card, bridges reach OTHER deck cards (not self)', () => {
+    const ctx = setup({
+      deckIds: ['d1', 'd2'],
+      deckCards: [card('d1'), card('d2')],
+      candidateCards: [],
+      bridgeCards: [card('br1')],
+      edges: [
+        edge('d1', 'br1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('br1', 'd2', 'effect.destroy_creature', 'trigger.creature_dies'),
+        // bridge to selected itself — should NOT count as deck-reach.
+        edge('br1', 'd1', 'effect.life_changed', 'condition.cares_lifegain'),
+      ],
+    });
+    const out = expandWithBridges({ ...ctx, selectedId: 'd1' });
+    const bridgeNode = out.nodes.find((n) => n.id === 'br1');
+    expect(bridgeNode?.cls).toBe('bridge');
+    // br1↔d2 should appear as a bridge edge; br1↔d1 should NOT (it's the
+    // selected-to-bridge edge, family 'lifegain', kept as kind:'bridge' but
+    // counted under selected↔bridge, not deck-reach).
+    const bridgeEdges = out.edges.filter((e) => e.kind === 'bridge');
+    const reachesD2 = bridgeEdges.some(
+      (e) => [e.source, e.target].sort().join('|') === 'br1|d2',
+    );
+    expect(reachesD2).toBe(true);
+  });
+
+  it('ranks ties deterministically by card name ascending', () => {
+    const ctx = setup({
+      deckIds: ['d1'],
+      deckCards: [card('d1')],
+      candidateCards: [card('c1')],
+      bridgeCards: [card('zeta'), card('alpha'), card('mike')],
+      edges: [
+        edge('c1', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c1', 'zeta', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c1', 'alpha', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('c1', 'mike', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('zeta', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('alpha', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+        edge('mike', 'd1', 'effect.destroy_creature', 'trigger.creature_dies'),
+      ],
+    });
+    const out = expandWithBridges({ ...ctx, selectedId: 'c1' });
+    const bridgeNodes = out.nodes.filter((n) => n.cls === 'bridge');
+    // All three have equal weight (1.0 each). Name tiebreak → alpha, mike, zeta.
+    expect(bridgeNodes.map((n) => n.id)).toEqual(['alpha', 'mike', 'zeta']);
   });
 });
