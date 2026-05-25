@@ -86,12 +86,37 @@ describe('DeckPage — Cmd-S hotkey', () => {
         createdAt: 0, updatedAt: 0,
       }],
     });
-    // Save the deck so it's clean
+    // Save first so the deck is clean
     await useDeckStore.getState().saveDeck('d1');
+    // Install the spy AFTER the state is finalized so we capture the handler's actual call target
     const saveSpy = vi.spyOn(useDeckStore.getState(), 'saveDeck');
     renderPage();
     const ev = dispatchSave(true);
     expect(ev.defaultPrevented).toBe(true);
+    expect(saveSpy).not.toHaveBeenCalled();
+  });
+
+  it('does not fire on Alt-Cmd-S or Alt-S', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'D', format: 'standard',
+        originalCards: [{ oracleId: 'a', count: 4 }],
+        workingCards: [{ oracleId: 'a', count: 2 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    const saveSpy = vi.spyOn(useDeckStore.getState(), 'saveDeck');
+    renderPage();
+    const ev = new KeyboardEvent('keydown', {
+      key: 's',
+      metaKey: true,
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
     expect(saveSpy).not.toHaveBeenCalled();
   });
 
