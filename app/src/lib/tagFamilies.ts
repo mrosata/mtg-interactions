@@ -81,6 +81,7 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
 
   // resources
   'effect.add_mana': 'resources',
+  'effect.animate_land': 'resources',
   'effect.create_clue': 'resources',
   'effect.create_creature_token': 'resources',
   'effect.create_food': 'resources',
@@ -88,6 +89,7 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   'effect.create_treasure': 'resources',
   'effect.is_manland': 'resources',
   'effect.land_enters_tapped_conditional': 'resources',
+  'effect.play_extra_land': 'resources',
   'effect.ramp_nonland': 'resources',
   'condition.cares_tokens': 'resources',
   'trigger.token_created': 'resources',
@@ -121,6 +123,7 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   // tap-untap-steal
   'effect.control_change': 'tap-untap-steal',
   'effect.copy_permanent': 'tap-untap-steal',
+  'effect.pacify': 'tap-untap-steal',
   'effect.tap': 'tap-untap-steal',
   'effect.untap': 'tap-untap-steal',
   'trigger.tapped_or_untapped': 'tap-untap-steal',
@@ -138,6 +141,8 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   'condition.cares_enchantments': 'themes',
   'condition.cares_graveyard': 'themes',
   'condition.cares_high_mana_value': 'themes',
+  'condition.cares_high_power': 'themes',
+  'condition.cares_lands': 'themes',
   'condition.cast_from_graveyard': 'themes',
   'condition.has_x_in_cost': 'themes',
   'effect.adventure_card': 'themes',
@@ -174,8 +179,10 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   'effect.has_deathtouch': 'keywords',
   'effect.has_evasion_intrinsic': 'keywords',
   'effect.has_first_strike': 'keywords',
+  'effect.has_haste': 'keywords',
   'effect.has_lifelink': 'keywords',
   'effect.has_prowess': 'keywords',
+  'effect.has_reach': 'keywords',
   'effect.has_trample': 'keywords',
   'effect.plus_one_counter': 'keywords',
   'trigger.attack_or_block': 'keywords',
