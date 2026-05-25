@@ -76,6 +76,12 @@ describe('added', () => {
       { oracleId: 'b', count: 2, name: 'B' },
     ]);
   });
+
+  it('does not include entries that only increased in count', () => {
+    const orig = [{ oracleId: 'a', count: 2 }];
+    const work = [{ oracleId: 'a', count: 4 }];
+    expect(added(makeDeck({ originalCards: orig, workingCards: work }))).toEqual([]);
+  });
 });
 
 describe('removed', () => {
@@ -107,5 +113,11 @@ describe('removed', () => {
     expect(removed(makeDeck({ originalCards: orig, workingCards: work }))).toEqual([
       { oracleId: 'a', count: 4 },
     ]);
+  });
+
+  it('does not include entries whose count decreased but is still > 0', () => {
+    const orig = [{ oracleId: 'a', count: 4 }];
+    const work = [{ oracleId: 'a', count: 1 }];
+    expect(removed(makeDeck({ originalCards: orig, workingCards: work }))).toEqual([]);
   });
 });
