@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DeckPanel from './DeckPanel';
 import { STORAGE_KEY } from '../lib/useDeckPanelCollapsed';
 import { useGraphStore } from '../stores/graphStore';
@@ -208,11 +208,11 @@ describe('DeckPanel — dirty state, Save, Discard', () => {
       }],
     });
     render(<DeckPanel />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    await waitFor(() => {
+      const title = screen.getByRole('heading', { name: /my deck/i });
+      expect(title.textContent).not.toMatch(/\*/);
     });
-    const title = screen.getByRole('heading', { name: /my deck/i });
-    expect(title.textContent).not.toMatch(/\*/);
     expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
   });
 
@@ -227,11 +227,11 @@ describe('DeckPanel — dirty state, Save, Discard', () => {
       }],
     });
     render(<DeckPanel />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^discard$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^discard$/i }));
+    await waitFor(() => {
+      const title = screen.getByRole('heading', { name: /my deck/i });
+      expect(title.textContent).not.toMatch(/\*/);
     });
-    const title = screen.getByRole('heading', { name: /my deck/i });
-    expect(title.textContent).not.toMatch(/\*/);
     expect(useDeckStore.getState().decks[0]!.workingCards).toEqual([{ oracleId: 'bolt', count: 4 }]);
   });
 });
