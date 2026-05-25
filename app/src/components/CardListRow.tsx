@@ -13,6 +13,7 @@ type Props = {
   onMouseMove?: (ev: MouseEvent) => void;
   onMouseLeave?: () => void;
   rightSlot?: ReactNode;
+  className?: string;
 };
 
 export default function CardListRow({
@@ -27,14 +28,16 @@ export default function CardListRow({
   onMouseMove,
   onMouseLeave,
   rightSlot,
+  className,
 }: Props) {
   return (
     <li
       data-oracle-id={oracleId}
+      data-testid="card-row"
       onMouseEnter={onMouseEnter}
       onMouseMove={onMouseMove}
       onMouseLeave={onMouseLeave}
-      className="group flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-neutral-900/50"
+      className={`group flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-neutral-900/50${className ? ' ' + className : ''}`}
     >
       <CountControls count={count} onAdd={onAdd} onRemove={onRemove} />
       <button

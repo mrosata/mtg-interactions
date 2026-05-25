@@ -7,7 +7,7 @@ export function deckThemes(
   catalog: Map<string, TagDef>,
 ): string[] {
   const counts = new Map<string, number>();
-  for (const entry of deck.cards) {
+  for (const entry of deck.workingCards) {
     const card = cards.get(entry.oracleId);
     if (!card) continue;
     const seen = new Set<string>();

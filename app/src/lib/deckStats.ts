@@ -37,7 +37,7 @@ export function typeCounts(
   cards: Map<string, Card>,
 ): Partial<Record<DeckType, number>> {
   const out: Partial<Record<DeckType, number>> = {};
-  for (const entry of deck.cards) {
+  for (const entry of deck.workingCards) {
     const card = cards.get(entry.oracleId);
     if (!card) continue;
     const t = primaryType(card);
@@ -52,7 +52,7 @@ export function manaCurveBuckets(
   cards: Map<string, Card>,
 ): number[] {
   const buckets = new Array(8).fill(0);
-  for (const entry of deck.cards) {
+  for (const entry of deck.workingCards) {
     const card = cards.get(entry.oracleId);
     if (!card) continue;
     if (card.types.includes('Land')) continue;
@@ -91,7 +91,7 @@ export function colorPipDistribution(
   cards: Map<string, Card>,
 ): Record<Color, number> {
   const out: Record<Color, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 };
-  for (const entry of deck.cards) {
+  for (const entry of deck.workingCards) {
     const card = cards.get(entry.oracleId);
     if (!card) continue;
     if (card.types.includes('Land')) continue;

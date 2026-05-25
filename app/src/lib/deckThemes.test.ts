@@ -26,7 +26,7 @@ function tagDef(tagId: string, category: 'theme' | 'interaction' = 'interaction'
 }
 
 function deck(entries: { oracleId: string; count: number }[]): Deck {
-  return { id: 'd', name: 'D', format: 'standard', cards: entries, createdAt: 0, updatedAt: 0 };
+  return { id: 'd', name: 'D', format: 'standard', originalCards: entries, workingCards: entries, createdAt: 0, updatedAt: 0 };
 }
 
 describe('deckThemes', () => {

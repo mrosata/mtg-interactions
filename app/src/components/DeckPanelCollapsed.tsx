@@ -42,7 +42,7 @@ export default function DeckPanelCollapsed({ onExpand, onJumpToType }: Props) {
   const cards = useGraphStore((s) => s.cards);
   const deck = useActiveDeck();
 
-  const total = deck?.cards.reduce((s, c) => s + c.count, 0) ?? 0;
+  const total = deck?.workingCards.reduce((s, c) => s + c.count, 0) ?? 0;
   const counts = deck ? typeCounts(deck, cards) : {};
   const curve = deck ? manaCurveBuckets(deck, cards) : new Array(8).fill(0);
   const colors = deck

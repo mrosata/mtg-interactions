@@ -17,7 +17,7 @@ function card(overrides: Partial<Card>): Card {
 function deck(cardEntries: { oracleId: string; count: number }[]): Deck {
   return {
     id: 'd', name: 'D', format: 'standard',
-    cards: cardEntries,
+    originalCards: cardEntries, workingCards: cardEntries,
     createdAt: 0, updatedAt: 0,
   };
 }

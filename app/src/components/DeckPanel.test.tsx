@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import DeckPanel from './DeckPanel';
 import { STORAGE_KEY } from '../lib/useDeckPanelCollapsed';
 import { useGraphStore } from '../stores/graphStore';
@@ -30,7 +30,8 @@ beforeEach(() => {
     activeDeckId: 'd1',
     decks: [{
       id: 'd1', name: 'My Deck', format: 'standard',
-      cards: [{ oracleId: 'bolt', count: 4 }, { oracleId: 'bear', count: 4 }],
+      originalCards: [{ oracleId: 'bolt', count: 4 }, { oracleId: 'bear', count: 4 }],
+      workingCards: [{ oracleId: 'bolt', count: 4 }, { oracleId: 'bear', count: 4 }],
       createdAt: 0, updatedAt: 0,
     }],
   });
@@ -65,7 +66,8 @@ describe('DeckPanel', () => {
       activeDeckId: 'd1',
       decks: [{
         id: 'd1', name: 'My Deck', format: 'standard',
-        cards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1 }],
+        originalCards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1 }],
+        workingCards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1 }],
         createdAt: 0, updatedAt: 0,
       }],
     });
@@ -79,7 +81,8 @@ describe('DeckPanel', () => {
       activeDeckId: 'd1',
       decks: [{
         id: 'd1', name: 'My Deck', format: 'standard',
-        cards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1, name: 'Rotated Card' }],
+        originalCards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1, name: 'Rotated Card' }],
+        workingCards: [{ oracleId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', count: 1, name: 'Rotated Card' }],
         createdAt: 0, updatedAt: 0,
       }],
     });
@@ -130,5 +133,189 @@ describe('DeckPanel — collapse toggle', () => {
     return Promise.resolve().then(() => {
       expect(scrollSpy).toHaveBeenCalled();
     });
+  });
+});
+
+describe('DeckPanel — dirty state, Save, Discard', () => {
+  it('does not render a "*" in the title when the deck is clean', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 4 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    const title = screen.getByRole('heading', { name: /my deck/i });
+    expect(title.textContent).not.toMatch(/\*/);
+  });
+
+  it('renders a "*" suffix in the title when the deck is dirty', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 2 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    const title = screen.getByRole('heading', { name: /my deck/i });
+    expect(title.textContent).toMatch(/\*$/);
+  });
+
+  it('Save and Discard buttons are disabled when the deck is clean', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 4 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^discard$/i })).toBeDisabled();
+  });
+
+  it('Save and Discard buttons are enabled when the deck is dirty', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 2 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^discard$/i })).toBeEnabled();
+  });
+
+  it('clicking Save invokes saveDeck and clears dirty indicators', async () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 2 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    await waitFor(() => {
+      const title = screen.getByRole('heading', { name: /my deck/i });
+      expect(title.textContent).not.toMatch(/\*/);
+    });
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
+  });
+
+  it('clicking Discard invokes discardChanges and clears dirty indicators', async () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'My Deck', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 2 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /^discard$/i }));
+    await waitFor(() => {
+      const title = screen.getByRole('heading', { name: /my deck/i });
+      expect(title.textContent).not.toMatch(/\*/);
+    });
+    expect(useDeckStore.getState().decks[0]!.workingCards).toEqual([{ oracleId: 'bolt', count: 4 }]);
+  });
+});
+
+describe('DeckPanel — added accent + Removed cards tray', () => {
+  it('does not render the "Removed cards" section when nothing was removed', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'D', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [{ oracleId: 'bolt', count: 4 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    expect(screen.queryByText(/removed cards/i)).not.toBeInTheDocument();
+  });
+
+  it('renders a "Removed cards" section listing fully-removed cards', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'D', format: 'standard',
+        originalCards: [
+          { oracleId: 'bolt', count: 4 },
+          { oracleId: 'bear', count: 2 },
+        ],
+        workingCards: [{ oracleId: 'bolt', count: 4 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    expect(screen.getByText(/removed cards/i)).toBeInTheDocument();
+    // Grizzly Bears (the test fixture for 'bear') should appear under Removed cards
+    const removedHeading = screen.getByText(/removed cards/i);
+    const removedSection = removedHeading.parentElement!;
+    expect(removedSection.textContent).toMatch(/Grizzly Bears/);
+  });
+
+  it('clicking a removed-card row restores it at the original count', async () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'D', format: 'standard',
+        originalCards: [
+          { oracleId: 'bolt', count: 4 },
+          { oracleId: 'bear', count: 2 },
+        ],
+        workingCards: [{ oracleId: 'bolt', count: 4 }],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    fireEvent.click(screen.getByRole('button', { name: /restore.*grizzly bears/i }));
+    await waitFor(() => {
+      expect(useDeckStore.getState().decks[0]!.workingCards).toEqual([
+        { oracleId: 'bolt', count: 4 },
+        { oracleId: 'bear', count: 2 },
+      ]);
+    });
+    expect(screen.queryByText(/removed cards/i)).not.toBeInTheDocument();
+  });
+
+  it('applies the added-card accent class to rows whose oracleId is not in originalCards', () => {
+    useDeckStore.setState({
+      activeDeckId: 'd1',
+      decks: [{
+        id: 'd1', name: 'D', format: 'standard',
+        originalCards: [{ oracleId: 'bolt', count: 4 }],
+        workingCards: [
+          { oracleId: 'bolt', count: 4 },
+          { oracleId: 'bear', count: 1 },
+        ],
+        createdAt: 0, updatedAt: 0,
+      }],
+    });
+    render(<DeckPanel />);
+    const bearRow = screen.getByText('Grizzly Bears').closest('[data-testid="card-row"]') as HTMLElement | null;
+    expect(bearRow).not.toBeNull();
+    expect(bearRow!.className).toMatch(/border-green-500/);
+
+    const boltRow = screen.getByText('Lightning Bolt').closest('[data-testid="card-row"]') as HTMLElement | null;
+    expect(boltRow).not.toBeNull();
+    expect(boltRow!.className).not.toMatch(/border-green-500/);
   });
 });

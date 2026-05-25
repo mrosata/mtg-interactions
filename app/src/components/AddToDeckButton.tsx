@@ -12,7 +12,7 @@ export default function AddToDeckButton({ oracleId }: Props) {
   const removeCard = useDeckStore((s) => s.removeCard);
   const createDeck = useDeckStore((s) => s.createDeck);
   const cardName = useGraphStore((s) => s.cards.get(oracleId)?.name);
-  const count = activeDeck?.cards.find((c) => c.oracleId === oracleId)?.count ?? 0;
+  const count = activeDeck?.workingCards.find((c) => c.oracleId === oracleId)?.count ?? 0;
   const [modalQty, setModalQty] = useState<number | null>(null);
 
   const handleAdd = async (e: React.MouseEvent) => {

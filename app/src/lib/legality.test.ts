@@ -16,7 +16,7 @@ function card(id: string, types: string[], subtypes: string[] = []): Card {
 function deck(cards: { oracleId: string; count: number }[]): Deck {
   return {
     id: 'd', name: 'd', format: 'standard',
-    cards, createdAt: 0, updatedAt: 0,
+    originalCards: cards, workingCards: cards, createdAt: 0, updatedAt: 0,
   };
 }
 

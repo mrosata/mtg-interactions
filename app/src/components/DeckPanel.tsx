@@ -10,6 +10,7 @@ import HoverCardPreview from './HoverCardPreview';
 import CardListRow, { CountControls } from './CardListRow';
 import { deckToArenaText } from '../lib/deckExport';
 import { useToastStore } from '../stores/toastStore';
+import { added, removed, isDirty } from '../lib/deckDiff';
 
 type Props = {
   onCardClick?: (oracleId: string) => void;
@@ -21,6 +22,9 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
   const renameDeck = useDeckStore((s) => s.renameDeck);
   const addCard = useDeckStore((s) => s.addCard);
   const removeCard = useDeckStore((s) => s.removeCard);
+  const saveDeck = useDeckStore((s) => s.saveDeck);
+  const discardChanges = useDeckStore((s) => s.discardChanges);
+  const restoreRemoved = useDeckStore((s) => s.restoreRemoved);
   const showToast = useToastStore((s) => s.show);
 
   const [collapsed, setCollapsed] = useDeckPanelCollapsed();
@@ -46,7 +50,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
   const grouped = useMemo(() => {
     const out: Partial<Record<DeckType | 'Unknown', { oracleId: string; count: number; name: string }[]>> = {};
     if (!deck) return out;
-    for (const entry of deck.cards) {
+    for (const entry of deck.workingCards) {
       const card = cards.get(entry.oracleId);
       if (!card) {
         const name = entry.name ?? `Unknown card (oracleId: ${entry.oracleId.slice(0, 8)})`;
@@ -65,7 +69,10 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
     [deck, cards],
   );
 
-  const total = deck?.cards.reduce((s, c) => s + c.count, 0) ?? 0;
+  const total = deck?.workingCards.reduce((s, c) => s + c.count, 0) ?? 0;
+  const dirty = deck ? isDirty(deck) : false;
+  const addedSet = useMemo(() => new Set(deck ? added(deck).map((c) => c.oracleId) : []), [deck]);
+  const removedEntries = useMemo(() => (deck ? removed(deck) : []), [deck]);
   const warnings = deck ? deckLegality(deck, cards) : [];
 
   const jumpToType = (type: DeckType) => {
@@ -116,24 +123,42 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
                 className="cursor-pointer truncate text-lg font-semibold hover:underline"
                 title="Click to rename"
               >
-                {deck.name}
+                {deck.name}{dirty ? '*' : ''}
               </h2>
             )}
             <p className="text-xs text-neutral-400">{total} cards</p>
-            <button
-              onClick={async () => {
-                const text = deckToArenaText(deck, cards);
-                try {
-                  await navigator.clipboard.writeText(text);
-                  showToast(`Copied "${deck.name}" (${total} cards)`);
-                } catch {
-                  showToast('Copy failed. Select the text and copy manually.');
-                }
-              }}
-              className="mt-1 text-xs text-amber-400 hover:underline"
-            >
-              Export
-            </button>
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => saveDeck(deck.id)}
+                disabled={!dirty}
+                className="rounded bg-amber-500 px-2 py-0.5 text-xs font-semibold text-black hover:bg-amber-400 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500 disabled:hover:bg-neutral-800"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => discardChanges(deck.id)}
+                disabled={!dirty}
+                className="rounded border border-red-500/50 px-2 py-0.5 text-xs text-red-400 hover:text-red-300 disabled:cursor-not-allowed disabled:border-neutral-800 disabled:text-neutral-600 disabled:hover:text-neutral-600"
+              >
+                Discard
+              </button>
+              <button
+                onClick={async () => {
+                  const text = deckToArenaText(deck, cards);
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    showToast(`Copied "${deck.name}" (${total} cards)`);
+                  } catch {
+                    showToast('Copy failed. Select the text and copy manually.');
+                  }
+                }}
+                className="ml-auto text-xs text-amber-400 hover:underline"
+              >
+                Export
+              </button>
+            </div>
           </div>
           <button
             type="button"
@@ -171,6 +196,7 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
                     manaCost={cards.get(e.oracleId)?.manaCost ?? null}
                     onAdd={(qty) => addCard(e.oracleId, qty, cards.get(e.oracleId)?.name)}
                     onRemove={(qty) => removeCard(e.oracleId, qty)}
+                    className={addedSet.has(e.oracleId) ? 'border-l-2 border-green-500 pl-1' : ''}
                     onClickName={
                       onCardClick
                         ? () => {
@@ -195,7 +221,13 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
               <h3 className="text-xs uppercase tracking-wide text-neutral-400">Unknown</h3>
               <ul className="mt-1 space-y-0.5">
                 {grouped['Unknown'].map((e) => (
-                  <li key={e.oracleId} className="flex items-center gap-2 px-1 py-0.5 text-sm">
+                  <li
+                    key={e.oracleId}
+                    data-testid="card-row"
+                    className={`flex items-center gap-2 px-1 py-0.5 text-sm${
+                      addedSet.has(e.oracleId) ? ' border-l-2 border-green-500 pl-1' : ''
+                    }`}
+                  >
                     <CountControls
                       count={e.count}
                       onAdd={(qty) => addCard(e.oracleId, qty)}
@@ -207,6 +239,34 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
               </ul>
             </div>
           ) : null}
+          {removedEntries.length > 0 && (
+            <div>
+              <h3 className="text-xs uppercase tracking-wide text-neutral-400">Removed cards</h3>
+              <ul className="mt-1 space-y-0.5">
+                {removedEntries.map((r) => {
+                  const displayName = cards.get(r.oracleId)?.name ?? r.name ?? `Unknown card (oracleId: ${r.oracleId.slice(0, 8)})`;
+                  return (
+                    <li
+                      key={r.oracleId}
+                      data-testid="removed-row"
+                      className="border-l-2 border-red-500 pl-1"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => restoreRemoved(r.oracleId)}
+                        aria-label={`Restore ${displayName}`}
+                        className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left text-sm text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                      >
+                        <span className="tabular-nums text-neutral-500">{r.count}×</span>
+                        <span className="truncate">{displayName}</span>
+                        <span className="ml-auto text-xs text-neutral-500">Restore</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
         {hover && (
           <HoverCardPreview mode="cursor" url={hover.url} x={hover.x} y={hover.y} width={240} />

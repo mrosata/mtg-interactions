@@ -2,7 +2,7 @@ import type { Card } from '@shared/types';
 import type { Deck } from './db';
 
 export function deckToArenaText(deck: Deck, cards: Map<string, Card>): string {
-  const cardLines = deck.cards
+  const cardLines = deck.workingCards
     .map((entry) => {
       const card = cards.get(entry.oracleId);
       if (!card) return null;

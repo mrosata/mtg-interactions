@@ -29,7 +29,12 @@ beforeEach(() => {
     activeDeckId: 'd1',
     decks: [{
       id: 'd1', name: 'My Deck', format: 'standard',
-      cards: [
+      originalCards: [
+        { oracleId: 'bolt', count: 4 },
+        { oracleId: 'bear', count: 4 },
+        { oracleId: 'mountain', count: 20 },
+      ],
+      workingCards: [
         { oracleId: 'bolt', count: 4 },
         { oracleId: 'bear', count: 4 },
         { oracleId: 'mountain', count: 20 },
