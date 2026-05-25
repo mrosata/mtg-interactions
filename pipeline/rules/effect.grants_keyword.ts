@@ -78,6 +78,14 @@ function makeRule(slug: string, spelling: string): Rule {
       // separated, with optional "and" before the final item. Anchored on the
       // verb to avoid matching bare printed-keyword lines like "flying, trample".
       `\\b(?:has|have|gains?)\\s+[a-z]+(?:\\s+strike)?\\s*,\\s+(?:[a-z]+(?:\\s+strike)?\\s*,\\s+)?(?:and\\s+)?${kw}\\b`,
+      // Frame (f2): 2-item list joined by bare "and" (no comma) — Water Wings
+      // ("gains flying and hexproof"). Same verb anchor as Frame (f), but the
+      // separator is "<kw> and" rather than "<kw>, [...,] and".
+      `\\b(?:has|have|gains?)\\s+[a-z]+(?:\\s+strike)?\\s+and\\s+${kw}\\b`,
+      // Frame (g): keyword baked into a token-creation clause — "create a
+      // 2/2 white Knight creature token with vigilance" (Virtue of Loyalty).
+      // The token IS the granted permanent; the kw applies to it.
+      `\\bcreates?\\s+[^.]{0,80}?tokens?\\s+(?:with|that has|that have)\\s+[^.]{0,80}?${kw}\\b`,
     ].join('|'),
   );
   return {

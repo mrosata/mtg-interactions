@@ -11,7 +11,7 @@ export const tagDef: TagDef = {
 };
 
 const PATTERN_OWN =
-  /\bexile(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+|enchanted\s+|equipped\s+)(?:[\w\-]+[,\s]+){0,6}?creatures?(?! cards?)\b/;
+  /\bexile(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+(?:other\s+|another\s+)?)?(?:another\s+|target\s+|each\s+|all\s+|enchanted\s+|equipped\s+)(?:[\w\-]+[,\s]+){0,6}?creatures?(?! cards?)\b/;
 
 const PATTERN_BROAD =
   /\bexile(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+)(?!(?:[\w\-]+\s+){0,5}noncreature\s+)(?:[\w\-]+\s+){0,5}?(?:nonland\s+|nontoken\s+)?permanents?(?! cards?)\b/;

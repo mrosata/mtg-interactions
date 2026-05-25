@@ -29,6 +29,11 @@ describe('effect.tap', () => {
     ['tap this creature: add one mana of any color'],
     ['tap __self__: draw a card'],
     ['tap this permanent and put a counter on it'],
+    // Regression (Virtue of Strength): conditional "if you tap a basic land
+    // for mana" is a mana-doubler modifier, not an imperative tap effect.
+    ['if you tap a basic land for mana, it produces three times as much of that mana instead'],
+    // Conditional "whenever you tap a land" — same shape, different conjunction.
+    ['whenever you tap a land for mana, you gain 1 life'],
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });

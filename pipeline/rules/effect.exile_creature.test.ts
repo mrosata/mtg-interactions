@@ -17,6 +17,10 @@ describe('effect.exile_creature', () => {
     ['{2}{w}: exile enchanted creature'],
     ['exile enchanted creature'],
     ['exile equipped creature'],
+    // Regression (Werefox Bodyguard): "up to one other target" — determiner
+    // includes "other" between "up to N" and "target".
+    ['exile up to one other target non-fox creature until __self__ leaves the battlefield'],
+    ['exile another target creature you control'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

@@ -83,6 +83,30 @@ describe('effect.grants_keyword parametric', () => {
     });
   });
 
+  describe('grants_vigilance — token-creation frame', () => {
+    // Regression (Virtue of Loyalty // Ardenvale Fealty): keyword baked into
+    // the created token — "create a 2/2 white Knight creature token with
+    // vigilance" should fire grants_vigilance.
+    it('matches "create a … creature token with <kw>"', () => {
+      const r = ruleFor('effect.grants_vigilance');
+      expect(r.match('create a 2/2 white knight creature token with vigilance')).toBeTruthy();
+    });
+
+    it('does NOT match plain "create a token" without a kw clause', () => {
+      const r = ruleFor('effect.grants_vigilance');
+      expect(r.match('create a 1/1 white soldier creature token')).toBe(false);
+    });
+  });
+
+  describe('grants_hexproof — 2-item "X and Y" (no comma)', () => {
+    // Regression (Water Wings): "gains flying and hexproof" — two-item list
+    // joined by bare "and". Frame (f) requires comma between items.
+    it('grants_hexproof matches "gains flying and hexproof"', () => {
+      const r = ruleFor('effect.grants_hexproof');
+      expect(r.match('target creature you control gains flying and hexproof until end of turn')).toBeTruthy();
+    });
+  });
+
   describe('grants_hexproof and grants_haste — comma-list continuation', () => {
     // Regression (Syr Ginger): "__self__ has trample, hexproof, and haste"
     // — only the leading keyword (trample) fires via Frame (d) which requires

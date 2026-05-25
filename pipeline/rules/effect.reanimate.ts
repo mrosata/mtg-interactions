@@ -16,9 +16,12 @@ export const rule: Rule = {
   match: (t) => {
     // `[^.]*?` between `cards?` and `from`/`that was in` admits in-line
     // modifiers ("with mana value 3 or less", "with power 2 or less") common
-    // on tutor-and-reanimate spells (Return Triumphant, etc.).
+    // on tutor-and-reanimate spells (Return Triumphant, etc.). Verb broadened
+    // to `(?:returns?|puts?)` and preposition broadened to `(?:to|onto)` for
+    // the canonical reanimator phrasing on sagas like Virtue of Persistence
+    // ("put target creature card from a graveyard onto the battlefield").
     const m = t.match(
-      /returns? [^.]*?cards?[^.]*?(?:from|that w[ae]s? in)[^.]*?graveyards?[^.]*?to (?:the )?battlefield/,
+      /(?:returns?|puts?) [^.]*?cards?[^.]*?(?:from|that w[ae]s? in)[^.]*?graveyards?[^.]*?(?:to|onto) (?:the )?battlefield/,
     );
     return m ? { evidence: m[0] } : false;
   },

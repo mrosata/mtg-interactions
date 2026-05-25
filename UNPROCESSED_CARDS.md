@@ -1,28 +1,3 @@
-Twisted Sewer-Witch
-Two-Headed Hunter // Twice the Rage
-Unassuming Sage
-Unruly Catapult
-Up the Beanstalk
-Vantress Transmuter // Croaking Curse
-Verdant Outrider
-Virtue of Courage // Embereth Blaze
-Virtue of Knowledge // Vantress Visions
-Virtue of Loyalty // Ardenvale Fealty
-Virtue of Persistence // Locthwain Scorn
-Virtue of Strength // Garenbrig Growth
-Voracious Vermin
-Warehouse Tabby
-Water Wings
-Welcome to Sweettooth
-Werefox Bodyguard
-Wicked Visitor
-Wildwood Mentor
-Will, Scion of Peace
-Witch's Mark
-Witchstalker Frenzy
-Woodland Acolyte // Mend the Wilds
-Yenna, Redtooth Regent
-Abrade
 Abuelo, Ancestral Echo
 Abuelo's Awakening
 Abyssal Gorestalker

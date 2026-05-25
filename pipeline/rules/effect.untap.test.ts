@@ -9,6 +9,10 @@ describe('effect.untap', () => {
     ['untap all creatures you control'],
     ['untap target artifact'],
     ['untap target nonland permanent'],
+    // Regression (Yenna, Redtooth Regent): self-untap via card-name reference
+    // ("untap Yenna" → "untap __self__" post-normalization). Self-untap is a
+    // meaningful effect (lets a tap-cost activation be re-used).
+    ['untap __self__, then scry 2'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

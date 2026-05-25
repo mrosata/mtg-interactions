@@ -13,8 +13,12 @@ export const tagDef: TagDef = {
 // Match "untap [up to N | all] [target] [adjectives] (creature|permanent|artifact|land)[s]".
 // The verb-noun structure intentionally excludes the steady-state phrase
 // "doesn't untap during your untap step" — that phrase has no permanent-typed
-// noun immediately after "untap" (it's followed by "during").
-const PATTERN = /\buntap (?:up to (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+) |all )?(?:target )?(?:[\w\-]+ ){0,3}(?:creature|permanent|artifact|land|enchantment)s?\b/;
+// noun immediately after "untap" (it's followed by "during"). `__self__` is
+// added to the noun alternation so self-untap effects (Yenna, Redtooth Regent
+// — "untap Yenna") match. Self-untap on a creature card is a meaningful
+// effect (lets a tap-cost activation be re-used in the same turn) — unlike
+// self-tap which is typically a cost (handled by effect.tap's exclusion).
+const PATTERN = /\buntap (?:up to (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+) |all )?(?:target )?(?:[\w\-]+ ){0,3}(?:creature|permanent|artifact|land|enchantment|__self__)s?\b/;
 
 export const rule: Rule = {
   id: 'effect.untap',

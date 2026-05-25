@@ -14,7 +14,12 @@ export const rule: Rule = {
   id: 'trigger.token_created',
   axis: 'trigger',
   match: (t) => {
-    const m = t.match(/whenever (?:a |one or more )?tokens?(?:\s+\w+){0,3}\s+(?:is|are) created/);
+    // Two verb forms: "(is|are) created" — explicit token-creation phrasing —
+    // and "enter(s)" — modern templating uses "token … enters" interchangeably
+    // (Wildwood Mentor: "whenever a token you control enters").
+    const m = t.match(
+      /whenever (?:a |one or more )?tokens?(?:\s+\w+){0,3}\s+(?:(?:is|are) created|enters?)/,
+    );
     return m ? { evidence: m[0] } : false;
   },
 };

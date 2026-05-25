@@ -6,6 +6,10 @@ describe('trigger.token_created', () => {
   it.each([
     ['whenever a token is created'],
     ['whenever one or more tokens are created under your control'],
+    // Regression (Wildwood Mentor): modern templating uses "token enters"
+    // interchangeably with "token is created".
+    ['whenever a token you control enters, put a +1/+1 counter on __self__'],
+    ['whenever one or more tokens you control enter, draw a card'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

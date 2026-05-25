@@ -19,6 +19,11 @@ describe('effect.reanimate', () => {
     // ("with mana value 3 or less", "with power 3 or less", etc.)
     ['return target creature card with mana value 3 or less from your graveyard to the battlefield'],
     ['return target creature card with power 2 or less from your graveyard to the battlefield'],
+    // Regression (Virtue of Persistence): "put ... onto the battlefield" form
+    // (verb `put` instead of `return`, preposition `onto` instead of `to`).
+    // The canonical reanimator phrasing on many staples and saga abilities.
+    ['put target creature card from a graveyard onto the battlefield under your control'],
+    ['put target creature card from your graveyard onto the battlefield'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });
