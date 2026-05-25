@@ -12,13 +12,18 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 
-function card(id: string, name: string, colors: any[] = []): Card {
+function card(
+  id: string,
+  name: string,
+  colors: any[] = [],
+  opts: { cmc?: number; rarity?: 'common' | 'uncommon' | 'rare' | 'mythic' } = {},
+): Card {
   return {
     oracleId: id, name, set: 't', printings: ['t'], collectorNumber: '1',
-    manaCost: null, cmc: 0, colors, colorIdentity: colors,
+    manaCost: null, cmc: opts.cmc ?? 0, colors, colorIdentity: colors,
     typeLine: '', types: [], subtypes: [], supertypes: [],
     oracleText: '', keywords: [], power: null, toughness: null,
-    rarity: 'common', imageUrl: '', tags: [],
+    rarity: opts.rarity ?? 'common', imageUrl: '', tags: [],
   };
 }
 
@@ -57,8 +62,8 @@ describe('InteractionsPanel', () => {
     useGraphStore.setState({
       cards: new Map([
         ['A', card('A', 'AlphaCard')],
-        ['B', card('B', 'BetaCard', ['R'])],
-        ['C', card('C', 'GammaCard', ['W'])],
+        ['B', card('B', 'BetaCard', ['R'], { cmc: 2, rarity: 'rare' })],
+        ['C', card('C', 'GammaCard', ['W'], { cmc: 5, rarity: 'common' })],
         ['D', card('D', 'DeltaShrine')],
       ]),
       edges: new Map([['A', [edge, edge2, themeEdge]]]),
@@ -108,6 +113,22 @@ describe('InteractionsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Deck themes/ }));
     expect(screen.getByText('DeltaShrine')).toBeInTheDocument();
     // Interactions list is no longer rendered.
+    expect(screen.queryByText('BetaCard')).not.toBeInTheDocument();
+  });
+
+  it('filters neighbors by rarity', () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'rare' }));
+    // Only BetaCard (rare) remains; GammaCard (common) is filtered out.
+    expect(screen.getByText('BetaCard')).toBeInTheDocument();
+    expect(screen.queryByText('GammaCard')).not.toBeInTheDocument();
+  });
+
+  it('filters neighbors by CMC min', () => {
+    renderPanel();
+    fireEvent.change(screen.getByLabelText('CMC min'), { target: { value: '3' } });
+    // GammaCard (cmc 5) remains; BetaCard (cmc 2) is filtered out.
+    expect(screen.getByText('GammaCard')).toBeInTheDocument();
     expect(screen.queryByText('BetaCard')).not.toBeInTheDocument();
   });
 });

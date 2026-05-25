@@ -6,9 +6,13 @@ import { useActiveDeck } from '../stores/deckStore';
 import { getNeighbors, type Neighbor } from '../lib/traversal';
 import { applyFilter, type Filter } from '../lib/filter';
 import HoverCardPreview from './HoverCardPreview';
-import type { Card, Color, TagDef } from '@shared/types';
+import type { Card, Color, Rarity, TagDef } from '@shared/types';
 
 const COLORS: Color[] = ['W', 'U', 'B', 'R', 'G'];
+const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'mythic'];
+const RARITY_LETTERS: Record<Rarity, string> = {
+  common: 'C', uncommon: 'U', rare: 'R', mythic: 'M',
+};
 
 // Either tag's category determines the reason's section. Theme edges always have
 // theme tags on both ends, so checking either side is sufficient.
@@ -177,7 +181,7 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
         </div>
       )}
 
-      <div className="mb-2 flex flex-wrap gap-1">
+      <div className="mb-1 flex flex-wrap gap-1">
         {COLORS.map((c) => (
           <button
             key={c}
@@ -196,7 +200,19 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
         ))}
         <input
           type="number"
+          placeholder="CMC ≥"
+          aria-label="CMC min"
+          min={0}
+          value={filter.cmcMin ?? ''}
+          onChange={(e) =>
+            setFilter({ ...filter, cmcMin: e.target.value === '' ? undefined : Number(e.target.value) })
+          }
+          className="w-16 bg-neutral-900 px-1 text-sm"
+        />
+        <input
+          type="number"
           placeholder="CMC ≤"
+          aria-label="CMC max"
           min={0}
           value={filter.cmcMax ?? ''}
           onChange={(e) =>
@@ -204,6 +220,30 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
           }
           className="w-16 bg-neutral-900 px-1 text-sm"
         />
+      </div>
+      <div className="mb-2 flex flex-wrap gap-1">
+        {RARITIES.map((r) => {
+          const on = filter.rarities?.includes(r) ?? false;
+          return (
+            <button
+              key={r}
+              type="button"
+              aria-label={r}
+              aria-pressed={on}
+              onClick={() =>
+                setFilter({
+                  ...filter,
+                  rarities: on
+                    ? filter.rarities?.filter((x) => x !== r)
+                    : [...(filter.rarities ?? []), r],
+                })
+              }
+              className={`h-6 min-w-6 rounded border px-1.5 text-[11px] font-bold ${on ? 'border-amber-500 bg-amber-500/20 text-amber-200' : 'border-neutral-700 text-neutral-400'}`}
+            >
+              {RARITY_LETTERS[r]}
+            </button>
+          );
+        })}
       </div>
 
       <ul className="space-y-1">
