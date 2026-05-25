@@ -6,8 +6,10 @@ import { useActiveDeck, useDeckStore } from '../stores/deckStore';
 import {
   buildDeckGraph,
   buildFocusedGraph,
+  expandWithBridges,
   type ColorFilter,
   type FilterState,
+  type GraphNode,
   type GraphOutput,
 } from '../lib/deckGraph';
 import { FAMILIES, type FamilyId } from '../lib/tagFamilies';
@@ -133,11 +135,24 @@ export default function DeckGraphPage() {
     });
   }, [mode, focusOracleId, refreshedDeckIds, cards, outbound, inbound, filters]);
 
+  const expandedGraph: GraphOutput = useMemo(() => {
+    if (!selectedOracleId) return graph;
+    return expandWithBridges({
+      base: graph,
+      selectedId: selectedOracleId,
+      deckOracleIds: new Set(refreshedDeckIds),
+      cards,
+      outbound,
+      inbound,
+      filters,
+    });
+  }, [graph, selectedOracleId, refreshedDeckIds, cards, outbound, inbound, filters]);
+
   useEffect(() => {
-    if (selectedOracleId && !graph.nodes.some((n) => n.id === selectedOracleId)) {
+    if (selectedOracleId && !expandedGraph.nodes.some((n) => n.id === selectedOracleId)) {
       setSelectedOracleId(null);
     }
-  }, [graph, selectedOracleId]);
+  }, [expandedGraph, selectedOracleId]);
 
   const { presentFamilies, familyEdgeCounts } = useMemo(() => {
     const present = new Set<FamilyId>();
@@ -152,15 +167,15 @@ export default function DeckGraphPage() {
   }, [graph]);
 
   const selectedNode = useMemo(
-    () => (selectedOracleId ? graph.nodes.find((n) => n.id === selectedOracleId) ?? null : null),
-    [selectedOracleId, graph],
+    () => (selectedOracleId ? expandedGraph.nodes.find((n) => n.id === selectedOracleId) ?? null : null),
+    [selectedOracleId, expandedGraph],
   );
   const incidentEdges = useMemo(
     () =>
       selectedOracleId
-        ? graph.edges.filter((e) => e.source === selectedOracleId || e.target === selectedOracleId)
+        ? expandedGraph.edges.filter((e) => e.source === selectedOracleId || e.target === selectedOracleId)
         : [],
-    [selectedOracleId, graph],
+    [selectedOracleId, expandedGraph],
   );
   const deckCountsByOracleId = useMemo(() => {
     const m = new Map<string, number>();
@@ -294,7 +309,7 @@ export default function DeckGraphPage() {
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1">
           <GraphCanvas
-            graph={graph}
+            graph={expandedGraph}
             selectedId={selectedOracleId}
             hoveredId={hoveredOracleId}
             onSelect={setSelectedOracleId}
