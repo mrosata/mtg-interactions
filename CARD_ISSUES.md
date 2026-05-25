@@ -1349,3 +1349,30 @@ Mill four cards. Then put an instant, sorcery, or Faerie card from among the mil
   - **What's wrong:** Creature has vigilance on its keyword line but the intrinsic tag did not fire.
   - **Evidence vs reality:** keyword line is "Flying, vigilance" — `has_evasion_intrinsic` correctly caught flying, but vigilance was dropped.
   - **Suggested fix:** verify `effect.has_vigilance` regex matches comma-joined keyword lines ("flying, vigilance").
+---
+
+## The Apprentice's Folly  <!-- audited 2026-05-25, ruleVersion v0.12.4 -->
+
+**Type:** Enchantment — Saga
+**Mana cost:** {2}{U}{R}
+
+**Oracle text:**
+
+```
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Choose target nontoken creature you control that doesn't have the same name as a token you control. Create a token that's a copy of it, except it isn't legendary, is a Reflection in addition to its other types, and has haste.
+III — Sacrifice all Reflections you control.
+```
+
+**Current tags:** `condition.cares_tokens`, `effect.copy_permanent`, `effect.create_token`
+
+### Issues
+
+- **missing**: `effect.grants_haste`
+  - **What's wrong:** Token copy is given haste via "is a Reflection in addition to its other types, and has haste" — grants_haste doesn't fire on this token-creation-with-keywords frame.
+  - **Evidence vs reality:** none of the existing grants_keyword frames match — Frame (e) requires "is/becomes a X with..." (no "with" here), Frame (d) requires __self__ subject, Frame (b/c) require creature(s) subject.
+  - **Suggested fix:** add a grants_keyword frame for token-creation clauses — "create a token that's a copy ... and has <kw>" / "create a 4/4 ... that has <kw>".
+- **missing**: `effect.sacrifice_creature` (and `effect.sacrifice_permanent`)
+  - **What's wrong:** "Sacrifice all Reflections you control" sacrifices creature tokens but no sacrifice tag fires.
+  - **Evidence vs reality:** sacrifice_creature regex requires the literal word "creature(s)" in the sacrificed object. Sacrificing by token-subtype-name (Reflection, Treasure, Food, Clue, …) isn't recognized.
+  - **Suggested fix:** broaden sacrifice_creature to also accept token-creature-subtype names, OR add a separate "sacrifice tokens by type" axis. Note: sacrificing Treasures / Food / Clues is widespread (token-as-resource), so this gap is recurring.

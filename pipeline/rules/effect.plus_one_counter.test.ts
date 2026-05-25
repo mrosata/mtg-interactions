@@ -21,6 +21,10 @@ describe('effect.plus_one_counter', () => {
     // Variable-count framings (Gruff Triplets)
     ['put a number of +1/+1 counters equal to its power on each creature you control'],
     ['put a number of +1/+1 counters on target creature equal to the number of lands you control'],
+    // Regression (The Goose Mother): variable-amount ETB-with — quantifier is
+    // the letter X. The "put" arm already lists `x`; the ETB-with sister did
+    // not.
+    ['__self__ enters with x +1/+1 counters on it'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

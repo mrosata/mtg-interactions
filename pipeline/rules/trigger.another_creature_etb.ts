@@ -16,8 +16,10 @@ export const rule: Rule = {
   match: (t) => {
     // Subject and verb relaxed to plural: "whenever one or more (nontoken )?
     // creatures ... enter" (Extraordinary Journey, plural-form ETB triggers).
+    // Pre-noun adjective slot `(?:[\w\-]+ ){0,3}` admits "a legendary creature"
+    // (The Irencrag), "a nontoken creature", "a colorless creature", etc.
     const m = t.match(
-      /whenever (?:a |another |one or more (?:nontoken )?)?creatures?(?:\s+\w+){0,3}\s+enters?/,
+      /whenever (?:a |another |one or more (?:nontoken )?)?(?:[\w\-]+ ){0,3}creatures?(?:\s+\w+){0,3}\s+enters?/,
     );
     if (m) return { evidence: m[0] };
     // Tribal arm: "whenever another <tribe> you control enters" (Lord Skitter

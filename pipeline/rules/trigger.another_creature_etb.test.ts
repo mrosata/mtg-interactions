@@ -17,6 +17,10 @@ describe('trigger.another_creature_etb', () => {
     // "another <Tribe>" frame — names a creature type instead of "creature".
     ['whenever another rat you control enters, exile up to one target card from an opponent\'s graveyard'],
     ['whenever another faerie you control enters, each opponent loses 1 life'],
+    // Regression (The Irencrag): adjective between quantifier and "creature".
+    ['whenever a legendary creature you control enters, you may have __self__ become a legendary equipment'],
+    // Other common adjective-before-creature forms.
+    ['whenever a nontoken creature you control enters, draw a card'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

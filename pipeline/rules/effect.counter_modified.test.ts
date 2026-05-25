@@ -25,6 +25,10 @@ describe('effect.counter_modified', () => {
     ['this creature enters tapped with three stun counters on it'],
     ['this creature enters with two +1/+1 counters on it'],
     ['this creature enters with a charge counter on it'],
+    // Regression (The Goose Mother): variable-amount ETB-with — quantifier is
+    // the letter X (scales with mana value paid). Sister-pattern to the "put"
+    // verb arm which already lists `x` as a valid quantifier.
+    ['__self__ enters with x +1/+1 counters on it'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

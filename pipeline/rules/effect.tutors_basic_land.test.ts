@@ -10,6 +10,9 @@ describe('effect.tutors_basic_land', () => {
     // Variant
     ['search your library for a basic land card and put it onto the battlefield tapped'],
     ['search your library for up to three basic land cards'],
+    // Regression (The Huntsman's Redemption): hybrid "A or B card" sharing
+    // the trailing noun.
+    ['search your library for a creature or basic land card, reveal it, put it into your hand'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

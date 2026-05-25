@@ -18,7 +18,7 @@ const PATTERNS = [
   // multi-target distribute: "distribute N +1/+1 counters among <targets>"
   /\bdistributes? (?:\d+ |x |that many |one |two |three |four |five )?\+1\/\+1 counters? among/,
   // ETB modifier: "enters [the battlefield] with a/N +1/+1 counter(s) on"
-  /enters? (?:the battlefield )?with (?:a |an |another |\d+ |one |two |three )?\+1\/\+1 counters?/,
+  /enters? (?:the battlefield )?with (?:a |an |another |\d+ |x |one |two |three )?\+1\/\+1 counters?/,
   // blink/return-with: "return ... with a +1/+1 counter on"
   /\breturns? [^.]{0,80}? with (?:a |an |\d+ )?\+1\/\+1 counter/,
   // doubling: "double the number of +1/+1 counters on"

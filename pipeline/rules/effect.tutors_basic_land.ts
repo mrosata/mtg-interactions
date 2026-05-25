@@ -15,12 +15,16 @@ export const tagDef: TagDef = {
 // to-hand vs to-play; `effect.ramp_nonland` separately handles direct-to-play.
 const PATTERN =
   /\bsearch (?:your|target player's) library for (?:up to (?:one|two|three|four|five|six|seven|\d+) )?(?:a |an )?basic lands? cards?\b/;
+// Hybrid "<other-type> or basic land card" form (Huntsman's Redemption II) —
+// "or" connector precedes "basic land card", trailing noun shared.
+const PATTERN_HYBRID =
+  /\bsearch (?:your|target player's) library for (?:a |an )?[\w\s\-]{1,30}? or basic lands? cards?\b/;
 
 export const rule: Rule = {
   id: 'effect.tutors_basic_land',
   axis: 'effect',
   match: (t) => {
-    const m = t.match(PATTERN);
+    const m = t.match(PATTERN) ?? t.match(PATTERN_HYBRID);
     return m ? { evidence: m[0] } : false;
   },
   nearMiss: { anchors: ['basic land'], proximity: ['search', 'library'], window: 4 },

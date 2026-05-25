@@ -9,6 +9,9 @@ describe('effect.tutors_creature', () => {
     ['search your library for a legendary creature card'],
     ['search your library for a basic plains card or a creature card'],
     ['search target opponent\'s library for a creature card'],
+    // Regression (The Huntsman's Redemption): hybrid "A or B card" sharing
+    // the trailing noun across both type alternatives.
+    ['search your library for a creature or basic land card, reveal it, put it into your hand'],
   ])('matches creature-tutor phrasings: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

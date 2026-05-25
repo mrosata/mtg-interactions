@@ -31,7 +31,7 @@ export const rule: Rule = {
     // (Sleep-Cursed Faerie). Same axis as the active "put" verb: counters
     // are being placed on a permanent at ETB.
     const ettb = t.match(
-      /\benters(?:\s+tapped)?\s+with\s+(?:a |an |\d+ |one |two |three |four |five |six |seven |eight |nine |ten )(?:\+1\/\+1 |-1\/-1 |[a-z][a-z'\-]+ )?counters?\b/,
+      /\benters(?:\s+tapped)?\s+with\s+(?:a |an |\d+ |x |one |two |three |four |five |six |seven |eight |nine |ten )(?:\+1\/\+1 |-1\/-1 |[a-z][a-z'\-]+ )?counters?\b/,
     );
     return ettb ? { evidence: ettb[0] } : false;
   },
