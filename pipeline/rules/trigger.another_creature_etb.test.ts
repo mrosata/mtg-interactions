@@ -13,6 +13,10 @@ describe('trigger.another_creature_etb', () => {
     // dedupe, not a semantic change.
     ['whenever one or more nontoken creatures enter, you draw a card'],
     ['whenever one or more creatures you control enter the battlefield'],
+    // Regression (Lord Skitter, Sewer King; Obyra, Dreaming Duelist): tribal
+    // "another <Tribe>" frame — names a creature type instead of "creature".
+    ['whenever another rat you control enters, exile up to one target card from an opponent\'s graveyard'],
+    ['whenever another faerie you control enters, each opponent loses 1 life'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });
@@ -21,6 +25,11 @@ describe('trigger.another_creature_etb', () => {
     ['when __self__ enters, scry 2'],
     ['draw a card'],
     ['__self__ enters with a +1/+1 counter'],
+    // The new tribal arm must NOT fire on other permanent-type ETBs — those
+    // have their own trigger.another_<type>_etb tags.
+    ['whenever another artifact you control enters, draw a card'],
+    ['whenever another enchantment you control enters, scry 1'],
+    ['whenever another land you control enters, gain 1 life'],
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });

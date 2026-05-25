@@ -13,10 +13,13 @@ export const tagDef: TagDef = {
 // "target land [...] becomes a N/N [...] creature" — non-self land animation.
 // The structure is: "land" then optional filler (e.g. "you control") then
 // "becomes a N/N ... creature". Distinguished from `effect.is_manland` (which
-// uses __self__ self-reference) by requiring an external `(?:target|each|another)`
-// land qualifier or no qualifier — never starting with `__self__`.
+// uses __self__ self-reference OR "this land becomes" templating). The
+// `(?<!this )` lookbehind right before `lands?` rejects the manland self-
+// animation form ("this land becomes a 2/2 ..."), which belongs to
+// `effect.is_manland` — the Restless cycle (Bivouac, Cottage, Vinestalk, etc.)
+// all use this phrasing.
 const PATTERN =
-  /\b(?:target |another |each )?lands?\s+(?:[^.]{0,40}?\s+)?becomes?\s+(?:a |an )?\d+\/\d+\s+[^.]{0,30}?creature\b/;
+  /\b(?:target |another |each )?(?<!this )lands?\s+(?:[^.]{0,40}?\s+)?becomes?\s+(?:a |an )?\d+\/\d+\s+[^.]{0,30}?creature\b/;
 
 export const rule: Rule = {
   id: 'effect.animate_land',

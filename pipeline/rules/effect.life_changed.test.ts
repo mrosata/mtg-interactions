@@ -22,6 +22,11 @@ describe('effect.life_changed', () => {
     ['at the beginning of your end step, each opponent loses x life and you gain x life'],
     ['each opponent loses 2 life'],
     ['target opponent loses x life'],
+    // Regression (Rankle's Prank): modal frame with "each player" subject.
+    ['• each player loses 4 life'],
+    // Regression (Rankle's Prank, first-bullet form): em-dash modal header
+    // precedes the first bullet — no preceding period to anchor the leadin.
+    ['choose one or more — • each player loses 4 life. • each player sacrifices two creatures'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

@@ -29,7 +29,10 @@ const PATTERNS = [
   /\bwhen (?:you next|the next time you) cast\s+(?:a|an|one)?\s*(?:instant\s+(?:spell\s+)?or\s+sorcery|sorcery\s+(?:spell\s+)?or\s+instant|noncreature\s+spell)\b/,
   // Spell-anthem framings: "instant and sorcery spells you control have/get/cost X"
   // (Heartflame Duelist's "Instant and sorcery spells you control have lifelink").
-  /\b(?:instant\s+and\s+sorcery|sorcery\s+and\s+instant|noncreature)\s+spells?\s+you\s+control\s+(?:have|has|get|gets|cost)\b/,
+  // "you cast" added alongside "you control" — Mocking Sprite's cost-reduction
+  // frame ("instant and sorcery spells you cast cost {1} less") gates on the
+  // SAME spell axis (noncreature-spell casts) and should pair the same way.
+  /\b(?:instant\s+and\s+sorcery|sorcery\s+and\s+instant|noncreature)\s+spells?\s+you\s+(?:control|cast)\s+(?:have|has|get|gets|cost|costs)\b/,
 ];
 
 export const rule: Rule = {

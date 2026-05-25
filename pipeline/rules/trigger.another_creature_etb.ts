@@ -19,7 +19,16 @@ export const rule: Rule = {
     const m = t.match(
       /whenever (?:a |another |one or more (?:nontoken )?)?creatures?(?:\s+\w+){0,3}\s+enters?/,
     );
-    return m ? { evidence: m[0] } : false;
+    if (m) return { evidence: m[0] };
+    // Tribal arm: "whenever another <tribe> you control enters" (Lord Skitter
+    // Sewer King, Obyra Dreaming Duelist, and any tribal ETB lord). The next
+    // word after "another" names a creature TYPE, not "creature" itself. We
+    // exclude the other permanent-type words so we don't poach edges from the
+    // dedicated trigger.another_<type>_etb tags.
+    const tribal = t.match(
+      /whenever another\s+(?!(?:artifact|enchantment|land|planeswalker|battle|permanent|token)\b)[\w\-]+\s+(?:you control\s+)?enters?/,
+    );
+    return tribal ? { evidence: tribal[0] } : false;
   },
   nearMiss: { anchors: ['enters'], proximity: ['creature'], window: 6 },
 };

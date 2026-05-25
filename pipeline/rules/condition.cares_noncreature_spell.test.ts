@@ -14,6 +14,9 @@ describe('condition.cares_noncreature_spell', () => {
     // Spell-anthem framings — Heartflame Duelist
     ['instant and sorcery spells you control have lifelink'],
     ['noncreature spells you control cost {1} less to cast'],
+    // Regression (Mocking Sprite): "spells you cast cost" (cost reduction
+    // framed against the caster's own casts rather than control-of-spells).
+    ['instant and sorcery spells you cast cost {1} less to cast'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

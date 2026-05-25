@@ -7,6 +7,9 @@ describe('effect.exile_from_graveyard', () => {
     ['exile target card from a graveyard'],
     ['exile target creature card from a graveyard'],
     ["exile target card from target opponent's graveyard"],
+    // Regression (Lord Skitter, Sewer King): "from an opponent's graveyard"
+    // (indefinite "an" rather than "target") — surrogate for exile-each.
+    ["exile up to one target card from an opponent's graveyard"],
     // "from your graveyard" only counts as an effect when `target` qualifies it.
     ['exile up to two target cards from your graveyard'],
     ['exile target nonland card with mana value 3 or less from your graveyard'],

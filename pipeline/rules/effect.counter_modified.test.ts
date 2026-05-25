@@ -17,6 +17,9 @@ describe('effect.counter_modified', () => {
     ['put a number of +1/+1 counters equal to its power on each creature you control'], // Gruff Triplets
     ['put any number of -1/-1 counters on target creature'],
     ['put that many +1/+1 counters on'],
+    // Regression (Picnic Ruiner — Stolen Goodies): "distribute N counters
+    // among" — different verb from "put", same axis.
+    ['distribute three +1/+1 counters among any number of target creatures you control'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

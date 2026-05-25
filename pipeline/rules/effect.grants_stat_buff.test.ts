@@ -10,6 +10,10 @@ describe('effect.grants_stat_buff', () => {
     ['all creatures get +1/+1 and gain flying'],
     ['attacking creatures get +1/+0 until end of turn'],
     ['target attacking creature gets +2/+2 until end of turn'],
+    // Regression (Moonshaker Cavalry, Night of the Sweets' Revenge): X/X
+    // variable anthem — scales with a count.
+    ['creatures you control gain flying and get +x/+x until end of turn, where x is the number of creatures you control'],
+    ['creatures you control get +x/+x until end of turn, where x is the number of foods you control'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

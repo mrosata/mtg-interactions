@@ -14,8 +14,12 @@ export const tagDef: TagDef = {
 // "return target attacking creature to your hand",
 // "return up to two target creatures to their owners' hands".
 // Explicitly rejects "noncreature" and "creature card" (graveyard recursion).
+// The `(?![^.]*?\bfrom\s+(?:a|your|their|an\s+opponent'?s)\s+graveyard)`
+// guard rejects "return target creature ... from <a/your/their/an opponent's>
+// graveyard to ... hand" — that's reanimate-to-hand, covered by
+// `effect.return_from_graveyard_to_hand`, not bounce.
 const PATTERN_RETURN_OWN =
-  /\breturn(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+)(?:[\w\-]+[,\s]+){0,5}?creatures?\b(?!\s+card)\s[^.]*?\bto\s+(?:its\s+owner'?s|your|their\s+owners'?)\s+hands?\b/;
+  /\breturn(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+)(?:[\w\-]+[,\s]+){0,5}?creatures?\b(?!\s+card)(?![^.]*?\bfrom\s+(?:a|your|their|an\s+opponent'?s)\s+graveyards?)\s[^.]*?\bto\s+(?:its\s+owner'?s|your|their\s+owners'?)\s+hands?\b/;
 
 // Matches blink: "exile target creature, then return" or "exile target creature. return"
 const PATTERN_BLINK_OWN =

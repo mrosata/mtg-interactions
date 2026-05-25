@@ -24,6 +24,14 @@ describe('effect.draws_or_discards', () => {
     // Bullet point (modal cards).
     ['• discard a card, then draw a card'],
     ['• draw two cards'],
+    // Regression (Rankle's Prank): modal frame with non-"you" subject.
+    ['• each player discards two cards'],
+    // Regression (Rankle's Prank, first bullet — text after em-dash header).
+    ['choose one or more — • each player discards two cards. • each player loses 4 life.'],
+    // Regression (Lord Skitter's Blessing): "draw an additional card" frame.
+    ['you lose 1 life and you draw an additional card'],
+    // Regression (Malevolent Witchkite): variable-count "that many cards".
+    ['sacrifice any number of artifacts, enchantments, and/or tokens, then draw that many cards'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

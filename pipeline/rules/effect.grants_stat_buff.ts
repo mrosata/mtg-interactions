@@ -12,8 +12,11 @@ export const tagDef: TagDef = {
 
 // Matches anthem-style stat buffs: "[creatures|target X] get(s) +N/+N".
 // Only positive buffs — negative pumps (e.g. "-3/-3") read as combat tricks/removal.
+// `(?:\d+|x)` accepts variable-anthem buffs like Moonshaker Cavalry's "+X/+X
+// until end of turn, where X is the number of creatures you control" — same
+// anthem axis, just scaled by a count.
 const PATTERN =
-  /(?:creatures?|permanents?|attackers?|blockers?|target [a-z]+(?: [a-z]+)?)[^.]{0,40}? gets? \+\d+\/\+\d+/;
+  /(?:creatures?|permanents?|attackers?|blockers?|target [a-z]+(?: [a-z]+)?)[^.]{0,40}? gets? \+(?:\d+|x)\/\+(?:\d+|x)/;
 
 export const rule: Rule = {
   id: 'effect.grants_stat_buff',

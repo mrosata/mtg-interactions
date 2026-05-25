@@ -19,8 +19,12 @@ export const rule: Rule = {
     // Counter-type slot: +1/+1, -1/-1, or any single-word named counter type
     // (stun, charge, loyalty, time, ice, lore, fade, age, blood, etc.).
     // Both slots optional so the bare "put a counter on…" still matches.
+    // `distributes?` added to the verb slot for "distribute N +1/+1 counters
+    // among ..." (Picnic Ruiner — Stolen Goodies, Pridemalkin, etc.). Same
+    // counter-placement axis as "put" — the variable allocation just means the
+    // caster picks the recipients.
     const m = t.match(
-      /\b(?:puts?|places?|removes?) (?:(?:a |an |\d+ |x |that many |a number of |any number of |one |two |three |four |five |six |seven |eight |nine |ten )(?:additional |another )?)?(?:\+1\/\+1 |-1\/-1 |[a-z][a-z'\-]+ )?counters?\b/,
+      /\b(?:puts?|places?|removes?|distributes?) (?:(?:a |an |\d+ |x |that many |a number of |any number of |one |two |three |four |five |six |seven |eight |nine |ten )(?:additional |another )?)?(?:\+1\/\+1 |-1\/-1 |[a-z][a-z'\-]+ )?counters?\b/,
     );
     return m ? { evidence: m[0] } : false;
   },

@@ -18,7 +18,10 @@ export const tagDef: TagDef = {
 //     real effects say "exile target [card type] from your graveyard"; cost
 //     forms say "exile this card / a card / N cards from your graveyard:".
 //  3. Mass wipe of opponents' graveyards (e.g. Soul-Guide Lantern's sac ability).
-const FOREIGN_OR_GENERIC = /exile .+? from (?:a |target opponent's )?graveyard(?!s*\s*[:—])|exile .+? from graveyards/;
+// "an opponent's graveyard" (indefinite-article exile-an-opponent's) added
+// alongside `target opponent's` for cards like Lord Skitter, Sewer King
+// ("exile up to one target card from an opponent's graveyard").
+const FOREIGN_OR_GENERIC = /exile .+? from (?:a |an opponent's |target opponent's )?graveyard(?!s*\s*[:—])|exile .+? from graveyards/;
 const OWN_TARGETED = /exile (?:up to [\w-]+ |any number of )?target .+? from your graveyard/;
 const MASS_WIPE = /exile each opponent's graveyard/;
 

@@ -13,6 +13,9 @@ describe('effect.targeted_discard', () => {
     ['target opponent discards three cards'],
     // Each-opponent variant
     ['each opponent discards a card'],
+    // Regression (Rankle's Prank): "each player discards" — broader symmetric
+    // form that still forces opponents to discard.
+    ['each player discards two cards'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

@@ -18,6 +18,9 @@ describe('effect.bounce_creature', () => {
     ['return target artifact to its owner\'s hand'],
     ['return target creature card from your graveyard'],
     ['destroy target creature'],
+    // Regression (Neva, Stalked by Nightmares): "creature or enchantment card
+    // from your graveyard to your hand" is graveyard recursion, not a bounce.
+    ['return target creature or enchantment card from your graveyard to your hand'],
   ])('does not match: %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });

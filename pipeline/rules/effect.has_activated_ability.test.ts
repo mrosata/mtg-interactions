@@ -49,12 +49,34 @@ describe('effect.has_activated_ability', () => {
     expect(rule.matchCard!(card({ oracleText }))).toBe(false);
   });
 
-  it('does not match non-creatures even if they have activated abilities', () => {
-    // Glaring Spotlight-style artifact with an activated ability
+  // Regression (Prophetic Prism, and the broader non-creature {T}: activation
+  // family): the rule originally scoped to creatures only, missing artifact /
+  // enchantment / land / planeswalker activations. Activated-ability payoffs
+  // (Training Grounds, Mishra/Goldspan, Inspiring Statuary) care about ALL
+  // permanent-type activations, not just creatures.
+  it.each([
+    // Prophetic Prism — tap-cost mana fixing on a colorless artifact
+    [['Artifact'], 'Artifact', '{1}, {T}: Add one mana of any color.'],
+    // Glaring Spotlight — artifact sacrifice activation
+    [['Artifact'], 'Artifact', '{2}, Sacrifice this artifact: Creatures you control gain hexproof until end of turn.'],
+    // Static Discharge-style enchantment activation
+    [['Enchantment'], 'Enchantment', '{2}{R}: This enchantment deals 1 damage to any target.'],
+    // Manland-shaped activation (Restless Bivouac creature-becoming activation)
+    [['Land'], 'Land', '{1}{R}{W}: This land becomes a 2/2 red and white Ox creature until end of turn. It\'s still a land.'],
+    // Planeswalker loyalty abilities use ±N: format, but a non-loyalty activated
+    // ability with a real mana cost should still fire (e.g. some PWs and
+    // legendary planeswalker variants).
+    [['Planeswalker'], 'Legendary Planeswalker — Jace', '{2}{U}, {T}: Draw a card.'],
+  ])('matches non-creature permanents with activated abilities: types=%s', (types, typeLine, oracleText) => {
+    expect(rule.matchCard!(card({ types: types as string[], typeLine, oracleText }))).toBeTruthy();
+  });
+
+  it('does not match instants or sorceries (not permanents)', () => {
+    // Spells aren't permanents — their "costs" are spell costs, not activations.
     const c = card({
-      types: ['Artifact'],
-      typeLine: 'Artifact',
-      oracleText: '{2}, Sacrifice this artifact: Creatures you control gain hexproof until end of turn.',
+      types: ['Instant'],
+      typeLine: 'Instant',
+      oracleText: '{2}{U}: Counter target spell.',
     });
     expect(rule.matchCard!(c)).toBe(false);
   });

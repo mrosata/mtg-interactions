@@ -29,6 +29,9 @@ const PATTERNS = [
   /\btarget (?:player|opponent) discards?\b/,
   // Each-opponent variant.
   /\beach opponent discards?\b/,
+  // "Each player" symmetric variant (Rankle's Prank). The caster also discards,
+  // but the OPPONENT discards too — the disruption axis is still served.
+  /\beach player discards?\b/,
   // Thoughtseize shape: the "reveal ... that player discards that card" pair
   // produces the unique "that player discards" phrasing — a strong anchor.
   /\bthat player discards that card\b/,

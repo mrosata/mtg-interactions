@@ -17,6 +17,11 @@ describe('effect.animate_land', () => {
   it.each([
     // Self-animate via activated ability — that's effect.is_manland, not animate_land
     ['{2}{r}: __self__ becomes a 4/4 creature with haste until end of turn'],
+    // Regression (Restless cycle — Restless Bivouac, Restless Cottage, etc.):
+    // manlands templating uses "this land becomes" rather than __self__. Still
+    // self-animation, still belongs to effect.is_manland, not animate_land.
+    ['{1}{r}{w}: this land becomes a 2/2 red and white ox creature until end of turn. it\'s still a land'],
+    ['{2}{b}{g}: this land becomes a 4/4 black and green horror creature until end of turn. it\'s still a land'],
     // Tutor
     ['search your library for a land card'],
     // Land destruction

@@ -1017,3 +1017,335 @@ When this enchantment is put into a graveyard from the battlefield, scry 2.
   - **What's wrong:** Recurring pattern — `has_activated_ability` is creature-scoped and misses mana-cost activations on non-creature permanents. "{2}{W}: Sacrifice this enchantment" is a textbook activated ability on an enchantment.
   - **Evidence vs reality:** literal "{2}{W}: Sacrifice this enchantment."
   - **Suggested fix:** broaden `effect.has_activated_ability` to fire on any non-land permanent with a `cost: effect` line (currently scoped to creatures per known recurring pattern).
+
+
+---
+
+## Hopeless Nightmare  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Enchantment
+**Mana cost:** {B}
+
+**Oracle text:**
+
+```
+When this enchantment enters, each opponent discards a card and loses 2 life.
+When this enchantment is put into a graveyard from the battlefield, scry 2.
+{2}{B}: Sacrifice this enchantment.
+```
+
+**Current tags:** `effect.life_changed`, `effect.sacrifice_enchantment`, `effect.scry`, `effect.targeted_discard`, `trigger.enchantment_leaves_battlefield`, `trigger.self_etb`
+
+### Issues
+
+- **missing**: `effect.has_activated_ability`
+  - **What's wrong:** Same recurring pattern as Hopeful Vigil — `has_activated_ability` is creature-scoped and misses mana-cost activations on non-creature permanents. "{2}{B}: Sacrifice this enchantment" is a textbook activated ability on an enchantment.
+  - **Evidence vs reality:** literal "{2}{B}: Sacrifice this enchantment."
+  - **Suggested fix:** see Hopeful Vigil — broaden `effect.has_activated_ability` to any non-land permanent.
+
+---
+
+## Horned Loch-Whale // Lagoon Breach  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Whale // Instant — Adventure
+**Mana cost:** {4}{U}{U} // {1}{U}
+
+**Oracle text:**
+
+```
+Flash
+Ward {2}
+This creature enters tapped unless it's your turn.
+
+The owner of target attacking creature you don't control puts it on their choice of the top or bottom of their library.
+```
+
+**Current tags:** `effect.adventure_card`, `effect.cast_noncreature_spell`
+
+### Issues
+
+- **missing**: no `effect.has_flash` exists
+  - **What's wrong:** Coverage gap — no catalog tag for the Flash printed-intrinsic keyword. Flash is on dozens of Standard cards (creatures, artifacts, enchantments) and gates a "can be cast at instant speed" axis that pairs naturally with combat-trick / control archetypes.
+  - **Evidence vs reality:** literal "Flash" in keywords list.
+  - **Suggested fix:** add `effect.has_flash` paralleling `effect.has_haste` / `effect.has_vigilance`.
+
+- **missing**: no `effect.has_ward` exists
+  - **What's wrong:** Coverage gap — no catalog tag for the Ward keyword family. Ward gates a "targeted removal-tax" axis used heavily in midrange.
+  - **Evidence vs reality:** literal "Ward {2}" in keywords / oracle text.
+  - **Suggested fix:** add `effect.has_ward` (with metadata.cost for the ward amount, optionally).
+
+- **missing**: no tag for "tuck to top/bottom of library" exists
+  - **What's wrong:** Coverage gap — "puts it on their choice of the top or bottom of their library" is a soft-bounce / tuck removal axis distinct from `effect.bounce_creature` (which returns to hand). Family: Whelming Wave variants, Memory Lapse, Condescend, etc.
+  - **Evidence vs reality:** literal "puts it on their choice of the top or bottom of their library".
+  - **Suggested fix:** add `effect.tuck_to_library` — only worth doing if more Standard cards use the phrasing (low priority).
+
+---
+
+## Howling Galefang  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Beast
+**Mana cost:** {2}{G}{G}
+
+**Oracle text:**
+
+```
+Vigilance
+This creature has haste as long as you own a card in exile that has an Adventure.
+```
+
+**Current tags:** `condition.adventure_matters`, `effect.grants_haste`
+
+### Issues
+
+- **missing**: `effect.has_vigilance`
+  - **What's wrong:** Printed Vigilance keyword (in `keywords: ["Vigilance"]`) didn't tag. Standard `has_<keyword>` miss.
+  - **Evidence vs reality:** literal "Vigilance" on its own line in oracle text and listed in keywords.
+  - **Suggested fix:** verify `effect.has_vigilance` regex anchors on a standalone keyword line, not on grant clauses. (May be the recurring "keyword-grants leaking" rule with the opposite bug — failing to fire on intrinsic.)
+
+---
+
+## Hylda of the Icy Crown  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Legendary Creature — Human Warlock
+**Mana cost:** {2}{W}{U}
+
+**Oracle text:**
+
+```
+Whenever you tap an untapped creature an opponent controls, you may pay {1}. When you do, choose one —
+• Create a 4/4 white and blue Elemental creature token.
+• Put a +1/+1 counter on each creature you control.
+• Scry 2, then draw a card.
+```
+
+**Current tags:** `effect.counter_modified`, `effect.create_creature_token`, `effect.create_token`, `effect.draws_or_discards`, `effect.plus_one_counter`, `effect.scry`, `effect.tap`
+
+### Issues
+
+- **wrong-axis (false-positive)**: `effect.tap`
+  - **What's wrong:** Hylda doesn't tap anything — the tap is in the trigger condition ("Whenever you tap an untapped creature..."). The rule's evidence "tap an untapped creature" is from the trigger clause, not from an effect that does the tapping.
+  - **Evidence vs reality:** evidence was `"tap an untapped creature"`, but that phrase is the *trigger* (an event Hylda watches for), not an effect Hylda produces. Effect-tap rules should require the tapping to be in the consequence side (e.g. "tap target X").
+  - **Suggested fix:** narrow `effect.tap` regex to exclude `whenever you tap ...` and similar trigger-side clauses. Anchor on `\btap target\b` / `\btap up to\b` instead of bare `tap an?`.
+
+- **missing**: `trigger.tapped_or_untapped`
+  - **What's wrong:** "Whenever you tap an untapped creature an opponent controls" is the canonical Hylda/melee-trigger form. The catalog tag exists and describes exactly this event.
+  - **Evidence vs reality:** literal "whenever you tap an untapped creature an opponent controls".
+  - **Suggested fix:** ensure `trigger.tapped_or_untapped` matches `whenever you tap` (active-voice "you tap"), not just `becomes tapped` (passive-voice).
+
+---
+
+## Icewrought Sentry  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Elemental Soldier
+**Mana cost:** {2}{U}
+
+**Oracle text:**
+
+```
+Vigilance
+Whenever this creature attacks, you may pay {1}{U}. When you do, tap target creature an opponent controls.
+Whenever you tap an untapped creature an opponent controls, this creature gets +2/+1 until end of turn.
+```
+
+**Current tags:** `effect.grants_stat_buff`, `effect.tap`, `trigger.attack_or_block`
+
+### Issues
+
+- **missing**: `effect.has_vigilance`
+  - **What's wrong:** Printed Vigilance keyword (in `keywords: ["Vigilance"]`) didn't tag. Same miss as Howling Galefang.
+  - **Evidence vs reality:** literal "Vigilance" on first line of oracle text.
+  - **Suggested fix:** see Howling Galefang — same `has_vigilance` regex issue.
+
+- **missing**: `trigger.tapped_or_untapped`
+  - **What's wrong:** "Whenever you tap an untapped creature an opponent controls" — same Hylda-shaped trigger phrasing.
+  - **Evidence vs reality:** literal "whenever you tap an untapped creature an opponent controls".
+  - **Suggested fix:** see Hylda of the Icy Crown.
+
+---
+
+## Imodane, the Pyrohammer  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Legendary Creature — Human Knight
+**Mana cost:** {2}{R}{R}
+
+**Oracle text:**
+
+```
+Whenever an instant or sorcery spell you control that targets only a single creature deals damage to that creature, Imodane deals that much damage to each opponent.
+```
+
+**Current tags:** `trigger.damage_dealt`
+
+### Issues
+
+- **missing**: `effect.deals_damage`
+  - **What's wrong:** Imodane literally deals damage to each opponent as the consequence of the trigger. The rule fired on the trigger clause but not on the effect clause.
+  - **Evidence vs reality:** literal "__SELF__ deals that much damage to each opponent".
+  - **Suggested fix:** ensure `effect.deals_damage` matches `__self__ deals .* damage to (each opponent|target ...)` even when the damage amount is variable ("that much damage").
+
+- **missing**: `condition.cares_noncreature_spell`
+  - **What's wrong:** The trigger explicitly gates on an instant or sorcery spell — a spells-matter payoff. Per recurring pattern in skill notes ("`condition.cares_noncreature_spell` misses ordinal/per-turn qualifiers"), this card's "whenever an instant or sorcery spell you control ... deals damage" framing isn't matching either.
+  - **Evidence vs reality:** literal "whenever an instant or sorcery spell you control that targets only a single creature deals damage".
+  - **Suggested fix:** broaden `condition.cares_noncreature_spell` to match `whenever an? (instant or sorcery|noncreature) spell you control` patterns regardless of the post-clause (deals damage / resolves / etc.).
+
+---
+
+## Ingenious Prodigy  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Human Wizard
+**Mana cost:** {X}{U}
+
+**Oracle text:**
+
+```
+Skulk (This creature can't be blocked by creatures with greater power.)
+This creature enters with X +1/+1 counters on it.
+At the beginning of your upkeep, if this creature has one or more +1/+1 counters on it, you may remove a +1/+1 counter from it. If you do, draw a card.
+```
+
+**Current tags:** `condition.cares_plus_one_counter`, `condition.has_x_in_cost`, `effect.counter_modified`, `effect.draws_or_discards`
+
+### Issues
+
+- **missing**: `effect.plus_one_counter`
+  - **What's wrong:** "This creature enters with X +1/+1 counters on it" is the canonical ETB-with-counters phrasing. The tagDef description explicitly includes "ETB-with" as one of the matched shapes.
+  - **Evidence vs reality:** literal "This creature enters with X +1/+1 counters on it".
+  - **Suggested fix:** verify `effect.plus_one_counter` covers the `enters with (X|N|a) \+1/\+1 counter` phrasing — likely missing the X-variable case.
+
+---
+
+## Into the Fae Court  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Sorcery
+**Mana cost:** {3}{U}{U}
+
+**Oracle text:**
+
+```
+Draw three cards. Create a 1/1 blue Faerie creature token with flying and "This token can block only creatures with flying."
+```
+
+**Current tags:** `condition.cares_evasion`, `effect.cast_noncreature_spell`, `effect.create_creature_token`, `effect.create_token`, `effect.draws_or_discards`, `effect.grants_evasion`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **false-positive**: `condition.cares_evasion`
+  - **What's wrong:** The tag's description says "References creatures with flying, menace, or intimidate as a payoff group" — but this card's "creatures with flying" reference is inside the *token's* blocking-restriction clause ("This token can block only creatures with flying"). It's not a payoff group for the caster; it's a defensive restriction on the produced token.
+  - **Evidence vs reality:** evidence was `"creatures with flying"`, but that substring sits inside a token's blocking restriction — not a "Whenever a creature with flying attacks" / "Creatures you control with flying get +X/+X" payoff pattern.
+  - **Suggested fix:** narrow `condition.cares_evasion` to exclude matches inside token grant clauses, especially blocking restrictions (`can(?:'t| only) block`).
+
+---
+
+## Johann's Stopgap  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Sorcery
+**Mana cost:** {3}{U}
+
+**Oracle text:**
+
+```
+Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)
+This spell costs {2} less to cast if it's bargained.
+Return target nonland permanent to its owner's hand. Draw a card.
+```
+
+**Current tags:** `condition.bargain`, `effect.bounce_artifact`, `effect.bounce_creature`, `effect.bounce_enchantment`, `effect.bounce_planeswalker`, `effect.cast_noncreature_spell`, `effect.cost_reduction`, `effect.draws_or_discards`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: `effect.bounce_or_blink`
+  - **What's wrong:** "Return target nonland permanent to its owner's hand" is the textbook untyped-bounce phrasing — exactly what the `effect.bounce_or_blink` tagDef description names ("Returns a permanent to hand without type restriction"). The four typed bounces all fired but the umbrella didn't.
+  - **Evidence vs reality:** literal "Return target nonland permanent to its owner's hand".
+  - **Suggested fix:** verify `effect.bounce_or_blink` rule actually matches `return target (?:nonland )?permanent to .* hand`. Currently it seems scoped to a narrower phrasing.
+
+---
+
+## Kellan's Lightblades  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Instant
+**Mana cost:** {1}{W}
+
+**Oracle text:**
+
+```
+Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)
+Kellan's Lightblades deals 3 damage to target attacking or blocking creature. If this spell was bargained, destroy that creature instead.
+```
+
+**Current tags:** `condition.bargain`, `effect.cast_noncreature_spell`, `effect.deals_damage`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: `effect.destroy_creature`
+  - **What's wrong:** "destroy that creature instead" is a clean conditional destroy. The conditional ("if this spell was bargained") shouldn't suppress the tag — the effect is still in the card's capability surface.
+  - **Evidence vs reality:** literal "destroy that creature instead".
+  - **Suggested fix:** verify `effect.destroy_creature` matches `destroy (that|target) creature` even under an `if ... instead` conditional frame.
+
+---
+
+## Leaping Ambush  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Instant
+**Mana cost:** {G}
+
+**Oracle text:**
+
+```
+Target creature gets +1/+3 and gains reach until end of turn. Untap it.
+```
+
+**Current tags:** `effect.cast_noncreature_spell`, `effect.grants_reach`, `effect.grants_stat_buff`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: `effect.untap`
+  - **What's wrong:** "Untap it" is a direct untap effect (the target creature from the prior sentence). The pronoun-target form is the miss — likely the rule requires "untap target X" with an explicit target.
+  - **Evidence vs reality:** literal "Untap it." as a standalone sentence following a "target creature" reference.
+  - **Suggested fix:** broaden `effect.untap` to match `untap (it|that|them)\.` when an antecedent "target" reference appears earlier in the clause.
+
+
+---
+
+## Not Dead After All  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Instant
+**Mana cost:** {B}
+
+**Oracle text:**
+
+```
+Until end of turn, target creature you control gains "When this creature dies, return it to the battlefield tapped under its owner's control, then create a Wicked Role token attached to it." (Enchanted creature gets +1/+1. When this token is put into a graveyard, each opponent loses 1 life.)
+```
+
+**Current tags:** `effect.cast_noncreature_spell`, `effect.create_role`, `effect.create_token`, `effect.is_instant_or_sorcery`, `trigger.creature_dies`
+
+### Issues
+
+- **missing**: `effect.reanimate`
+  - **What's wrong:** Card grants a self-reanimation trigger ("when this creature dies, return it to the battlefield") but reanimate tag did not fire.
+  - **Evidence vs reality:** "return it to the battlefield tapped under its owner's control" matches the reanimate definition (return card to battlefield).
+  - **Suggested fix:** broaden `effect.reanimate` regex to match "return it/that creature to the battlefield" inside granted-ability quotes.
+
+---
+
+## Picklock Prankster // Free the Fae  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Faerie Rogue // Instant — Adventure
+**Mana cost:** {1}{U} // {1}{U}
+
+**Oracle text:**
+
+```
+Flying, vigilance
+
+Mill four cards. Then put an instant, sorcery, or Faerie card from among the milled cards into your hand.
+```
+
+**Current tags:** `condition.cares_tribe.faerie`, `effect.adventure_card`, `effect.cast_noncreature_spell`, `effect.has_evasion_intrinsic`, `effect.mill`
+
+### Issues
+
+- **missing**: `effect.has_vigilance`
+  - **What's wrong:** Creature has vigilance on its keyword line but the intrinsic tag did not fire.
+  - **Evidence vs reality:** keyword line is "Flying, vigilance" — `has_evasion_intrinsic` correctly caught flying, but vigilance was dropped.
+  - **Suggested fix:** verify `effect.has_vigilance` regex matches comma-joined keyword lines ("flying, vigilance").
