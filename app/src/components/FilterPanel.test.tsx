@@ -64,6 +64,20 @@ describe('FilterPanel', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ name: undefined }));
   });
 
+  it('emits filter object when a rarity is toggled', () => {
+    const onChange = vi.fn();
+    render(<FilterPanel value={{}} onChange={onChange} cards={[]} tagCatalog={new Map()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'rare' }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ rarities: ['rare'] }));
+  });
+
+  it('removes a rarity from the filter when toggled off', () => {
+    const onChange = vi.fn();
+    render(<FilterPanel value={{ rarities: ['rare', 'mythic'] }} onChange={onChange} cards={[]} tagCatalog={new Map()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'rare' }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ rarities: ['mythic'] }));
+  });
+
   it('mutes a theme that would yield zero results given current filters', () => {
     const cards: Card[] = [
       makeCard({ oracleId: 'a', tags: [{ tagId: 'theme.tokens', axis: 'effect', evidence: '' }] }),

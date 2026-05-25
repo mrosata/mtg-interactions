@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Filter } from '../lib/filter';
 import { applyFilter } from '../lib/filter';
-import type { Card, Color, TagDef } from '@shared/types';
+import type { Card, Color, Rarity, TagDef } from '@shared/types';
 import { STANDARD_SETS } from '@shared/sets';
 import { useActiveDeck } from '../stores/deckStore';
 import { useGraphStore } from '../stores/graphStore';
@@ -16,6 +16,14 @@ const COLOR_STYLES: Record<Color, string> = {
   B: 'bg-neutral-800 text-neutral-300 border-neutral-700',
   R: 'bg-red-100 text-red-900 border-red-200',
   G: 'bg-emerald-100 text-emerald-900 border-emerald-200',
+};
+
+const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'mythic'];
+const RARITY_STYLES: Record<Rarity, { letter: string; on: string }> = {
+  common: { letter: 'C', on: 'bg-neutral-800 text-neutral-200 border-neutral-600' },
+  uncommon: { letter: 'U', on: 'bg-gradient-to-br from-slate-700 to-slate-900 text-slate-200 border-slate-500' },
+  rare: { letter: 'R', on: 'bg-gradient-to-br from-amber-950 to-stone-950 text-amber-300 border-amber-700' },
+  mythic: { letter: 'M', on: 'bg-gradient-to-br from-orange-950 to-stone-950 text-orange-300 border-orange-700' },
 };
 
 type Props = {
@@ -50,6 +58,14 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
     onChange({
       ...value,
       tags: tags.includes(id) ? tags.filter((t) => t !== id) : [...tags, id],
+    });
+  };
+
+  const toggleRarity = (r: Rarity) => {
+    const rarities = value.rarities ?? [];
+    onChange({
+      ...value,
+      rarities: rarities.includes(r) ? rarities.filter((x) => x !== r) : [...rarities, r],
     });
   };
 
@@ -146,6 +162,30 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
                 className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold transition ${COLOR_STYLES[c]} ${on ? 'ring-2 ring-amber-400/70' : 'opacity-30 hover:opacity-60'}`}
               >
                 {c}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+          Rarity
+        </label>
+        <div className="mt-2 flex gap-1.5">
+          {RARITIES.map((r) => {
+            const on = value.rarities?.includes(r) ?? false;
+            const style = RARITY_STYLES[r];
+            return (
+              <button
+                key={r}
+                type="button"
+                aria-label={r}
+                aria-pressed={on}
+                onClick={() => toggleRarity(r)}
+                className={`flex h-6 min-w-6 items-center justify-center rounded border px-1.5 text-[11px] font-bold transition ${style.on} ${on ? '' : 'opacity-30 hover:opacity-60'}`}
+              >
+                {style.letter}
               </button>
             );
           })}
