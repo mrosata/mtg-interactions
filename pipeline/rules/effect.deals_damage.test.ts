@@ -37,4 +37,15 @@ describe('effect.deals_damage', () => {
   ])('does not match (triggers, prevented damage, other creatures): %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });
+
+  // Regression: Food Fight — grants an activated ability whose effect is "it
+  // deals damage...". The "it" refers to the host artifact, scoped via the
+  // ": " separator that follows the activated-ability cost.
+  it.each([
+    ['artifacts you control have "{2}, sacrifice this artifact: it deals damage to any target equal to 1 plus the number of permanents you control"'],
+    ['{t}, sacrifice this artifact: it deals 2 damage to any target'],
+    ['{r}: it deals x damage to target creature'],
+  ])('matches granted-ability "it deals damage" inside quoted text: %s', (text) => {
+    expect(rule.match!(text)).toBeTruthy();
+  });
 });

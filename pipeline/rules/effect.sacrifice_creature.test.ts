@@ -20,6 +20,11 @@ describe('effect.sacrifice_creature', () => {
     ['sacrifice a land'],
     ['destroy target creature'],
     ['exile target creature'],
+    // Regression: Faunsbane Troll — "sacrifice an aura attached to this
+    // creature" sacrifices the Aura, not the creature. The creature noun
+    // appears only as a modifier on the aura.
+    ['{1}, sacrifice an aura attached to this creature: this creature fights target creature you don\'t control'],
+    ['sacrifice an aura attached to a creature'],
   ])('does not match: %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });

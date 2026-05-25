@@ -14,6 +14,9 @@ describe('effect.return_from_graveyard_to_hand', () => {
     ['return two target creature cards from your graveyard to your hand'],
     // opponent's graveyard
     ["return target creature card from an opponent's graveyard to your hand"],
+    // Regression: Edgewall Inn — "card that has an Adventure" modifier
+    // between the noun and the "from your graveyard" clause.
+    ['return target card that has an adventure from your graveyard to your hand'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

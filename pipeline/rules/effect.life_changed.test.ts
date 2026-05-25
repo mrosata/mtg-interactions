@@ -16,6 +16,12 @@ describe('effect.life_changed', () => {
     ['{t}: you gain 1 life'],
     // Sequential / conjunction frames.
     ['draw a card, then you gain 2 life'],
+    // Regression: Eriette of the Charmed Apple — "each opponent loses X life
+    // and you gain X life" pair. Subject is "each opponent", amount is the
+    // letter X (variable), not an integer.
+    ['at the beginning of your end step, each opponent loses x life and you gain x life'],
+    ['each opponent loses 2 life'],
+    ['target opponent loses x life'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

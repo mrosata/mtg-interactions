@@ -562,3 +562,159 @@ Create a 1/1 white Human creature token and a Food token. (Then exile this card.
   - **What's wrong:** "you may sacrifice an artifact, enchantment, or token" — `sacrifice_artifact` fired but `sacrifice_enchantment` did not. The rule description explicitly says it "Includes broad 'sacrifice a permanent' phrasing" and "an enchantment" in a multi-type sac list, but the rule may anchor on `sacrifice (a |an )?enchantment` specifically and miss the "or enchantment" middle position.
   - **Evidence vs reality:** literal "sacrifice an artifact, enchantment, or token".
   - **Suggested fix:** verify `sacrifice_enchantment` anchor accepts comma-separated multi-type lists (`sacrifice .*,? enchantment,? .*`). Same pattern for the artifact-listed-with-enchantment-or-token Bargain phrasing.
+
+---
+
+## Eerie Interference  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Instant
+**Mana cost:** {2}{W}
+
+**Oracle text:**
+
+```
+Prevent all damage that would be dealt to you and creatures you control this turn by creatures.
+```
+
+**Current tags:** `effect.cast_noncreature_spell`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: no `effect.prevent_damage` (Fog-family) tag exists
+  - **What's wrong:** Fog-style damage prevention spells are a recurring archetype (Holy Day, Healing Salve, Fog, Eerie Interference, Fog Bank statics, etc.) but no catalog entry covers them. Coverage gap.
+  - **Evidence vs reality:** oracle text is "Prevent all damage that would be dealt to you and creatures you control this turn by creatures" — textbook fog. The rule shape is "prevent (all|the next N) damage that would be dealt to (you|target [creature|player])".
+  - **Suggested fix:** author a new `effect.prevent_damage` rule; pairsWith would target `trigger.damage_dealt` and `effect.deals_damage` as hate/answer relationships.
+
+---
+
+## Ego Drain  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Sorcery
+**Mana cost:** {B}
+
+**Oracle text:**
+
+```
+Target opponent reveals their hand. You choose a nonland card from it. That player discards that card. If you don't control a Faerie, exile a card from your hand.
+```
+
+**Current tags:** `condition.cares_tribe.faerie`, `effect.cast_noncreature_spell`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: no `effect.targeted_discard` (hand-attack family) tag exists
+  - **What's wrong:** Hand-attack spells (Duress / Thoughtseize / Distress / Ego Drain) are a recurring archetype but no catalog entry covers them. The existing `effect.draws_or_discards` is described as draw-or-self-discard (loot) — opponent-discard is a different axis (disruption, not card advantage).
+  - **Evidence vs reality:** oracle reads "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card." The rule shape is "target opponent (reveals their hand)?... discards" with a self-discard exclusion.
+  - **Suggested fix:** author `effect.targeted_discard`; pairsWith `condition.cares_graveyard` (mill/discard graveyard fuel) and any future `effect.empty_hand` payoffs.
+- **missing**: no `effect.exile_from_hand` tag exists for the "exile a card from your hand" cost/penalty
+  - **What's wrong:** Self-exile-from-hand is a recurring resource cost (Ego Drain, Faerie Mastermind, etc.) and a delirium/exile-pile enabler, but no tag captures it.
+  - **Suggested fix:** consider authoring `effect.exile_from_hand` if the corpus has enough instances (already flagged in past audits — exile-as-resource axis is a known gap per skill notes).
+
+---
+
+## Elvish Archivist  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Elf Artificer
+**Mana cost:** {1}{G}
+
+**Oracle text:**
+
+```
+Whenever one or more artifacts you control enter, put two +1/+1 counters on this creature. This ability triggers only once each turn.
+Whenever one or more enchantments you control enter, draw a card. This ability triggers only once each turn.
+```
+
+**Current tags:** `condition.cares_artifacts`, `condition.cares_enchantments`, `effect.draws_or_discards`, `effect.plus_one_counter`
+
+### Issues
+
+- **missing**: no `trigger.another_artifact_etb` / `trigger.another_enchantment_etb` tags exist
+  - **What's wrong:** The catalog has `trigger.another_creature_etb` and `trigger.self_etb`, but no parallel tags for non-creature permanent ETB triggers (artifact/enchantment/land/planeswalker). Cards like Elvish Archivist and the "enchantments-matter" rares need these to participate in the trigger axis of the graph.
+  - **Evidence vs reality:** oracle has two distinct "whenever one or more {artifacts|enchantments} you control enter" triggers. The condition tags (`cares_artifacts`, `cares_enchantments`) fire correctly, but the trigger axis is invisible.
+  - **Suggested fix:** author `trigger.another_artifact_etb`, `trigger.another_enchantment_etb` (and ideally `trigger.another_land_etb`, `trigger.another_planeswalker_etb` for parity). Pairs with the existing `cares_*` conditions and with effects that create those permanent types.
+
+---
+
+## Embereth Veteran  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Human Knight
+**Mana cost:** {R}
+
+**Oracle text:**
+
+```
+{1}, Sacrifice this creature: Create a Young Hero Role token attached to another target creature.
+```
+
+**Current tags:** `effect.create_token`, `effect.has_activated_ability`, `effect.sacrifice_creature`
+
+### Issues
+
+- **missing**: no `effect.create_role` tag exists
+  - **What's wrong:** The catalog has typed token creators for `effect.create_food`, `effect.create_treasure`, `effect.create_clue`, but no parallel `effect.create_role`. Roles are a WOE/Eldraine theme with their own subtype matter (`condition.cares_subtype.role` already exists, but has no symmetric effect tag to pair with).
+  - **Evidence vs reality:** oracle is "Create a Young Hero Role token attached to another target creature" — recurring Role-creator pattern across Eldraine block (Beanstalk Wurm, Embereth Veteran, Eriette's Tempting Apple, etc.).
+  - **Suggested fix:** author `effect.create_role`, pairsWith `condition.cares_subtype.role` and likely `condition.cares_subtype.aura` (Roles are Auras).
+
+---
+
+## Eriette of the Charmed Apple  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Legendary Creature — Human Warlock
+**Mana cost:** {1}{W}{B}
+
+**Oracle text:**
+
+```
+Each creature that's enchanted by an Aura you control can't attack you or planeswalkers you control.
+At the beginning of your end step, each opponent loses X life and you gain X life, where X is the number of Auras you control.
+```
+
+**Current tags:** `condition.cares_subtype.aura`
+
+### Issues
+
+- **missing**: known coverage gap — `trigger.beginning_of_end_step` (phase/step triggers axis is absent per skill notes)
+  - **What's wrong:** "At the beginning of your end step" is a recurring trigger across Standard but no tag captures it. Coverage gap, not card-specific.
+
+---
+
+## Experimental Confectioner  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Human Peasant
+**Mana cost:** {2}{B}
+
+**Oracle text:**
+
+```
+When this creature enters, create a Food token.
+Whenever you sacrifice a Food, create a 1/1 black Rat creature token with "This token can't block."
+```
+
+**Current tags:** `effect.create_creature_token`, `effect.create_food`, `effect.create_token`, `trigger.attack_or_block`, `trigger.self_etb`
+
+### Issues
+
+- **missing**: no `trigger.permanent_sacrificed` axis exists
+  - **What's wrong:** "Whenever you sacrifice a Food" is the aristocrats trigger pattern (whenever you sacrifice a creature/artifact/etc.). No catalog tag covers it. Coverage gap.
+  - **Suggested fix:** author `trigger.you_sacrifice_creature` / `trigger.you_sacrifice_artifact` (typed parallel to `creature_leaves_battlefield`), or a single `trigger.permanent_sacrificed` with optional type metadata. Pairs with the existing `effect.sacrifice_*` family.
+
+---
+
+## Feed the Cauldron  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Instant
+**Mana cost:** {2}{B}
+
+**Oracle text:**
+
+```
+Destroy target creature with mana value 3 or less. If it's your turn, create a Food token.
+```
+
+**Current tags:** `effect.cast_noncreature_spell`, `effect.create_food`, `effect.create_token`, `effect.destroy_creature`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: no `condition.cares_low_mana_value` tag exists
+  - **What's wrong:** Catalog has `condition.cares_high_mana_value` (gates on mv ≥ 4 spells) but no parallel for the recurring "destroy/exile/counter target creature/spell with mana value N or less" axis. Cards like Feed the Cauldron, Cut Down, Bloodtithe Harvester's deal-2-to-creature-with-mv-3-or-less clause, Cast Down, etc. all sit on this axis.
+  - **Suggested fix:** author `condition.cares_low_mana_value`; pairsWith `effect.destroy_creature`, `effect.counterspell`, `effect.exile_creature` as the typical "small removal" payoff axis.

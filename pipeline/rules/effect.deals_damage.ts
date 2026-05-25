@@ -24,10 +24,23 @@ const SELF = '(?:__self__|this (?:room|creature|artifact|enchantment|land|perman
 // All three are EFFECT shapes (the card actually deals damage). Trigger-on-
 // damage phrasings ("whenever X deals damage") deliberately don't match —
 // they describe a response to damage, not a damage-dealing effect.
+//
+// `IT` (granted-ability subject) is scoped via `(?<=: )` positive lookbehind —
+// the ": " is the activated-ability separator that distinguishes Food Fight
+// /Goblin Bombardment-style "{cost}, sacrifice X: it deals damage..." from
+// the token-create-then-it case ("create a 2/2 token. it deals 2 damage"),
+// which is preceded by a period instead.
+const IT = '(?<=: )it';
+const SUBJ = `(?:${SELF}|${IT})`;
+
 const PATTERNS = [
-  new RegExp(`\\b${SELF} deals \\d+ (?:combat )?damage\\b`),
-  new RegExp(`\\b${SELF} deals x (?:combat )?damage\\b`),
-  new RegExp(`\\b${SELF} deals (?:combat )?damage equal to\\b`),
+  new RegExp(`\\b${SUBJ} deals \\d+ (?:combat )?damage\\b`),
+  new RegExp(`\\b${SUBJ} deals x (?:combat )?damage\\b`),
+  // Optional `(?: to [^.]*?)?` accepts a target phrase between "damage" and
+  // "equal to" — Food Fight phrasing "deals damage to any target equal to
+  // 1 plus the number of...". Existing positives ("deals damage equal to its
+  // power") still match because the inner group is optional.
+  new RegExp(`\\b${SUBJ} deals (?:combat )?damage(?: to [^.]*?)? equal to\\b`),
 ];
 
 export const rule: Rule = {

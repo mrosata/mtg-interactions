@@ -14,7 +14,11 @@ export const rule: Rule = {
   id: 'trigger.another_creature_etb',
   axis: 'trigger',
   match: (t) => {
-    const m = t.match(/whenever (?:a |another )?creature(?:\s+\w+){0,3}\s+enters/);
+    // Subject and verb relaxed to plural: "whenever one or more (nontoken )?
+    // creatures ... enter" (Extraordinary Journey, plural-form ETB triggers).
+    const m = t.match(
+      /whenever (?:a |another |one or more (?:nontoken )?)?creatures?(?:\s+\w+){0,3}\s+enters?/,
+    );
     return m ? { evidence: m[0] } : false;
   },
   nearMiss: { anchors: ['enters'], proximity: ['creature'], window: 6 },

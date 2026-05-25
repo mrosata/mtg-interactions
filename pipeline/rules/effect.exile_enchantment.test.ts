@@ -18,6 +18,11 @@ describe('effect.exile_enchantment', () => {
     ['exile target creature'],
     ['exile target enchantment card from a graveyard'],
     ['destroy target enchantment'],
+    // Regression: Food Coma — "exile target creature an opponent controls
+    // until this enchantment leaves the battlefield" — the target is a
+    // creature; "enchantment" is a duration anchor (Banishing-Light pattern).
+    ['exile target creature an opponent controls until this enchantment leaves the battlefield'],
+    ['exile target artifact until this enchantment leaves the battlefield'],
   ])('does not match: %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });
