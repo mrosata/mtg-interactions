@@ -22,6 +22,7 @@ function graph(): GraphOutput {
       source: 'a', target: 'b', dominantFamily: 'destruction',
       totalEdgeCount: 1, weight: 1,
       familyBreakdown: [{ familyId: 'destruction', count: 1, score: 1 }],
+      kind: 'base',
     }],
   };
 }

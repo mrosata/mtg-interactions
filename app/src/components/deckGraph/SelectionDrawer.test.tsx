@@ -23,6 +23,7 @@ function lifegainEdge(source: string, target: string, count = 2): GraphEdge {
     source, target,
     dominantFamily: 'lifegain', totalEdgeCount: count, weight: count,
     familyBreakdown: [{ familyId: 'lifegain', count, score: 1 + 0.3 * (count - 1) }],
+    kind: 'base',
   };
 }
 
@@ -155,6 +156,7 @@ describe('SelectionDrawer — shared interactions', () => {
               source: 'frantic', target: 'bloodgift',
               dominantFamily: 'card-selection', totalEdgeCount: 1, weight: 1,
               familyBreakdown: [{ familyId: 'card-selection', count: 1, score: 1 }],
+              kind: 'base',
             },
           ],
           cards: new Map([

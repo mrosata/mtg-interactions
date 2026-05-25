@@ -406,6 +406,7 @@ describe('neighborStats', () => {
       totalEdgeCount,
       weight,
       familyBreakdown: [{ familyId: 'destruction', count: totalEdgeCount, score: weight }],
+      kind: 'base',
     };
   }
 

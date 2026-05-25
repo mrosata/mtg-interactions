@@ -69,7 +69,7 @@ export function scoreCandidate(input: CandidateScoreInput): number {
   return total;
 }
 
-export type GraphNodeCls = 'deck' | 'candidate';
+export type GraphNodeCls = 'deck' | 'candidate' | 'bridge';
 
 export type GraphNode = {
   id: string;
@@ -92,6 +92,7 @@ export type GraphEdge = {
   totalEdgeCount: number;
   weight: number;
   familyBreakdown: FamilyBreakdownEntry[];
+  kind: 'base' | 'bridge';
 };
 
 export type GraphInput = {
@@ -227,6 +228,7 @@ export function buildDeckGraph(input: GraphInput): GraphOutput {
       totalEdgeCount: totalCount,
       weight,
       familyBreakdown: breakdown,
+      kind: 'base',
     });
   }
 
