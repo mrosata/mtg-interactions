@@ -78,6 +78,27 @@ describe('FilterPanel', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ rarities: ['mythic'] }));
   });
 
+  it('emits filter object when CMC min is set', () => {
+    const onChange = vi.fn();
+    render(<FilterPanel value={{}} onChange={onChange} cards={[]} tagCatalog={new Map()} />);
+    fireEvent.change(screen.getByLabelText('CMC min'), { target: { value: '2' } });
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ cmcMin: 2 }));
+  });
+
+  it('emits filter object when CMC max is set', () => {
+    const onChange = vi.fn();
+    render(<FilterPanel value={{}} onChange={onChange} cards={[]} tagCatalog={new Map()} />);
+    fireEvent.change(screen.getByLabelText('CMC max'), { target: { value: '6' } });
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ cmcMax: 6 }));
+  });
+
+  it('clears CMC min when input is emptied', () => {
+    const onChange = vi.fn();
+    render(<FilterPanel value={{ cmcMin: 2 }} onChange={onChange} cards={[]} tagCatalog={new Map()} />);
+    fireEvent.change(screen.getByLabelText('CMC min'), { target: { value: '' } });
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ cmcMin: undefined }));
+  });
+
   it('mutes a theme that would yield zero results given current filters', () => {
     const cards: Card[] = [
       makeCard({ oracleId: 'a', tags: [{ tagId: 'theme.tokens', axis: 'effect', evidence: '' }] }),

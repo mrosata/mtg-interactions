@@ -194,21 +194,44 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
 
       <section>
         <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
-          CMC max
+          CMC
         </label>
-        <input
-          type="number"
-          min={0}
-          max={20}
-          value={value.cmcMax ?? ''}
-          onChange={(e) =>
-            onChange({
-              ...value,
-              cmcMax: e.target.value === '' ? undefined : Number(e.target.value),
-            })
-          }
-          className="mt-2 w-20 rounded border border-neutral-800 bg-neutral-900 px-2 py-1 text-sm focus:border-neutral-600 focus:outline-none"
-        />
+        <div className="mt-2 flex gap-1.5">
+          <div className="flex flex-1 items-center gap-1.5 rounded-lg border border-neutral-800 bg-neutral-900 px-2 py-1 focus-within:border-neutral-600">
+            <span className="text-[10px] uppercase tracking-wider text-neutral-500">min</span>
+            <input
+              type="number"
+              min={0}
+              max={20}
+              aria-label="CMC min"
+              value={value.cmcMin ?? ''}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  cmcMin: e.target.value === '' ? undefined : Number(e.target.value),
+                })
+              }
+              className="w-full min-w-0 bg-transparent text-sm text-neutral-100 focus:outline-none"
+            />
+          </div>
+          <div className="flex flex-1 items-center gap-1.5 rounded-lg border border-neutral-800 bg-neutral-900 px-2 py-1 focus-within:border-neutral-600">
+            <span className="text-[10px] uppercase tracking-wider text-neutral-500">max</span>
+            <input
+              type="number"
+              min={0}
+              max={20}
+              aria-label="CMC max"
+              value={value.cmcMax ?? ''}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  cmcMax: e.target.value === '' ? undefined : Number(e.target.value),
+                })
+              }
+              className="w-full min-w-0 bg-transparent text-sm text-neutral-100 focus:outline-none"
+            />
+          </div>
+        </div>
       </section>
 
       <section className="border-t border-neutral-900 pt-3">
