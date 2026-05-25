@@ -9,10 +9,12 @@ const cards = new Map<string, Card>([
   ['c', { oracleId: 'c', name: 'Aquatic Alchemist // Bubble Up', set: 't', printings: ['t'], collectorNumber: '3', manaCost: '{U}', cmc: 1, colors: ['U'], colorIdentity: ['U'], typeLine: 'Creature — Merfolk Wizard', types: ['Creature'], subtypes: ['Merfolk', 'Wizard'], supertypes: [], oracleText: '', keywords: [], power: '1', toughness: '1', rarity: 'common', imageUrl: '', tags: [] }],
 ]);
 
+const ENTRIES = [{ oracleId: 'a', count: 4 }, { oracleId: 'b', count: 2 }];
+
 const deck: Deck = {
   id: 'd', name: 'My Deck', format: 'standard',
-  originalCards: [{ oracleId: 'a', count: 4 }, { oracleId: 'b', count: 2 }],
-  workingCards: [{ oracleId: 'a', count: 4 }, { oracleId: 'b', count: 2 }],
+  originalCards: ENTRIES.map((e) => ({ ...e })),
+  workingCards: ENTRIES.map((e) => ({ ...e })),
   createdAt: 0, updatedAt: 0,
 };
 

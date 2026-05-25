@@ -152,6 +152,7 @@ describe('importDeck', () => {
       { oracleId: 'a', count: 4, name: 'Lightning Bolt' },
       { oracleId: 'b', count: 2, name: 'Counterspell' },
     ]);
+    expect(deck.originalCards).toEqual(deck.workingCards);
     expect(useDeckStore.getState().activeDeckId).toBe(id);
   });
 

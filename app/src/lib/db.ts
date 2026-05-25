@@ -42,8 +42,8 @@ export class MtgDb extends Dexie {
           .toCollection()
           .modify((d: { cards?: DeckCard[]; originalCards?: DeckCard[]; workingCards?: DeckCard[] }) => {
             const baseline = d.cards ?? [];
-            d.originalCards = baseline;
-            d.workingCards = baseline;
+            d.originalCards = baseline.map((c) => ({ ...c }));
+            d.workingCards = baseline.map((c) => ({ ...c }));
             delete d.cards;
           }),
       );
