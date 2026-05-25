@@ -124,12 +124,12 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
               </h2>
             )}
             <p className="text-xs text-neutral-400">{total} cards</p>
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => saveDeck(deck.id)}
                 disabled={!dirty}
-                className="rounded bg-amber-500 px-2 py-0.5 text-xs font-semibold text-black disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
+                className="rounded bg-amber-500 px-2 py-0.5 text-xs font-semibold text-black hover:bg-amber-400 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500 disabled:hover:bg-neutral-800"
               >
                 Save
               </button>
@@ -137,25 +137,25 @@ export default function DeckPanel({ onCardClick }: Props = {}) {
                 type="button"
                 onClick={() => discardChanges(deck.id)}
                 disabled={!dirty}
-                className="rounded border border-red-500/50 px-2 py-0.5 text-xs text-red-400 disabled:cursor-not-allowed disabled:border-neutral-800 disabled:text-neutral-600"
+                className="rounded border border-red-500/50 px-2 py-0.5 text-xs text-red-400 hover:text-red-300 disabled:cursor-not-allowed disabled:border-neutral-800 disabled:text-neutral-600 disabled:hover:text-neutral-600"
               >
                 Discard
               </button>
+              <button
+                onClick={async () => {
+                  const text = deckToArenaText(deck, cards);
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    showToast(`Copied "${deck.name}" (${total} cards)`);
+                  } catch {
+                    showToast('Copy failed. Select the text and copy manually.');
+                  }
+                }}
+                className="ml-auto text-xs text-amber-400 hover:underline"
+              >
+                Export
+              </button>
             </div>
-            <button
-              onClick={async () => {
-                const text = deckToArenaText(deck, cards);
-                try {
-                  await navigator.clipboard.writeText(text);
-                  showToast(`Copied "${deck.name}" (${total} cards)`);
-                } catch {
-                  showToast('Copy failed. Select the text and copy manually.');
-                }
-              }}
-              className="mt-1 text-xs text-amber-400 hover:underline"
-            >
-              Export
-            </button>
           </div>
           <button
             type="button"
