@@ -189,6 +189,17 @@ describe('saveDeck', () => {
     const saved = useDeckStore.getState().decks[0]!;
     expect(saved.updatedAt).toBeGreaterThan(created.updatedAt);
   });
+
+  it('deep-clones workingCards so later edits do not mutate originalCards', async () => {
+    const id = await useDeckStore.getState().createDeck('S');
+    await useDeckStore.getState().addCard('a', 4, 'Lightning Bolt');
+    await useDeckStore.getState().saveDeck(id);
+    // Mutating workingCards (via addCard) must not leak into originalCards
+    await useDeckStore.getState().addCard('a', 1);
+    const after = useDeckStore.getState().decks[0]!;
+    expect(after.originalCards).toEqual([{ oracleId: 'a', count: 4, name: 'Lightning Bolt' }]);
+    expect(after.workingCards).toEqual([{ oracleId: 'a', count: 5, name: 'Lightning Bolt' }]);
+  });
 });
 
 describe('addCard / removeCard no longer bump updatedAt', () => {
@@ -227,6 +238,19 @@ describe('discardChanges', () => {
     await useDeckStore.getState().addCard('b', 1);
     await useDeckStore.getState().discardChanges(id);
     expect(useDeckStore.getState().decks[0]!.updatedAt).toBe(savedAt);
+  });
+
+  it('deep-clones originalCards so subsequent edits do not mutate the baseline', async () => {
+    const id = await useDeckStore.getState().createDeck('D');
+    await useDeckStore.getState().addCard('a', 4);
+    await useDeckStore.getState().saveDeck(id);
+    await useDeckStore.getState().addCard('b', 1);
+    await useDeckStore.getState().discardChanges(id);
+    // After discard, the new workingCards must be independent of originalCards
+    await useDeckStore.getState().addCard('a', 1);
+    const after = useDeckStore.getState().decks[0]!;
+    expect(after.originalCards).toEqual([{ oracleId: 'a', count: 4 }]);
+    expect(after.workingCards).toEqual([{ oracleId: 'a', count: 5 }]);
   });
 });
 
