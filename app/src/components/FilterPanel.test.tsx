@@ -50,6 +50,20 @@ describe('FilterPanel', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tags: ['effect.draw'] }));
   });
 
+  it('emits filter object when card name is typed', () => {
+    const onChange = vi.fn();
+    render(<FilterPanel value={{}} onChange={onChange} cards={[]} tagCatalog={new Map()} />);
+    fireEvent.change(screen.getByLabelText('Card name'), { target: { value: 'bolt' } });
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ name: 'bolt' }));
+  });
+
+  it('clears the name when the input is emptied', () => {
+    const onChange = vi.fn();
+    render(<FilterPanel value={{ name: 'bolt' }} onChange={onChange} cards={[]} tagCatalog={new Map()} />);
+    fireEvent.change(screen.getByLabelText('Card name'), { target: { value: '' } });
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ name: undefined }));
+  });
+
   it('mutes a theme that would yield zero results given current filters', () => {
     const cards: Card[] = [
       makeCard({ oracleId: 'a', tags: [{ tagId: 'theme.tokens', axis: 'effect', evidence: '' }] }),

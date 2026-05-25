@@ -78,6 +78,51 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
     <div className="scrollbar-slim flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-4">
       <section>
         <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+          Search
+        </label>
+        <div className="mt-2 flex flex-col gap-1.5">
+          <div className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5 focus-within:border-neutral-600">
+            <svg
+              width="13" height="13" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2"
+              className="flex-shrink-0 text-neutral-500"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Card name"
+              aria-label="Card name"
+              value={value.name ?? ''}
+              onChange={(e) => onChange({ ...value, name: e.target.value || undefined })}
+              className="w-full bg-transparent text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none"
+            />
+          </div>
+          <div className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1.5 focus-within:border-neutral-600">
+            <svg
+              width="13" height="13" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2"
+              className="flex-shrink-0 text-neutral-500"
+              aria-hidden="true"
+            >
+              <path d="M4 6h16M4 12h10M4 18h16" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Oracle text contains…"
+              aria-label="Oracle text"
+              value={value.text ?? ''}
+              onChange={(e) => onChange({ ...value, text: e.target.value || undefined })}
+              className="w-full bg-transparent text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
           Colors
         </label>
         <div className="mt-2 flex gap-1">
@@ -113,22 +158,6 @@ export default function FilterPanel({ value, onChange, cards, tagCatalog }: Prop
             })
           }
           className="mt-2 w-20 rounded border border-neutral-800 bg-neutral-900 px-2 py-1 text-sm focus:border-neutral-600 focus:outline-none"
-        />
-      </section>
-
-      <section>
-        <label
-          htmlFor="text-filter"
-          className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500"
-        >
-          Oracle text
-        </label>
-        <input
-          id="text-filter"
-          type="text"
-          value={value.text ?? ''}
-          onChange={(e) => onChange({ ...value, text: e.target.value || undefined })}
-          className="mt-2 w-full rounded border border-neutral-800 bg-neutral-900 px-2 py-1 text-sm focus:border-neutral-600 focus:outline-none"
         />
       </section>
 
