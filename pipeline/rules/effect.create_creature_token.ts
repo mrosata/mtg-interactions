@@ -17,10 +17,10 @@ export const tagDef: TagDef = {
 // so they don't get incorrectly paired with trigger.another_creature_etb.
 const PATTERNS = [
   // Explicit "creature token" templating (the standard wording for creature tokens).
-  /create [^.]{0,80}?creature tokens?/,
+  /creates? [^.]{0,80}?creature tokens?/,
   // P/T stats inside a token clause imply a creature even when the word is omitted
   // (e.g. "create a 1/1 token copy of it" from the Offspring keyword).
-  /create [^.]{0,60}?\b\d+\/\d+\b[^.]{0,40}?tokens?/,
+  /creates? [^.]{0,60}?\b\d+\/\d+\b[^.]{0,40}?tokens?/,
 ];
 
 function extractCreatureTypes(evidence: string): string[] {

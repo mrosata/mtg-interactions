@@ -67,6 +67,22 @@ describe('condition.cares_subtype', () => {
     expect(r.match('when this aura enters and another aura you control enters, draw two cards')).toBeTruthy();
   });
 
+  // Regression (Syr Armont, the Redeemer): "Enchanted creatures you control"
+  // is the canonical Aura-tribal anthem phrasing — populationally-scoped,
+  // distinct from an Aura's own "enchanted creature gets" singular self-ref.
+  it('aura matches "enchanted creatures you control" (Aura-tribal anthem)', () => {
+    const r = ruleFor('condition.cares_subtype.aura');
+    expect(r.match('enchanted creatures you control get +1/+1')).toBeTruthy();
+  });
+
+  // Singular "enchanted creature" is an Aura's OWN ability (about the one
+  // creature this Aura is attached to). Should NOT fire — that's a self-ref.
+  it('aura does NOT match singular "enchanted creature" (own-aura phrasing)', () => {
+    const r = ruleFor('condition.cares_subtype.aura');
+    expect(r.match('enchanted creature gets +1/+1')).toBe(false);
+    expect(r.match('enchanted creature has flying')).toBe(false);
+  });
+
   // Regression: Become Brutes / Curse of the Werefox / Besotted Knight — Role tokens
   // are CREATED by the card; the "role" mention is the token type, not a payoff. The
   // rule should not fire on token-creation framing alone.

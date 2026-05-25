@@ -6,6 +6,11 @@ describe('trigger.spell_cast', () => {
   it.each([
     ['whenever you cast a spell'],
     ['whenever you cast an instant spell'],
+    // Regression (Splashy Spellcaster): "an instant or sorcery spell" — multi-
+    // type qualifier.
+    ['whenever you cast an instant or sorcery spell, create a sorcerer role token'],
+    // Regression (Storyteller Pixie): subtype-filtered spell trigger.
+    ['whenever you cast an adventure spell, draw a card'],
     // Regression (Scalding Viper): opponent-cast / "an opponent casts" form —
     // the punisher / pingback shape.
     ['whenever an opponent casts a spell with mana value 3 or less, __self__ deals 1 damage to that player'],

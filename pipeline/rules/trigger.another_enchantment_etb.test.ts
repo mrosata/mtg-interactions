@@ -9,6 +9,12 @@ describe('trigger.another_enchantment_etb', () => {
     ['whenever an enchantment enters, scry 1'],
     ['whenever another enchantment you control enters, this creature gets +1/+1 until end of turn'],
     ['whenever an enchantment you control enters the battlefield, draw a card'],
+    // Regression (Tanglespan Lookout): subtype-named enchantment — Aura is an
+    // enchantment subtype, so "whenever an Aura … enters" is an enchantment-
+    // ETB trigger.
+    ['whenever an aura you control enters, draw a card'],
+    // Other enchantment subtypes that follow the same pattern.
+    ['whenever a saga you control enters, scry 1'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

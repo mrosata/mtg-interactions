@@ -9,6 +9,9 @@ describe('effect.tap', () => {
     ['tap up to two target creatures'],
     ['tap target nonland permanent'],
     ['tap target nonbasic land'],
+    // Regression (Succumb to the Cold): "one or two" quantifier without
+    // "up to" — the adjective slot needs to fit "one or two target ".
+    ['tap one or two target creatures an opponent controls'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

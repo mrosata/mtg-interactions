@@ -10,6 +10,8 @@ describe('effect.create_creature_token', () => {
     ['create a 1/1 token copy of it'],
     ['create a 4/4 angel creature token with flying and vigilance'],
     ['create a 2/2 colorless cat artifact creature token named pet'],
+    // Regression (Stroke of Midnight): third-person "creates" form.
+    ['its controller creates a 1/1 white human creature token'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

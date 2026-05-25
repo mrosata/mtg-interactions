@@ -71,6 +71,13 @@ function makeRule(slug: string, spelling: string): Rule {
       // hyphens. Cap filler at 80 chars in the with-clause to stay within
       // the clause and not span sentences.
       `\\b(?:is|becomes)\\s+(?:a\\s+|an\\s+)?[\\w\\-/ ]{1,40}?with\\s+[^.]{0,80}?(?:,\\s*|\\band\\s+)${kw}\\b`,
+      // Frame (f): comma-list continuation of a "has/have/gains" grant.
+      // Syr Ginger ("__self__ has trample, hexproof, and haste …") — for KWs
+      // after the first, the verb-adjacent pattern (Frame d) doesn't fire.
+      // Each list item is a single word (optionally "<kw> strike"), comma-
+      // separated, with optional "and" before the final item. Anchored on the
+      // verb to avoid matching bare printed-keyword lines like "flying, trample".
+      `\\b(?:has|have|gains?)\\s+[a-z]+(?:\\s+strike)?\\s*,\\s+(?:[a-z]+(?:\\s+strike)?\\s*,\\s+)?(?:and\\s+)?${kw}\\b`,
     ].join('|'),
   );
   return {

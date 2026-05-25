@@ -11,6 +11,10 @@ describe('trigger.card_drawn_discarded', () => {
     ['whenever you draw your first card each turn'],
     ['whenever you draw your third card each turn'],
     ['whenever a player draws their second card each turn'],
+    // Regression (Talion's Messenger): "When you discard a card this way" —
+    // single-fire "when" trigger anchored to a preceding ability's discard,
+    // not "whenever".
+    ['when you discard a card this way, put a +1/+1 counter on target faerie you control'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

@@ -24,8 +24,12 @@ export const rule: Rule = {
   id: 'trigger.another_enchantment_etb',
   axis: 'trigger',
   match: (t) => {
+    // Accepts the literal "enchantment" word and the enchantment subtypes
+    // (Aura, Saga, Class, Curse, Role, Shrine) — e.g. Tanglespan Lookout
+    // ("whenever an aura you control enters"). Self-ETB on the card itself
+    // is handled by trigger.self_etb via "this <type>" subject.
     const m = t.match(
-      /whenever (?:a |an |another |one or more )?enchantments?(?:\s+\w+){0,3}\s+enters?/,
+      /whenever (?:a |an |another |one or more )?(?:enchantment|aura|saga|class|curse|role|shrine)s?(?:\s+\w+){0,3}\s+enters?/,
     );
     return m ? { evidence: m[0] } : false;
   },

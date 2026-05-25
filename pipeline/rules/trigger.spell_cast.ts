@@ -15,9 +15,12 @@ export const rule: Rule = {
   axis: 'trigger',
   match: (t) => {
     // Accept "you cast", "an opponent casts", or "a player casts" — the latter
-    // two are the pingback / punisher shape (Scalding Viper et al.).
+    // two are the pingback / punisher shape (Scalding Viper et al.). The
+    // optional qualifier group between a/an and "spell" handles single
+    // categories (noncreature/instant/sorcery), multi-type lists ("instant or
+    // sorcery"), and subtype filters (Adventure, etc.).
     const m = t.match(
-      /whenever (?:you cast|an opponent casts|a player casts) (?:a |an )?(?:noncreature |instant |sorcery )?spell/,
+      /whenever (?:you cast|an opponent casts|a player casts) (?:a |an )?(?:[\w-]+(?: or [\w-]+)? )?spell\b/,
     );
     return m ? { evidence: m[0] } : false;
   },

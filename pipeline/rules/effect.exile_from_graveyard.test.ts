@@ -13,6 +13,10 @@ describe('effect.exile_from_graveyard', () => {
     // "from your graveyard" only counts as an effect when `target` qualifies it.
     ['exile up to two target cards from your graveyard'],
     ['exile target nonland card with mana value 3 or less from your graveyard'],
+    // Regression (Specter of Mortality): "exile one or more X cards from your
+    // graveyard" — variable-scope graveyard exile that scales an effect by the
+    // count chosen. Not a cost form (no colon), so admissible.
+    ['you may exile one or more creature cards from your graveyard'],
     // Mass-wipe form (e.g. Soul-Guide Lantern's sacrifice ability).
     ['exile each opponent\'s graveyard'],
     // Regression (Sentinel of Lost Lore): singular "target player's graveyard"

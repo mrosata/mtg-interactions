@@ -67,6 +67,8 @@ describe('effect.grants_keyword parametric', () => {
       ['this creature gets +1/+1 and has trample as long as two or more nonland permanents entered the battlefield under your control this turn'],
       // Bare __SELF__ conditional grant
       ['__self__ has trample as long as you control three or more lands'],
+      // Regression (Syr Ginger): comma-list grant — KW is the LEADING item.
+      ['__self__ has trample, hexproof, and haste as long as an opponent controls a planeswalker'],
     ])('matches: %s', (text) => {
       expect(r.match(text)).toBeTruthy();
     });
@@ -78,6 +80,27 @@ describe('effect.grants_keyword parametric', () => {
       ['draw a card'],
     ])('does not match: %s', (text) => {
       expect(r.match(text)).toBe(false);
+    });
+  });
+
+  describe('grants_hexproof and grants_haste — comma-list continuation', () => {
+    // Regression (Syr Ginger): "__self__ has trample, hexproof, and haste"
+    // — only the leading keyword (trample) fires via Frame (d) which requires
+    // "has KW" adjacency. The 2nd and 3rd items in the list also need to fire.
+    it('grants_hexproof matches second item in has-list', () => {
+      const r = ruleFor('effect.grants_hexproof');
+      expect(r.match('__self__ has trample, hexproof, and haste as long as an opponent controls a planeswalker')).toBeTruthy();
+    });
+
+    it('grants_haste matches third (and-prefixed) item in has-list', () => {
+      const r = ruleFor('effect.grants_haste');
+      expect(r.match('__self__ has trample, hexproof, and haste as long as an opponent controls a planeswalker')).toBeTruthy();
+    });
+
+    // Sanity: bare "flying, trample" (no has-verb) is still not a grant.
+    it('grants_trample does NOT fire on bare keyword list without has-verb', () => {
+      const r = ruleFor('effect.grants_trample');
+      expect(r.match('flying, trample')).toBe(false);
     });
   });
 

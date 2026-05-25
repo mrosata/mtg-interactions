@@ -23,6 +23,10 @@ export const tagDef: TagDef = {
 // ("exile up to one target card from an opponent's graveyard").
 const FOREIGN_OR_GENERIC = /exile .+? from (?:a |an opponent's |target opponent's )?graveyard(?!s*\s*[:—])|exile .+? from graveyards/;
 const OWN_TARGETED = /exile (?:up to [\w-]+ |any number of )?target .+? from your graveyard/;
+// "Exile one or more X cards from your graveyard" — variable-scope exile that
+// scales a subsequent effect by cards exiled. Excludes cost forms (colon/em-dash
+// terminator) via negative lookahead.
+const OWN_QUANTIFIED = /exile one or more .+? from your graveyard(?!s*\s*[:—])/;
 // Bulk single-graveyard exile ("exile target player's graveyard" — Sentinel
 // of Lost Lore) joins the plural mass-wipe form on this arm.
 const MASS_WIPE = /exile (?:each opponent's|target (?:opponent|player)'s) graveyard/;
@@ -31,7 +35,7 @@ export const rule: Rule = {
   id: 'effect.exile_from_graveyard',
   axis: 'effect',
   match: (t) => {
-    const m = t.match(FOREIGN_OR_GENERIC) ?? t.match(OWN_TARGETED) ?? t.match(MASS_WIPE);
+    const m = t.match(FOREIGN_OR_GENERIC) ?? t.match(OWN_TARGETED) ?? t.match(OWN_QUANTIFIED) ?? t.match(MASS_WIPE);
     return m ? { evidence: m[0] } : false;
   },
 };

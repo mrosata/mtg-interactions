@@ -7,6 +7,9 @@ describe('effect.create_token', () => {
     ['create a treasure token'],
     ['create two 2/2 green wolf creature tokens'],
     ['create a 1/1 colorless thopter artifact creature token'],
+    // Regression (Stroke of Midnight): "its controller creates a ... token"
+    // (third-person form when a different player creates the token).
+    ['its controller creates a 1/1 white human creature token'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

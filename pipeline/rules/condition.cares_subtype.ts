@@ -24,6 +24,15 @@ export const tagDefs: TagDef[] = THEME_SUBTYPES.map((subtype) => ({
 const TOKEN_CREATE = /\bcreates?\s+(?:[\w\/]+\s+){1,7}?tokens?\b/g;
 const BECOMES_CREATURE = /\bbecomes?\s+(?:[\w\/]+\s+){1,7}?creature\b/g;
 
+// Subtype-specific alt patterns — additional phrasings that should count as
+// caring about the subtype. Aura: "enchanted creatures" (plural) is the
+// canonical Aura-tribal anthem phrasing on non-Aura cards like Syr Armont.
+// Singular "enchanted creature" is excluded because it's an Aura's own
+// self-reference to the creature it's attached to.
+const SUBTYPE_ALT_PATTERNS: Record<string, RegExp | undefined> = {
+  aura: /\benchanted (?:creatures|permanents)\b/,
+};
+
 function stripFraming(t: string, subtype: string): string {
   const selfRef = new RegExp(`\\bthis ${subtypePattern(subtype)}\\b`, 'g');
   return t.replace(selfRef, '').replace(TOKEN_CREATE, '').replace(BECOMES_CREATURE, '');
@@ -31,11 +40,13 @@ function stripFraming(t: string, subtype: string): string {
 
 function makeRule(subtype: string): Rule {
   const re = new RegExp(`\\b${subtypePattern(subtype)}\\b`);
+  const altRe = SUBTYPE_ALT_PATTERNS[subtype];
   return {
     id: `condition.cares_subtype.${subtype}`,
     axis: 'condition',
     match: (t) => {
-      const m = stripFraming(t, subtype).match(re);
+      const stripped = stripFraming(t, subtype);
+      const m = stripped.match(re) ?? (altRe ? stripped.match(altRe) : null);
       return m ? { evidence: m[0] } : false;
     },
   };

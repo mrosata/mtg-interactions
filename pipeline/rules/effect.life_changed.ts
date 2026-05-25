@@ -23,9 +23,15 @@ export const rule: Rule = {
     // class so the FIRST bullet (right after the modal em-dash header) also
     // matches — without it, only bullets preceded by an earlier sentence's
     // period would fire.
-    const m = t.match(
-      /(?:(?:^|[.,:\n—] ?)(?:then |and |may |• )?| and | then )(?:(?:you|target player|target opponent|each opponent|each player|that player) (?:may )?)?(?:gains?|loses?) (?:\d+|x) life/,
-    );
+    // Two amount forms:
+    //   (1) literal quantifier — "gains 3 life", "loses x life"
+    //   (2) variable via "equal to" — "gain life equal to its power" (Syr
+    //       Ginger), "loses life equal to the number of …". The "equal to"
+    //       requirement keeps trigger phrasings like "whenever you gain life"
+    //       from matching.
+    const QUANT = /(?:(?:^|[.,:\n—] ?)(?:then |and |may |• )?| and | then )(?:(?:you|target player|target opponent|each opponent|each player|that player) (?:may )?)?(?:gains?|loses?) (?:\d+|x) life/;
+    const VARIABLE = /(?:(?:^|[.,:\n—] ?)(?:then |and |may |• )?| and | then )(?:(?:you|target player|target opponent|each opponent|each player|that player) (?:may )?)?(?:gains?|loses?) life equal to /;
+    const m = t.match(QUANT) ?? t.match(VARIABLE);
     return m ? { evidence: m[0] } : false;
   },
 };

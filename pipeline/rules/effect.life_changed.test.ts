@@ -27,6 +27,10 @@ describe('effect.life_changed', () => {
     // Regression (Rankle's Prank, first-bullet form): em-dash modal header
     // precedes the first bullet — no preceding period to anchor the leadin.
     ['choose one or more — • each player loses 4 life. • each player sacrifices two creatures'],
+    // Regression (Syr Ginger): variable-amount form "gain life equal to ..."
+    // — the quantifier is the entire "equal to X" clause rather than a digit.
+    ['{2}, {t}, sacrifice __self__: you gain life equal to its power'],
+    ['target opponent loses life equal to the number of cards in your hand'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });
