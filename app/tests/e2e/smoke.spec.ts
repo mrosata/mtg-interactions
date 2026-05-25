@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { waitForHydration } from './helpers';
 
 const TOKEN_MAKER = 'Abzan Monument';
 
 test('browse → open card → interactions → add to deck', async ({ page }) => {
   await page.goto('/');
-  // Wait for hydration: the "X cards" counter renders after status === 'ready'
-  await expect(page.getByText(/^\d+ cards$/)).toBeVisible({ timeout: 15_000 });
+  await waitForHydration(page);
 
   // Filter by oracle text unique to Abzan Monument
   await page.getByLabel('Oracle text').fill('greatest toughness among creatures');
@@ -20,8 +20,9 @@ test('browse → open card → interactions → add to deck', async ({ page }) =
   // Drawer opens with the card name as heading
   await expect(page.getByRole('heading', { name: TOKEN_MAKER })).toBeVisible();
 
-  // Interactions panel renders
-  await expect(page.getByText(/Interactions/)).toBeVisible();
+  // Interactions panel renders — scope to the tab button to disambiguate from
+  // the filter-panel section label of the same name.
+  await expect(page.getByRole('button', { name: /Interactions \(\d+\)/ })).toBeVisible();
 
   // Add to deck — shows ConfirmModal since no deck exists yet
   await page.getByRole('button', { name: /Add to deck/ }).click();
