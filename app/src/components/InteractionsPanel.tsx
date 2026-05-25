@@ -55,7 +55,7 @@ function tagCounts(neighbors: Neighbor[]): Map<string, number> {
   return counts;
 }
 
-function applyColorCmc(neighbors: Neighbor[], cards: Map<string, Card>, filter: Filter): Neighbor[] {
+function applyNeighborFilter(neighbors: Neighbor[], cards: Map<string, Card>, filter: Filter): Neighbor[] {
   const neighborCards = neighbors
     .map((n) => cards.get(n.oracleId))
     .filter((c): c is Card => !!c);
@@ -102,11 +102,11 @@ export default function InteractionsPanel({ oracleId, onFocusCard }: Props) {
   const themeTypeCounts = useMemo(() => tagCounts(themeNeighbors), [themeNeighbors]);
 
   const filteredInteractions = useMemo(
-    () => applyColorCmc(interactionNeighbors, cards, filter),
+    () => applyNeighborFilter(interactionNeighbors, cards, filter),
     [interactionNeighbors, cards, filter],
   );
   const filteredThemes = useMemo(
-    () => applyColorCmc(themeNeighbors, cards, filter),
+    () => applyNeighborFilter(themeNeighbors, cards, filter),
     [themeNeighbors, cards, filter],
   );
 
