@@ -372,6 +372,19 @@ export function expandWithBridges(input: BridgeExpansionInput): GraphOutput {
     selectedFamilyCounts: Map<FamilyId, number>;
     deckFamilyCountsByDeckId: Map<string, Map<FamilyId, number>>;
   };
+  // Pre-group selected-node edges by the other endpoint for O(1) lookup in the per-bridge loop.
+  const selEdgesByNeighbor = new Map<string, InteractionEdge[]>();
+  for (const e of outbound.get(selectedId) ?? []) {
+    const list = selEdgesByNeighbor.get(e.target) ?? [];
+    list.push(e);
+    selEdgesByNeighbor.set(e.target, list);
+  }
+  for (const e of inbound.get(selectedId) ?? []) {
+    const list = selEdgesByNeighbor.get(e.source) ?? [];
+    list.push(e);
+    selEdgesByNeighbor.set(e.source, list);
+  }
+
   const bridges: BridgeData[] = [];
   for (const bridgeId of candidateIds) {
     const bridgeCard = cards.get(bridgeId);
@@ -379,20 +392,17 @@ export function expandWithBridges(input: BridgeExpansionInput): GraphOutput {
     if (!colorAllowed(bridgeCard, filters.onColors)) continue;
 
     const selFamCounts = new Map<FamilyId, number>();
-    function tallySel(fam: FamilyId | undefined) {
+    const tallySel = (fam: FamilyId | undefined) => {
       if (!fam || filters.offFamilies.has(fam)) return;
       selFamCounts.set(fam, (selFamCounts.get(fam) ?? 0) + 1);
-    }
-    for (const e of outbound.get(selectedId) ?? []) {
-      if (e.target === bridgeId) tallySel(familyFor(e.reason.sourceTagId)?.id);
-    }
-    for (const e of inbound.get(selectedId) ?? []) {
-      if (e.source === bridgeId) tallySel(familyFor(e.reason.sourceTagId)?.id);
+    };
+    for (const e of selEdgesByNeighbor.get(bridgeId) ?? []) {
+      tallySel(familyFor(e.reason.sourceTagId)?.id);
     }
     if (selFamCounts.size === 0) continue;
 
     const deckFamCounts = new Map<string, Map<FamilyId, number>>();
-    function tallyDeck(deckId: string, fam: FamilyId | undefined) {
+    const tallyDeck = (deckId: string, fam: FamilyId | undefined) => {
       if (!fam || filters.offFamilies.has(fam)) return;
       if (deckId === selectedId) return;
       if (!deckOracleIds.has(deckId)) return;
@@ -402,7 +412,7 @@ export function expandWithBridges(input: BridgeExpansionInput): GraphOutput {
         deckFamCounts.set(deckId, m);
       }
       m.set(fam, (m.get(fam) ?? 0) + 1);
-    }
+    };
     for (const e of outbound.get(bridgeId) ?? []) {
       tallyDeck(e.target, familyFor(e.reason.sourceTagId)?.id);
     }
