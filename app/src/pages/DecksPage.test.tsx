@@ -119,6 +119,24 @@ describe('DecksPage', () => {
   });
 });
 
+describe('DecksPage — dirty indicator', () => {
+  beforeEach(setup);
+
+  it('appends "*" to the name of a deck with unsaved working changes', async () => {
+    await useDeckStore.getState().createDeck('Dirty Deck');
+    await useDeckStore.getState().addCard('a', 1);
+    renderPage();
+    expect(screen.getByText('Dirty Deck*')).toBeInTheDocument();
+  });
+
+  it('does not append "*" when the deck is clean', async () => {
+    await useDeckStore.getState().createDeck('Clean Deck');
+    renderPage();
+    expect(screen.getByText('Clean Deck')).toBeInTheDocument();
+    expect(screen.queryByText('Clean Deck*')).not.toBeInTheDocument();
+  });
+});
+
 describe('DecksPage import/export', () => {
   beforeEach(setup);
   beforeEach(() => {

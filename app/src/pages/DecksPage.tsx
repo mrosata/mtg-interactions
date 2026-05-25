@@ -10,6 +10,7 @@ import ManaCost from '../components/ManaCost';
 import { deckColors } from '../lib/deckColors';
 import { deckToArenaText } from '../lib/deckExport';
 import { relativeTime } from '../lib/relativeTime';
+import { isDirty } from '../lib/deckDiff';
 import type { Color } from '@shared/types';
 import type { Deck } from '../lib/db';
 
@@ -134,7 +135,7 @@ export default function DecksPage() {
                         }}
                         className="cursor-text text-sm font-semibold hover:underline"
                       >
-                        {d.name}
+                        {d.name}{isDirty(d) ? '*' : ''}
                       </span>
                     )}
                     {isActive && (
