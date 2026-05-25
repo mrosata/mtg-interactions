@@ -562,3 +562,458 @@ Create a 1/1 white Human creature token and a Food token. (Then exile this card.
   - **What's wrong:** "you may sacrifice an artifact, enchantment, or token" — `sacrifice_artifact` fired but `sacrifice_enchantment` did not. The rule description explicitly says it "Includes broad 'sacrifice a permanent' phrasing" and "an enchantment" in a multi-type sac list, but the rule may anchor on `sacrifice (a |an )?enchantment` specifically and miss the "or enchantment" middle position.
   - **Evidence vs reality:** literal "sacrifice an artifact, enchantment, or token".
   - **Suggested fix:** verify `sacrifice_enchantment` anchor accepts comma-separated multi-type lists (`sacrifice .*,? enchantment,? .*`). Same pattern for the artifact-listed-with-enchantment-or-token Bargain phrasing.
+
+
+---
+
+## Frantic Firebolt  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Instant
+**Mana cost:** {2}{R}
+
+**Oracle text:**
+
+```
+Frantic Firebolt deals X damage to target creature, where X is 2 plus the number of cards in your graveyard that are instant cards, sorcery cards, and/or have an Adventure.
+```
+
+**Current tags:** `condition.adventure_matters`, `condition.cares_graveyard`, `effect.cast_noncreature_spell`, `effect.deals_damage`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: `condition.cares_instant_sorcery_in_graveyard`
+  - **What's wrong:** X scales with "instant cards, sorcery cards" in graveyard — exact "Izzet spells-matter engine" axis the tag describes. Only the broader `cares_graveyard` fired; the more specific tag (which drives Izzet graph edges) is absent.
+  - **Evidence vs reality:** literal "number of cards in your graveyard that are instant cards, sorcery cards".
+  - **Suggested fix:** broaden `condition.cares_instant_sorcery_in_graveyard` anchor to match `(instant|sorcery) (card)?s? in (your |a )?graveyard` and the equivalent count-form `cards in (your )?graveyard that are instant`.
+
+---
+
+## Freeze in Place  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Sorcery
+**Mana cost:** {1}{U}
+
+**Oracle text:**
+
+```
+Tap target creature an opponent controls and put three stun counters on it. Scry 2. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+```
+
+**Current tags:** `effect.cast_noncreature_spell`, `effect.is_instant_or_sorcery`, `effect.scry`, `effect.tap`
+
+### Issues
+
+- **missing**: `effect.counter_modified`
+  - **What's wrong:** "put three stun counters on it" places counters but `counter_modified` (the generic "places or removes counters" tag) didn't fire. Stun counters are a non-+1/+1 counter type the rule likely doesn't recognize.
+  - **Evidence vs reality:** literal "put three stun counters on it".
+  - **Suggested fix:** broaden `effect.counter_modified` anchor to recognize non-+1/+1 named counter types (`(stun|loyalty|charge|time|...) counter(s)?`) — or generalize to `put .* counter(s)? on`.
+
+---
+
+## Frolicking Familiar // Blow Off Steam  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Otter Wizard // Instant — Adventure
+**Mana cost:** {2}{U} // {R}
+
+**Oracle text:**
+
+```
+Flying
+Whenever you cast an instant or sorcery spell, this creature gets +1/+1 until end of turn.
+
+Blow Off Steam deals 1 damage to any target. (Then exile this card. You may cast the creature later from exile.)
+```
+
+**Current tags:** `condition.cares_noncreature_spell`, `effect.adventure_card`, `effect.cast_noncreature_spell`, `effect.grants_stat_buff`, `effect.has_evasion_intrinsic`
+
+### Issues
+
+- **missing**: `effect.deals_damage`
+  - **What's wrong:** Adventure face "Blow Off Steam deals 1 damage to any target" is a direct-damage burn effect. Tag didn't fire, likely because the rule anchors on `__SELF__ deals X damage` and the Adventure face uses the named-spell form "Blow Off Steam deals…" rather than the `~` self-reference (only the creature face becomes `__SELF__`).
+  - **Evidence vs reality:** literal "Blow Off Steam deals 1 damage to any target" on the Adventure face.
+  - **Suggested fix:** broaden `effect.deals_damage` to recognize multi-face cards where one face's card name (not `__SELF__`) is the damage source, or pre-normalize all face names to `__SELF__` before tagging.
+
+---
+
+## Gadwick's First Duel  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Enchantment — Saga
+**Mana cost:** {1}{U}
+
+**Oracle text:**
+
+```
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I — Create a Cursed Role token attached to up to one target creature. (If you control another Role on it, put that one into the graveyard. Enchanted creature is 1/1.)
+II — Scry 2.
+III — When you next cast an instant or sorcery spell with mana value 3 or less this turn, copy that spell. You may choose new targets for the copy.
+```
+
+**Current tags:** `condition.cares_low_mana_value`, `effect.copy_spell`, `effect.create_role`, `effect.create_token`, `effect.scry`
+
+### Issues
+
+- **missing**: `condition.cares_noncreature_spell`
+  - **What's wrong:** Saga III triggers "When you next cast an instant or sorcery spell" — this is the canonical noncreature-spell payoff phrasing, but the condition didn't fire. Probably because the rule anchors on `whenever you cast` and misses `when you next cast`.
+  - **Evidence vs reality:** literal "When you next cast an instant or sorcery spell".
+  - **Suggested fix:** broaden `condition.cares_noncreature_spell` anchor to include `when (you next|the next time you) cast (an? )?(instant|sorcery)` — the "next-spell" framing is common on copy/buff payoffs.
+
+---
+
+## Gallant Pie-Wielder  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Dwarf Knight
+**Mana cost:** {2}{W}
+
+**Oracle text:**
+
+```
+First strike
+Celebration — This creature has double strike as long as two or more nonland permanents entered the battlefield under your control this turn.
+```
+
+**Current tags:** `effect.has_first_strike`
+
+### Issues
+
+- **missing**: no `condition.celebration` tag exists
+  - **What's wrong:** Known catalog coverage gap (ability-word triggers). Celebration is a recurring WOE-block payoff word ("two or more nonland permanents entered the battlefield under your control this turn") that gates several cards in this batch (Gallant Pie-Wielder, Goddric, Grand Ball Guest). Without the tag, these cards don't graph-connect via the shared trigger.
+  - **Evidence vs reality:** literal "Celebration —" ability-word marker.
+  - **Suggested fix:** coverage gap — author `condition.celebration`. Anchor on `celebration —` or the literal Celebration text "two or more nonland permanents entered the battlefield under your control this turn". Pair with `trigger.permanent_etb`-style consumers.
+
+- **missing**: `effect.grants_double_strike`
+  - **What's wrong:** "This creature has double strike as long as…" is a conditional self-grant of double strike. The `grants_<keyword>` axis is described as "to one or more creatures (temporary or perpetual)" — self-grants count. Currently no such tag fires, so the card is invisible to double-strike payoff queries.
+  - **Evidence vs reality:** literal "has double strike as long as".
+  - **Suggested fix:** broaden `effect.grants_double_strike` to include conditional self-grants: anchor on `(this|target|each) (creature|__SELF__) (has|gains|gain) double strike`.
+
+---
+
+## Galvanic Giant // Storm Reading  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Giant Wizard // Instant — Adventure
+**Mana cost:** {3}{U} // {5}{U}{U}
+
+**Oracle text:**
+
+```
+Whenever you cast a spell with mana value 5 or greater, tap target creature an opponent controls and put a stun counter on it.
+
+Draw four cards, then discard two cards. (Then exile this card. You may cast the creature later from exile.)
+```
+
+**Current tags:** `condition.cares_high_mana_value`, `effect.adventure_card`, `effect.cast_noncreature_spell`, `effect.draws_or_discards`, `effect.tap`, `trigger.spell_cast`
+
+### Issues
+
+- **missing**: `effect.counter_modified`
+  - **What's wrong:** Same stun-counter blind spot as Freeze in Place. "put a stun counter on it" should match the generic counter_modified tag.
+  - **Evidence vs reality:** literal "put a stun counter on it".
+  - **Suggested fix:** see Freeze in Place — broaden `effect.counter_modified` to recognize named non-+1/+1 counter types.
+
+---
+
+## Gnawing Crescendo  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Instant
+**Mana cost:** {2}{R}
+
+**Oracle text:**
+
+```
+Creatures you control get +2/+0 until end of turn. Whenever a nontoken creature you control dies this turn, create a 1/1 black Rat creature token with "This token can't block."
+```
+
+**Current tags:** `effect.cast_noncreature_spell`, `effect.create_creature_token`, `effect.create_token`, `effect.grants_stat_buff`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: `trigger.creature_dies`
+  - **What's wrong:** Spell creates a delayed creature-dies trigger ("Whenever a nontoken creature you control dies this turn, create…"). Tag describes "has an ability that triggers when a creature dies" — the spell HAS such an ability for the turn. Probable cause: rule scoped to permanents and skips instants/sorceries.
+  - **Evidence vs reality:** literal "Whenever a nontoken creature you control dies this turn".
+  - **Suggested fix:** broaden `trigger.creature_dies` to also tag instants/sorceries with delayed `whenever .* (creature|nontoken creature) .* dies (this turn)?` triggers. Same pattern likely applies to other `trigger.*` rules vs. instant/sorcery-based delayed triggers.
+
+---
+
+## Goddric, Cloaked Reveler  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Legendary Creature — Human Noble
+**Mana cost:** {1}{R}{R}
+
+**Oracle text:**
+
+```
+Haste
+Celebration — As long as two or more nonland permanents entered the battlefield under your control this turn, Goddric is a Dragon with base power and toughness 4/4, flying, and "{R}: Dragons you control get +1/+0 until end of turn." (It loses all other creature types.)
+```
+
+**Current tags:** `condition.cares_subtype.dragon`, `effect.has_activated_ability`, `effect.has_evasion_intrinsic`, `effect.has_haste`
+
+### Issues
+
+- **false-positive**: `effect.has_evasion_intrinsic`
+  - **What's wrong:** Recurring "keyword-grant leaking into has_<keyword>" pattern. Flying is granted CONDITIONALLY via Celebration ("Goddric is a Dragon with … flying"), not as a printed intrinsic keyword on Goddric's keyword line. Goddric's only intrinsic keyword is Haste.
+  - **Evidence vs reality:** evidence "Flying" — but the only "flying" in oracle text appears inside `is a Dragon with base power and toughness 4/4, flying, and "{R}: …"`, a conditional type/keyword grant clause, not the printed keyword line.
+  - **Suggested fix:** narrow `effect.has_evasion_intrinsic` (and sibling `effect.has_*` keyword-intrinsic rules) to require the keyword appear on a standalone keyword line, not inside a `(this creature |__SELF__ )?is a .* with .*, (flying|trample|lifelink|…)` frame.
+
+- **missing**: `effect.grants_stat_buff`
+  - **What's wrong:** Granted activated ability "Dragons you control get +1/+0 until end of turn" is a tribal anthem buff — the `grants_stat_buff` axis. Likely missed because the buff lives inside a nested-quoted ability granted conditionally by Celebration.
+  - **Evidence vs reality:** literal "Dragons you control get +1/+0 until end of turn" inside the granted ability quote.
+  - **Suggested fix:** ensure `effect.grants_stat_buff` scans inside nested-quoted ability text (anchors should already match `get +N/+N` regardless of nesting depth — likely a quote-stripping issue in the rule).
+
+- **missing**: no `condition.celebration` tag exists
+  - **What's wrong:** Same coverage gap as Gallant Pie-Wielder. Celebration ability-word has no catalog tag.
+  - **Evidence vs reality:** literal "Celebration —" ability-word marker.
+  - **Suggested fix:** see Gallant Pie-Wielder.
+
+---
+
+## Graceful Takedown  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Sorcery
+**Mana cost:** {1}{G}
+
+**Oracle text:**
+
+```
+Any number of target enchanted creatures you control and up to one other target creature you control each deal damage equal to their power to target creature you don't control.
+```
+
+**Current tags:** `effect.cast_noncreature_spell`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: `effect.causes_damage`
+  - **What's wrong:** Card description matches `effect.causes_damage` description ALMOST verbatim: "Causes damage to be dealt via another permanent (typically 'target creature you control deals damage equal to its power.')". The "fight via your own creatures" pattern. Didn't fire.
+  - **Evidence vs reality:** literal "target enchanted creatures you control … each deal damage equal to their power to target creature you don't control".
+  - **Suggested fix:** broaden `effect.causes_damage` to handle the "creatures (plural) you control … each deal damage equal to their power" form (currently likely anchored on singular "target creature you control deals damage equal to its power").
+
+- **missing**: `effect.deals_damage`
+  - **What's wrong:** Card produces damage being dealt (via the targeted creatures). The generic `deals_damage` tag is described as "Deals damage to a player, permanent, or planeswalker" — this card does that, via its target creatures.
+  - **Evidence vs reality:** literal "each deal damage equal to their power".
+  - **Suggested fix:** broaden `effect.deals_damage` to match the third-person plural framing or the fight-style "creatures … deal damage" pattern. Lower priority than `causes_damage` since damage is one step removed.
+
+- **missing**: no `effect.fight` tag exists
+  - **What's wrong:** Known catalog coverage gap (per `mtg-graph-card-tag-audit` skill notes — "Fight effects — no effect.fight"). Graceful Takedown is a fight-shaped removal spell. No catalog tag matches.
+  - **Evidence vs reality:** entire card text.
+  - **Suggested fix:** coverage gap — author `effect.fight`. Anchor on `fight(s)?`, `each deal damage equal to (its|their) power to`, and the Setessan Tactics / Prey Upon shape.
+
+---
+
+## Grand Ball Guest  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Human Peasant
+**Mana cost:** {1}{R}
+
+**Oracle text:**
+
+```
+Celebration — This creature gets +1/+1 and has trample as long as two or more nonland permanents entered the battlefield under your control this turn.
+```
+
+**Current tags:** `effect.grants_stat_buff`
+
+### Issues
+
+- **missing**: `effect.grants_trample`
+  - **What's wrong:** "has trample as long as…" is a conditional self-grant of trample (same shape as Gallant Pie-Wielder's double strike grant). Tag describes "to one or more creatures (temporary or perpetual)" — self-grant qualifies. Currently the card has no trample-axis tag at all.
+  - **Evidence vs reality:** literal "has trample as long as".
+  - **Suggested fix:** broaden `effect.grants_trample` to include `(this|__SELF__|target) creature (has|gains) trample` framings. Same pattern as Gallant Pie-Wielder for double strike — likely a parametric fix across all `grants_<keyword>` rules.
+
+- **missing**: no `condition.celebration` tag exists
+  - **What's wrong:** Same coverage gap as Gallant Pie-Wielder.
+  - **Evidence vs reality:** literal "Celebration —" ability-word marker.
+  - **Suggested fix:** see Gallant Pie-Wielder.
+
+---
+
+## Greta, Sweettooth Scourge  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Legendary Creature — Human Warrior
+**Mana cost:** {1}{B}{G}
+
+**Oracle text:**
+
+```
+When Greta enters, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+{G}, Sacrifice a Food: Put a +1/+1 counter on target creature. Activate only as a sorcery.
+{1}{B}, Sacrifice a Food: You draw a card and you lose 1 life.
+```
+
+**Current tags:** `effect.counter_modified`, `effect.create_food`, `effect.create_token`, `effect.draws_or_discards`, `effect.has_activated_ability`, `effect.life_changed`, `effect.plus_one_counter`
+
+### Issues
+
+- **missing**: `trigger.self_etb`
+  - **What's wrong:** "When Greta enters, create a Food token" — textbook self-ETB trigger. After name normalization "Greta" becomes `__SELF__`, so the rule should fire. Probable cause: the rule expects "this creature enters" / "when __SELF__ enters" and misses the bare `when __SELF__ enters,` (no "creature"/"this" before).
+  - **Evidence vs reality:** literal "When Greta enters," → normalized "when __SELF__ enters,".
+  - **Suggested fix:** broaden `trigger.self_etb` anchor to allow `when __SELF__ enters` with no preceding "this (creature|artifact|enchantment|…)" qualifier.
+
+- **missing**: `effect.sacrifice_artifact`
+  - **What's wrong:** "Sacrifice a Food" twice in costs. Food is an artifact subtype, so sacrificing a Food IS sacrificing an artifact. Tag description explicitly covers "sacrifice a permanent" broad phrasing but apparently not subtype-named sacrifice. Same axis miss likely affects Treasure/Clue sacrifice.
+  - **Evidence vs reality:** literal "Sacrifice a Food" (×2).
+  - **Suggested fix:** broaden `effect.sacrifice_artifact` to recognize artifact-subtype sacrifice (`sacrifice an? (food|treasure|clue|equipment|vehicle|blood|map|powerstone)`). Parametric extension also useful for `effect.sacrifice_enchantment` (Aura, Saga, Class, Curse, Role) and `effect.sacrifice_creature` (tribal-named token sacrifices).
+
+---
+
+## Gruff Triplets  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Satyr Warrior
+**Mana cost:** {3}{G}{G}{G}
+
+**Oracle text:**
+
+```
+Trample
+When this creature enters, if it isn't a token, create two tokens that are copies of it.
+When this creature dies, put a number of +1/+1 counters equal to its power on each creature you control named Gruff Triplets.
+```
+
+**Current tags:** `effect.copy_permanent`, `effect.create_token`, `effect.has_trample`, `trigger.creature_dies`, `trigger.self_etb`
+
+### Issues
+
+- **missing**: `effect.create_creature_token`
+  - **What's wrong:** "create two tokens that are copies of it" — copies of a creature are creature tokens. The `create_creature_token` tag should fire; only the generic `create_token` did.
+  - **Evidence vs reality:** literal "create two tokens that are copies of it" where the copy source is a creature (`__SELF__`).
+  - **Suggested fix:** broaden `effect.create_creature_token` to recognize copy-token framings where the source is implicitly a creature (`create .* token(s)? that (is|are) (a )?cop(y|ies) of (it|this creature|__SELF__|target creature)`).
+
+- **missing**: `effect.plus_one_counter`
+  - **What's wrong:** "put a number of +1/+1 counters equal to its power on each creature you control" — this is a +1/+1 counter effect. Tag description: "Puts +1/+1 counters on creatures (direct, ETB-with, blink-with, or doubling)." Probably missed because rule anchors on fixed-count phrasings (`put a +1/+1 counter`, `put X +1/+1 counters`) and misses "a number of … equal to" framings.
+  - **Evidence vs reality:** literal "put a number of +1/+1 counters equal to its power on each creature you control".
+  - **Suggested fix:** broaden `effect.plus_one_counter` to match `put (a number of |X )?(\\+1/\\+1 )?counter(s)? .* on (each|target|every) creature`.
+
+- **missing**: `effect.counter_modified`
+  - **What's wrong:** Generic counter-modification tag should also fire for the +1/+1 placement above. Same root cause as plus_one_counter — anchor doesn't catch "a number of … equal to" framing.
+  - **Evidence vs reality:** same as plus_one_counter.
+  - **Suggested fix:** same as plus_one_counter.
+
+---
+
+## Gumdrop Poisoner // Tempt with Treats  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Human Warlock // Instant — Adventure
+**Mana cost:** {2}{B} // {B}
+
+**Oracle text:**
+
+```
+Lifelink
+When this creature enters, up to one target creature gets -X/-X until end of turn, where X is the amount of life you gained this turn.
+
+Create a Food token. (Then exile this card. You may cast the creature later from exile.)
+```
+
+**Current tags:** `effect.adventure_card`, `effect.cast_noncreature_spell`, `effect.create_food`, `effect.create_token`, `effect.debuff_minus_n`, `effect.has_lifelink`, `trigger.self_etb`
+
+### Issues
+
+- **missing**: `condition.cares_lifegain`
+  - **What's wrong:** "where X is the amount of life you gained this turn" — X scales on life gained this turn, the canonical "cares about lifegain" condition. Tag description: "Triggers or scales off life being gained." Didn't fire.
+  - **Evidence vs reality:** literal "where X is the amount of life you gained this turn".
+  - **Suggested fix:** broaden `condition.cares_lifegain` to match `life you gained this turn`, `amount of life (you|each player) gained`, and the X-scaling form.
+
+---
+
+## Heartflame Duelist // Heartflame Slash  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Human Knight // Instant — Adventure
+**Mana cost:** {1}{W} // {2}{R}
+
+**Oracle text:**
+
+```
+Instant and sorcery spells you control have lifelink.
+
+Heartflame Slash deals 3 damage to any target. (Then exile this card. You may cast the creature later from exile.)
+```
+
+**Current tags:** `effect.adventure_card`, `effect.cast_noncreature_spell`
+
+### Issues
+
+- **missing**: `effect.deals_damage`
+  - **What's wrong:** Same multi-face-name pattern as Frolicking Familiar // Blow Off Steam. Adventure face "Heartflame Slash deals 3 damage to any target" doesn't trigger the rule because "Heartflame Slash" isn't normalized to `__SELF__` (only the front-face name is).
+  - **Evidence vs reality:** literal "Heartflame Slash deals 3 damage to any target".
+  - **Suggested fix:** normalize ALL face names to `__SELF__` during text normalization, OR broaden `effect.deals_damage` to recognize multi-face name-as-source ("Heartflame Slash deals" when "Heartflame Slash" is the back-face name).
+
+- **missing**: `condition.cares_noncreature_spell`
+  - **What's wrong:** "Instant and sorcery spells you control have lifelink" — this is an anthem-style payoff that CARES about (your) instant/sorcery spells. The condition tag is exactly the spells-matter axis.
+  - **Evidence vs reality:** literal "Instant and sorcery spells you control have lifelink".
+  - **Suggested fix:** broaden `condition.cares_noncreature_spell` to match `(instant|sorcery) (and|or) (instant|sorcery) spells you control` static-anthem framings (not just `whenever you cast`).
+
+- **missing**: no `effect.grants_lifelink` covering spell-grants
+  - **What's wrong:** Card grants lifelink to spells (a property of spells, not creatures). The `effect.grants_lifelink` description scopes to "one or more creatures". Spells-have-lifelink is a different axis (rare but exists: Heartflame Duelist, Karlov of the Ghost Council variants). Not a clean fit for the existing tag.
+  - **Evidence vs reality:** literal "Instant and sorcery spells you control have lifelink".
+  - **Suggested fix:** minor coverage gap — either extend `effect.grants_lifelink` to cover the spells-have-X axis, or accept this as too rare to tag.
+
+---
+
+## Hearth Elemental // Stoke Genius  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Elemental // Sorcery — Adventure
+**Mana cost:** {5}{R} // {1}{R}
+
+**Oracle text:**
+
+```
+This spell costs {X} less to cast, where X is the number of cards in your graveyard that are instant cards, sorcery cards, and/or have an Adventure.
+
+Discard your hand, then draw two cards. (Then exile this card. You may cast the creature later from exile.)
+```
+
+**Current tags:** `condition.adventure_matters`, `condition.cares_graveyard`, `effect.adventure_card`, `effect.cast_noncreature_spell`, `effect.cost_reduction`, `effect.draws_or_discards`
+
+### Issues
+
+- **missing**: `condition.cares_instant_sorcery_in_graveyard`
+  - **What's wrong:** Same as Frantic Firebolt — graveyard count scales on instant/sorcery cards specifically. The "Izzet spells-matter" engine condition didn't fire.
+  - **Evidence vs reality:** literal "number of cards in your graveyard that are instant cards, sorcery cards".
+  - **Suggested fix:** see Frantic Firebolt.
+
+---
+
+## Hollow Scavenger // Bakery Raid  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Creature — Wolf // Sorcery — Adventure
+**Mana cost:** {2}{G} // {G}
+
+**Oracle text:**
+
+```
+{1}, Sacrifice a Food: This creature gets +2/+2 until end of turn. Activate only once each turn.
+
+Create a Food token. (Then exile this card. You may cast the creature later from exile.)
+```
+
+**Current tags:** `effect.adventure_card`, `effect.cast_noncreature_spell`, `effect.create_food`, `effect.create_token`, `effect.grants_stat_buff`, `effect.has_activated_ability`
+
+### Issues
+
+- **missing**: `effect.sacrifice_artifact`
+  - **What's wrong:** Same "sacrifice a Food = sacrifice an artifact" miss as Greta. Food is an artifact subtype.
+  - **Evidence vs reality:** literal "Sacrifice a Food".
+  - **Suggested fix:** see Greta — parametric extension to recognize artifact-subtype sacrifice.
+
+---
+
+## Hopeful Vigil  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+
+**Type:** Enchantment
+**Mana cost:** {1}{W}
+
+**Oracle text:**
+
+```
+When this enchantment enters, create a 2/2 white Knight creature token with vigilance.
+When this enchantment is put into a graveyard from the battlefield, scry 2.
+{2}{W}: Sacrifice this enchantment.
+```
+
+**Current tags:** `effect.create_creature_token`, `effect.create_token`, `effect.sacrifice_enchantment`, `effect.scry`, `trigger.enchantment_leaves_battlefield`, `trigger.self_etb`
+
+### Issues
+
+- **missing**: `effect.has_activated_ability`
+  - **What's wrong:** Recurring pattern — `has_activated_ability` is creature-scoped and misses mana-cost activations on non-creature permanents. "{2}{W}: Sacrifice this enchantment" is a textbook activated ability on an enchantment.
+  - **Evidence vs reality:** literal "{2}{W}: Sacrifice this enchantment."
+  - **Suggested fix:** broaden `effect.has_activated_ability` to fire on any non-land permanent with a `cost: effect` line (currently scoped to creatures per known recurring pattern).
