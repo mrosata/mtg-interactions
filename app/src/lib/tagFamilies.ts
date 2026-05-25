@@ -38,6 +38,7 @@ const FAMILY_BY_ID = new Map(FAMILIES.map((f) => [f.id, f]));
 const TAG_TO_FAMILY: Record<string, FamilyId> = {
   // destruction
   'effect.board_wipe': 'destruction',
+  'effect.causes_damage': 'destruction',
   'effect.deals_damage': 'destruction',
   'effect.debuff_minus_n': 'destruction',
   'effect.destroy_artifact': 'destruction',

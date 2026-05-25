@@ -1,0 +1,45 @@
+// pipeline/rules/effect.causes_damage.ts
+//
+// Indirect damage — the card causes damage via another permanent. Companion
+// to `effect.deals_damage` which is intentionally self-only. The split
+// matters for graph edges: a Fling-style card pairs with damage payoffs the
+// same way a Lightning Strike does, even though the literal damage source
+// is the sacrificed creature rather than this card.
+import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.causes_damage',
+  axis: 'effect',
+  label: 'Causes damage (indirect)',
+  description: 'Causes damage to be dealt via another permanent (typically "target creature you control deals damage equal to its power..."). Companion to `effect.deals_damage` which covers self-sourced damage.',
+  pairsWith: ['trigger.damage_dealt', 'trigger.life_changed'],
+};
+
+// External-subject damage frames — "target/equipped/enchanted/another
+// creature deals N damage" / "deals X damage" / "deals damage equal to".
+// The subject is explicitly NOT __SELF__ or "this creature" (those are
+// covered by effect.deals_damage). Trigger contexts ("whenever a creature
+// deals damage") still don't match because there's no preceding qualifier
+// like target/equipped/another there.
+const SUBJECTS = '(?:target|enchanted|equipped|another|that)';
+const CREATURE_PHRASE = `${SUBJECTS}\\s+(?:[\\w\\-]+\\s+){0,4}?creature(?:s)?(?:\\s+you control|\\s+you don't control|\\s+an opponent controls)?`;
+
+const PATTERNS = [
+  new RegExp(`\\b${CREATURE_PHRASE}\\s+deals \\d+ (?:combat )?damage\\b`),
+  new RegExp(`\\b${CREATURE_PHRASE}\\s+deals x (?:combat )?damage\\b`),
+  new RegExp(`\\b${CREATURE_PHRASE}\\s+deals (?:combat )?damage equal to\\b`),
+];
+
+export const rule: Rule = {
+  id: 'effect.causes_damage',
+  axis: 'effect',
+  match: (t) => {
+    for (const re of PATTERNS) {
+      const m = t.match(re);
+      if (m) return { evidence: m[0] };
+    }
+    return false;
+  },
+  nearMiss: { anchors: ['deals'], proximity: ['target', 'enchanted', 'equipped', 'damage'], window: 6 },
+};
