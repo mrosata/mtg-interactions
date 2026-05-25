@@ -14,14 +14,15 @@ export const rule: Rule = {
   id: 'trigger.creature_dies',
   axis: 'trigger',
   match: (t) => {
-    // Accepts both board-wide ("Whenever a creature dies") and self-dies
-    // ("When this creature dies" / "When __SELF__ dies") forms. Both are
-    // "creature dies" triggers in the rules sense — splitting into a separate
-    // trigger.self_dies axis is a future design decision; for now the broader
-    // rule lets dying-ability cards (Fell Horseman, etc.) participate in the
-    // death-trigger graph.
+    // Accepts board-wide ("Whenever a creature dies"), self-dies
+    // ("When this creature dies" / "When __SELF__ dies"), and delayed
+    // ("Whenever a nontoken creature you control dies THIS TURN, …")
+    // forms. The `[\w\- ]{0,30}?` filler before "creature" admits adjectives
+    // like "nontoken", "tapped", "attacking", "white", and qualifiers like
+    // "you control"/"an opponent controls" appearing between "a/another/this"
+    // and "creature". Capped at 30 chars to avoid spanning sentence boundaries.
     const m = t.match(
-      /(?:when|whenever) (?:a |another |this )?(?:creature|__self__)(?:\s+\w+){0,3}\s+dies/,
+      /(?:when|whenever) (?:a |another |this )?(?:[\w\- ]{0,30}?\s+)?(?:creature|__self__)(?:\s+[\w']+){0,4}\s+dies/,
     );
     return m ? { evidence: m[0] } : false;
   },

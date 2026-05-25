@@ -1,14 +1,16 @@
 // pipeline/rules/effect.has_evasion_intrinsic.ts
 //
-// "This creature itself has flying / menace / intimidate" — read straight off
-// the Scryfall `keywords` array so we don't get false hits when a card grants
-// flying to others ("creatures you control have flying") or cares about flyers
-// ("creatures with flying"). The grants-evasion case is handled by
-// `effect.grants_evasion`; the cares-about case by `condition.cares_evasion`.
+// "This creature itself has flying / menace / intimidate" — Scryfall's
+// `keywords` array is the starting point, but Scryfall includes keywords that
+// appear inside granted clauses ("Goddric is a Dragon with…flying"). So we
+// additionally require the keyword to appear in a standalone keyword-block
+// line via `isIntrinsicKeyword`. Grants-to-others is `effect.grants_evasion`;
+// the cares-about-flyers case is `condition.cares_evasion`.
 import type { Rule } from './types';
 import type { TagDef } from '../../shared/types';
+import { isIntrinsicKeyword } from '../normalize';
 
-const EVASION_KEYWORDS = new Set(['Flying', 'Menace', 'Intimidate']);
+const EVASION_KEYWORDS = ['Flying', 'Menace', 'Intimidate'];
 
 export const tagDef: TagDef = {
   tagId: 'effect.has_evasion_intrinsic',
@@ -22,8 +24,10 @@ export const rule: Rule = {
   id: 'effect.has_evasion_intrinsic',
   axis: 'effect',
   matchCard: (card) => {
-    for (const kw of card.keywords) {
-      if (EVASION_KEYWORDS.has(kw)) return { evidence: kw };
+    for (const kw of EVASION_KEYWORDS) {
+      if (card.keywords.includes(kw) && isIntrinsicKeyword(card.oracleText, kw)) {
+        return { evidence: kw };
+      }
     }
     return false;
   },

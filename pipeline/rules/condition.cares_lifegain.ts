@@ -24,6 +24,10 @@ const PATTERNS = [
   /\b(?:whenever|if|when|as long as) [\w\s'’]+? gain(?:ed|s)? (?:\d+ |x )?(?:or more )?life\b/,
   // "for each [N] life ... gained" — quantity-scaling phrasing
   /\bfor each (?:\d+ )?life [\w\s]+? gained\b/,
+  // "where X is the amount of life you gained this turn" — Gumdrop Poisoner
+  /\b(?:amount of |number of |the )?life [\w\s']+? gained (?:this turn|since)\b/,
+  // "X is the [amount of] life you gained this turn" — fallback
+  /\blife (?:you|each opponent|each player|target opponent)\s+(?:'ve\s+)?gained this turn\b/,
 ];
 
 export const rule: Rule = {

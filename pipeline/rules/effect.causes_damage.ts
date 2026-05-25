@@ -29,6 +29,13 @@ const PATTERNS = [
   new RegExp(`\\b${CREATURE_PHRASE}\\s+deals \\d+ (?:combat )?damage\\b`),
   new RegExp(`\\b${CREATURE_PHRASE}\\s+deals x (?:combat )?damage\\b`),
   new RegExp(`\\b${CREATURE_PHRASE}\\s+deals (?:combat )?damage equal to\\b`),
+  // Plural "creatures … each deal damage equal to their power" — Graceful
+  // Takedown, fight-style spells targeting multiple creatures. The subject can
+  // be a compound noun phrase with "and"/"or" joining multiple creature
+  // targets ("any number of target enchanted creatures you control and up to
+  // one other target creature you control each deal damage equal to their
+  // power…"), so we cap filler at 120 chars and allow "each" before "deal".
+  new RegExp(`\\b${SUBJECTS}\\s+(?:[\\w\\-]+\\s+){0,6}?creatures(?:\\s+you control|\\s+you don't control|\\s+an opponent controls)?[^.]{0,120}?\\s+each\\s+deal\\s+(?:combat\\s+)?damage\\s+equal\\s+to\\b`),
 ];
 
 export const rule: Rule = {

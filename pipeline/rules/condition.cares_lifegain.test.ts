@@ -10,6 +10,9 @@ describe('condition.cares_lifegain', () => {
     ['for each 1 life you gained this turn, scry 1'],
     ["if you've gained 3 or more life this turn, draw a card"],
     ['as long as you gained life this turn, this creature has trample'],
+    // Gumdrop Poisoner — X-scaling on life gained
+    ['up to one target creature gets -x/-x until end of turn, where x is the amount of life you gained this turn'],
+    ['draw cards equal to the amount of life you gained this turn'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

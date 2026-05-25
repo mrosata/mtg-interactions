@@ -18,6 +18,9 @@ describe('effect.plus_one_counter', () => {
     ['distribute x +1/+1 counters among any number of target creatures you control'],
     ['distribute three +1/+1 counters among one, two, or three target creatures'],
     ['distribute two +1/+1 counters among one or two target creatures you control'],
+    // Variable-count framings (Gruff Triplets)
+    ['put a number of +1/+1 counters equal to its power on each creature you control'],
+    ['put a number of +1/+1 counters on target creature equal to the number of lands you control'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

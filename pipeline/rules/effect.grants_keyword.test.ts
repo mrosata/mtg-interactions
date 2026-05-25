@@ -63,6 +63,10 @@ describe('effect.grants_keyword parametric', () => {
       ['target creature gains trample until end of turn'],
       ['other creatures you control have trample'],
       ['enchanted creature gets +1/+1 and has trample'],
+      // Grand Ball Guest — Celebration conditional self-grant via "has"
+      ['this creature gets +1/+1 and has trample as long as two or more nonland permanents entered the battlefield under your control this turn'],
+      // Bare __SELF__ conditional grant
+      ['__self__ has trample as long as you control three or more lands'],
     ])('matches: %s', (text) => {
       expect(r.match(text)).toBeTruthy();
     });
@@ -74,6 +78,43 @@ describe('effect.grants_keyword parametric', () => {
       ['draw a card'],
     ])('does not match: %s', (text) => {
       expect(r.match(text)).toBe(false);
+    });
+  });
+
+  describe('grants_double_strike', () => {
+    const r = ruleFor('effect.grants_double_strike');
+
+    it.each([
+      ['target creature gains double strike until end of turn'],
+      ['equipped creature has double strike'],
+      // Gallant Pie-Wielder — Celebration self-grant via "has"
+      ['this creature has double strike as long as two or more nonland permanents entered the battlefield under your control this turn'],
+    ])('matches: %s', (text) => {
+      expect(r.match(text)).toBeTruthy();
+    });
+
+    it.each([
+      ['double strike'], // intrinsic
+      ['first strike'], // different keyword
+      ['draw a card'],
+    ])('does not match: %s', (text) => {
+      expect(r.match(text)).toBe(false);
+    });
+  });
+
+  describe('grants via type-transformation ("is a X with…")', () => {
+    // Goddric pattern: "is a Dragon with base power and toughness 4/4, flying"
+    // Should match grants_<flying-like-keyword>. We use grants_trample since
+    // flying isn't a grantable keyword in this rule family (grants_evasion
+    // handles flying/menace/intimidate via a separate rule).
+    it('matches "is a [type] with…, trample" frame', () => {
+      const r = ruleFor('effect.grants_trample');
+      expect(r.match('this creature is a beast with base power and toughness 4/4, trample, and "{r}: this creature gets +1/+0 until end of turn"')).toBeTruthy();
+    });
+
+    it('matches "becomes a [type] with…lifelink" frame', () => {
+      const r = ruleFor('effect.grants_lifelink');
+      expect(r.match('until end of turn, this creature becomes a 4/4 angel with flying and lifelink')).toBeTruthy();
     });
   });
 

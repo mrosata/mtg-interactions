@@ -8,6 +8,12 @@ describe('condition.cares_noncreature_spell', () => {
     ['whenever you cast a sorcery or instant, scry 1'],
     ['whenever a player casts a noncreature spell, you may draw a card'],
     ['whenever you cast an instant or sorcery, deal 1 damage to any target'],
+    // "When you next cast" — Gadwick's First Duel Saga III
+    ['when you next cast an instant or sorcery spell with mana value 3 or less this turn, copy that spell'],
+    ['when the next time you cast a noncreature spell this turn, copy it'],
+    // Spell-anthem framings — Heartflame Duelist
+    ['instant and sorcery spells you control have lifelink'],
+    ['noncreature spells you control cost {1} less to cast'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

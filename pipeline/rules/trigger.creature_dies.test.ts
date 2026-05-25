@@ -12,6 +12,11 @@ describe('trigger.creature_dies', () => {
     ['when this creature dies, put it on the bottom of its owner\'s library'],
     ['when __self__ dies, return it to your hand'],
     ['whenever this creature dies'],
+    // Adjective + qualifier filler — Gnawing Crescendo, Aristocrats-style
+    ['whenever a nontoken creature you control dies this turn, create a 1/1 black rat creature token'],
+    ['whenever a creature an opponent controls dies, draw a card'],
+    ['whenever a white creature dies, you gain 1 life'],
+    ['whenever a tapped creature you control dies'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

@@ -21,6 +21,16 @@ describe('effect.sacrifice_artifact', () => {
     ['sacrifice a permanent'],
     ['sacrifice a nonland permanent'],
     ['sacrifice a noncreature permanent'],
+    // Artifact-subtype sacrifice — Greta, Hollow Scavenger, etc.
+    ['sacrifice a food'],
+    ['sacrifice a treasure'],
+    ['sacrifice three treasures'],
+    ['sacrifice a clue'],
+    ['sacrifice target equipment'],
+    ['sacrifice a vehicle'],
+    ['sacrifice a blood'],
+    ['sacrifice a map'],
+    ['sacrifice a powerstone'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

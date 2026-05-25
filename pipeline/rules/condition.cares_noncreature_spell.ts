@@ -14,6 +14,8 @@ export const tagDef: TagDef = {
 //   "whenever you cast a noncreature spell, ..."
 //   "whenever you cast an instant or sorcery (spell), ..."
 //   "whenever you cast a sorcery or instant, ..."
+//   "when you next cast an instant or sorcery..." (Gadwick's First Duel Saga III)
+//   "instant and sorcery spells you control have/get/cost..." (Heartflame Duelist)
 // The leading "whenever <subject> cast(s|ed) ..." structure deliberately
 // excludes both "search your library for an instant or sorcery" (look, don't
 // cast) and the self-cast "whenever you cast this spell" (lacks the noncreature
@@ -22,6 +24,12 @@ const PATTERNS = [
   /\bwhenever [\w\s']+? cast(?:s|ed)?\s+(?:a|an|one|another)\s+noncreature\s+spell\b/,
   /\bwhenever [\w\s']+? cast(?:s|ed)?\s+(?:a|an|one|another)\s+instant\s+(?:spell\s+)?or\s+sorcery\b/,
   /\bwhenever [\w\s']+? cast(?:s|ed)?\s+(?:a|an|one|another)\s+sorcery\s+(?:spell\s+)?or\s+instant\b/,
+  // "When you next cast / when the next time you cast" — Saga III triggers,
+  // copy-next-spell effects (Gadwick's First Duel).
+  /\bwhen (?:you next|the next time you) cast\s+(?:a|an|one)?\s*(?:instant\s+(?:spell\s+)?or\s+sorcery|sorcery\s+(?:spell\s+)?or\s+instant|noncreature\s+spell)\b/,
+  // Spell-anthem framings: "instant and sorcery spells you control have/get/cost X"
+  // (Heartflame Duelist's "Instant and sorcery spells you control have lifelink").
+  /\b(?:instant\s+and\s+sorcery|sorcery\s+and\s+instant|noncreature)\s+spells?\s+you\s+control\s+(?:have|has|get|gets|cost)\b/,
 ];
 
 export const rule: Rule = {

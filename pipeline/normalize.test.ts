@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { stripReminderText, replaceSelfReferences, normalizeOracleText } from './normalize';
+import {
+  stripReminderText,
+  replaceSelfReferences,
+  normalizeOracleText,
+  isIntrinsicKeyword,
+} from './normalize';
 
 describe('stripReminderText', () => {
   it('removes parenthetical reminder text', () => {
@@ -32,6 +37,90 @@ describe('replaceSelfReferences', () => {
   it('is case-insensitive on the name', () => {
     expect(replaceSelfReferences('TOKEN MAKER enters.', 'Token Maker'))
       .toBe('__SELF__ enters.');
+  });
+
+  it('replaces both faces of a DFC / Adventure card', () => {
+    // "Front // Back" combined name — neither face references the combined name.
+    expect(
+      replaceSelfReferences(
+        'When Frolicking Familiar enters, draw. Blow Off Steam deals 1 damage to any target.',
+        'Frolicking Familiar // Blow Off Steam',
+      ),
+    ).toBe(
+      'When __SELF__ enters, draw. __SELF__ deals 1 damage to any target.',
+    );
+  });
+
+  it('replaces all three faces of an MDFC/triple split', () => {
+    expect(
+      replaceSelfReferences(
+        'Alpha enters. Beta deals 1 damage. Gamma scries 2.',
+        'Alpha // Beta // Gamma',
+      ),
+    ).toBe('__SELF__ enters. __SELF__ deals 1 damage. __SELF__ scries 2.');
+  });
+
+  it('replaces the longer face name first to avoid partial matches', () => {
+    // Realistic prefix case: one face name is a prefix of another (no comma
+    // splitting changes the segments). Without longest-first, "Aira" would
+    // half-eat "Aira Stormsinger" before the longer form gets a chance.
+    expect(
+      replaceSelfReferences(
+        'Aira Stormsinger casts. Aira flies.',
+        'Aira // Aira Stormsinger',
+      ),
+    ).toBe('__SELF__ casts. __SELF__ flies.');
+  });
+
+  it('replaces the short legendary name (portion before the comma)', () => {
+    // Greta pattern — oracle says "Greta" but full name is "Greta, Sweettooth Scourge".
+    expect(
+      replaceSelfReferences(
+        'When Greta enters, create a Food token.',
+        'Greta, Sweettooth Scourge',
+      ),
+    ).toBe('When __SELF__ enters, create a Food token.');
+  });
+
+  it('replaces both the short legendary name and the title portion', () => {
+    expect(
+      replaceSelfReferences(
+        'Greta gets +1/+1. Sweettooth Scourge has trample.',
+        'Greta, Sweettooth Scourge',
+      ),
+    ).toBe('__SELF__ gets +1/+1. __SELF__ has trample.');
+  });
+});
+
+describe('isIntrinsicKeyword', () => {
+  it('matches a keyword on a standalone line', () => {
+    expect(isIntrinsicKeyword('Flying\nWhenever this creature attacks, draw a card.', 'Flying')).toBe(true);
+  });
+
+  it('matches a keyword inside a comma-separated keyword block', () => {
+    expect(isIntrinsicKeyword('Flying, lifelink, trample\nWhen this creature dies, gain 3 life.', 'Trample')).toBe(true);
+    expect(isIntrinsicKeyword('Flying, lifelink, trample\nWhen this creature dies, gain 3 life.', 'Lifelink')).toBe(true);
+  });
+
+  it('rejects a keyword that only appears inside a granted clause', () => {
+    // Goddric pattern — Flying is granted via Celebration, not intrinsic.
+    const oracle = 'Haste\nCelebration — As long as two or more nonland permanents entered the battlefield under your control this turn, Goddric is a Dragon with base power and toughness 4/4, flying, and "{R}: Dragons you control get +1/+0 until end of turn."';
+    expect(isIntrinsicKeyword(oracle, 'Flying')).toBe(false);
+    expect(isIntrinsicKeyword(oracle, 'Haste')).toBe(true);
+  });
+
+  it('rejects a keyword that only appears inside an anthem grant', () => {
+    const oracle = 'When this creature enters, creatures you control gain trample until end of turn.';
+    expect(isIntrinsicKeyword(oracle, 'Trample')).toBe(false);
+  });
+
+  it('strips reminder text from keyword lines', () => {
+    expect(isIntrinsicKeyword('Flying (This creature can\'t be blocked except by creatures with flying or reach.)', 'Flying')).toBe(true);
+  });
+
+  it('handles multi-face cards (keyword on either face)', () => {
+    const oracle = 'Flying\nWhenever you cast an instant or sorcery spell, this creature gets +1/+1.\n\nBlow Off Steam deals 1 damage to any target.';
+    expect(isIntrinsicKeyword(oracle, 'Flying')).toBe(true);
   });
 });
 

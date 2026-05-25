@@ -17,6 +17,9 @@ describe('condition.cares_instant_sorcery_in_graveyard', () => {
     ['if there is an instant card and a sorcery card in your graveyard, instead'],
     // Fugitive Codebreaker variant
     ['this cost is reduced by {1} for each instant and sorcery card in your graveyard'],
+    // Frantic Firebolt / Hearth Elemental — "cards in graveyard that are instant cards, sorcery cards"
+    ['x is 2 plus the number of cards in your graveyard that are instant cards, sorcery cards, and/or have an adventure'],
+    ['this spell costs {x} less to cast, where x is the number of cards in your graveyard that are instant cards, sorcery cards, and/or have an adventure'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

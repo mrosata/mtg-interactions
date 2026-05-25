@@ -51,6 +51,12 @@ const PATTERNS = [
   /\binstant and sorcery spells from (?:your |their |an opponent's |any |a )?graveyards?\b/,
   // Iroh-style "each non-Lesson instant and sorcery card in your graveyard has flashback"
   /\binstant and sorcery cards? in (?:your |their |an opponent's |any |a )?graveyards?\b/,
+  // "cards in your graveyard that are instant cards, sorcery cards (and/or have an Adventure)"
+  // (Frantic Firebolt, Hearth Elemental // Stoke Genius). The "that are
+  // <type> cards" framing scopes the graveyard count to instants + sorceries,
+  // so this is the Izzet spells-matter engine even though it doesn't use the
+  // "instant or sorcery card" shorthand.
+  /\bcards? in (?:your |an opponent's |a |their )?graveyards? that are instant cards(?:,| or)? (?:and )?sorcery cards?\b/,
 ];
 
 export const rule: Rule = {

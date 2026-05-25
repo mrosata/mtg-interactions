@@ -42,10 +42,14 @@ const PAIRINGS: Record<string, string[]> = {
 };
 
 function makeRule(slug: string, spelling: string): Rule {
-  // Three grant frames:
+  // Five grant frames:
   //   (a) "[subject] gains <kw>"              — temporary grant ("gains haste until end of turn")
-  //   (b) "[subject] creature(s) (?:you control )?(?:has|have) <kw>" — anthem grant
-  //   (c) "creatures? you (?:control|don't control) (?:has|have) <kw>" — broad anthem (no leading qualifier)
+  //   (b) "[subject] creature(s) (?:you control )?(?:has|have) <kw>" — anthem
+  //       OR conditional self-grant ("this creature has trample as long as…")
+  //   (c) "creatures? you (?:control|don't control) (?:has|have) <kw>" — broad anthem
+  //   (d) "__self__ [filler] (?:has|have|gains?) <kw>" — bare-self conditional grant
+  //   (e) "is (?:a|an)? [type] with … <kw>" — type-transformation grant
+  //       (Goddric "is a Dragon with…flying", Werewolf transforms, copy effects)
   // The subject in (a) and (b) is any noun phrase — narrowing it would risk
   // missing creative templating. The trade-off is that "gains <kw>" alone is
   // strongly indicative of a grant (the keyword isn't intrinsic if it's being
@@ -54,10 +58,19 @@ function makeRule(slug: string, spelling: string): Rule {
   const re = new RegExp(
     [
       `\\bgains?\\s+${kw}\\b`,
-      // Allow short filler between "creature" and "(has|have)" so conjunctive
-      // grants match: "Enchanted creature gets +1/+1 and has trample".
-      `\\b(?:other|target|enchanted|equipped|all|each)\\s+(?:[\\w\\-]+\\s+){0,4}?creatures?[^.]{0,50}?(?:has|have)\\s+${kw}\\b`,
+      // Frame (b): added `this` to qualifier set so "this creature has trample
+      // as long as…" (Grand Ball Guest, Gallant Pie-Wielder) matches.
+      `\\b(?:other|target|enchanted|equipped|all|each|this)\\s+(?:[\\w\\-]+\\s+){0,4}?creatures?[^.]{0,50}?(?:has|have)\\s+${kw}\\b`,
       `\\bcreatures?\\s+(?:you control|you don't control|an opponent controls)\\s+(?:has|have)\\s+${kw}\\b`,
+      // Frame (d): bare __SELF__ subject. Limit filler to 50 chars to avoid
+      // crossing sentence boundaries via "and/with" chains.
+      `\\b__self__[^.]{0,50}?(?:has|have|gains?)\\s+${kw}\\b`,
+      // Frame (e): "is/becomes a [stats] [type] with …, <kw>". The <kw>
+      // appears after a comma or "and " inside the with-clause. The
+      // pre-"with" filler accepts stats (4/4), type words (angel), and
+      // hyphens. Cap filler at 80 chars in the with-clause to stay within
+      // the clause and not span sentences.
+      `\\b(?:is|becomes)\\s+(?:a\\s+|an\\s+)?[\\w\\-/ ]{1,40}?with\\s+[^.]{0,80}?(?:,\\s*|\\band\\s+)${kw}\\b`,
     ].join('|'),
   );
   return {

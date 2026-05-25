@@ -14,7 +14,14 @@ export const rule: Rule = {
   id: 'effect.counter_modified',
   axis: 'effect',
   match: (t) => {
-    const m = t.match(/(?:put|place|remove) (?:a |\d+ )?(?:\+1\/\+1 |-1\/-1 |charge |loyalty )?counters?/);
+    // Quantifier slot: articles, numerics (1, 2, …), x, word-numbers
+    // (one through ten), and the "a/any number of"/"that many" framings.
+    // Counter-type slot: +1/+1, -1/-1, or any single-word named counter type
+    // (stun, charge, loyalty, time, ice, lore, fade, age, blood, etc.).
+    // Both slots optional so the bare "put a counter on…" still matches.
+    const m = t.match(
+      /\b(?:puts?|places?|removes?) (?:(?:a |an |\d+ |x |that many |a number of |any number of |one |two |three |four |five |six |seven |eight |nine |ten )(?:additional |another )?)?(?:\+1\/\+1 |-1\/-1 |[a-z][a-z'\-]+ )?counters?\b/,
+    );
     return m ? { evidence: m[0] } : false;
   },
 };

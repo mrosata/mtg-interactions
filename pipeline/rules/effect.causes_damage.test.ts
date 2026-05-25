@@ -18,6 +18,9 @@ describe('effect.causes_damage', () => {
     ['equipped creature deals 3 damage to target creature'],
     // "Another creature" frame
     ['another creature you control deals damage equal to its toughness'],
+    // Plural "creatures … each deal damage" frame (Graceful Takedown)
+    ['any number of target enchanted creatures you control and up to one other target creature you control each deal damage equal to their power to target creature you don\'t control'],
+    ['target creatures you control each deal damage equal to their power to target creature'],
   ])('matches indirect damage: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

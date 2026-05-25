@@ -8,6 +8,15 @@ describe('effect.counter_modified', () => {
     ['place a loyalty counter on'],
     ['put 2 -1/-1 counters on'],
     ['put a counter on target creature'],
+    // Named counters that weren't in the old alternation
+    ['put three stun counters on it'],                // Freeze in Place, Galvanic Giant
+    ['put a time counter on target permanent'],
+    ['put a lore counter on it'],
+    ['put an ice counter on'],
+    // Variable-count framings
+    ['put a number of +1/+1 counters equal to its power on each creature you control'], // Gruff Triplets
+    ['put any number of -1/-1 counters on target creature'],
+    ['put that many +1/+1 counters on'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });
