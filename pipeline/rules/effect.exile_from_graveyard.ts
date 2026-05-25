@@ -23,7 +23,9 @@ export const tagDef: TagDef = {
 // ("exile up to one target card from an opponent's graveyard").
 const FOREIGN_OR_GENERIC = /exile .+? from (?:a |an opponent's |target opponent's )?graveyard(?!s*\s*[:—])|exile .+? from graveyards/;
 const OWN_TARGETED = /exile (?:up to [\w-]+ |any number of )?target .+? from your graveyard/;
-const MASS_WIPE = /exile each opponent's graveyard/;
+// Bulk single-graveyard exile ("exile target player's graveyard" — Sentinel
+// of Lost Lore) joins the plural mass-wipe form on this arm.
+const MASS_WIPE = /exile (?:each opponent's|target (?:opponent|player)'s) graveyard/;
 
 export const rule: Rule = {
   id: 'effect.exile_from_graveyard',

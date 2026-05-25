@@ -20,6 +20,10 @@ describe('effect.has_evasion_intrinsic', () => {
     [['Intimidate'], 'Intimidate'],
     [['Flying', 'Vigilance'], 'Flying, vigilance'],
     [['Trample', 'Menace'], 'Trample, menace'],
+    // Regression (Sleep-Cursed Faerie): "Flying, ward {2}" is a comma-joined
+    // keyword block. The {N} mana token after Ward must not cause the line to
+    // be skipped as "prose-marked."
+    [['Flying', 'Ward'], 'Flying, ward {2}'],
   ])('matches when keyword block contains an evasion keyword: %j', (kw, oracle) => {
     expect(rule.matchCard!(card(kw, oracle))).toBeTruthy();
   });

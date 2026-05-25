@@ -14,7 +14,11 @@ export const rule: Rule = {
   id: 'trigger.damage_dealt',
   axis: 'trigger',
   match: (t) => {
-    const m = t.match(/whenever (?:[^.]*?)deals (?:\w+ )?damage/);
+    // Subject must be a noun phrase WITHOUT intervening commas — otherwise a
+    // different trigger clause ("whenever an opponent casts a spell ..., __self__
+    // deals 1 damage") matches because "deals damage" is the effect, not the
+    // trigger. Using `[^,.]*?` keeps the match within a single clause.
+    const m = t.match(/whenever (?:[^,.]*?)deals (?:\w+ )?damage/);
     return m ? { evidence: m[0] } : false;
   },
 };

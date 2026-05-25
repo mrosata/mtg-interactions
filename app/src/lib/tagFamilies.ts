@@ -208,6 +208,7 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   'effect.has_prowess': 'keywords',
   'effect.has_reach': 'keywords',
   'effect.has_trample': 'keywords',
+  'effect.has_vigilance': 'keywords',
   'effect.plus_one_counter': 'keywords',
   'trigger.attack_or_block': 'keywords',
   'trigger.counter_changed': 'keywords',

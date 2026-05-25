@@ -26,6 +26,13 @@ export const rule: Rule = {
     const m = t.match(
       /\b(?:puts?|places?|removes?|distributes?) (?:(?:a |an |\d+ |x |that many |a number of |any number of |one |two |three |four |five |six |seven |eight |nine |ten )(?:additional |another )?)?(?:\+1\/\+1 |-1\/-1 |[a-z][a-z'\-]+ )?counters?\b/,
     );
-    return m ? { evidence: m[0] } : false;
+    if (m) return { evidence: m[0] };
+    // "Enters [tapped] with [N] [type] counter(s) on it" — static ETB form
+    // (Sleep-Cursed Faerie). Same axis as the active "put" verb: counters
+    // are being placed on a permanent at ETB.
+    const ettb = t.match(
+      /\benters(?:\s+tapped)?\s+with\s+(?:a |an |\d+ |one |two |three |four |five |six |seven |eight |nine |ten )(?:\+1\/\+1 |-1\/-1 |[a-z][a-z'\-]+ )?counters?\b/,
+    );
+    return ettb ? { evidence: ettb[0] } : false;
   },
 };

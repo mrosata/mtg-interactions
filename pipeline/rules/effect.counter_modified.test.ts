@@ -20,6 +20,11 @@ describe('effect.counter_modified', () => {
     // Regression (Picnic Ruiner — Stolen Goodies): "distribute N counters
     // among" — different verb from "put", same axis.
     ['distribute three +1/+1 counters among any number of target creatures you control'],
+    // Regression (Sleep-Cursed Faerie): "enters [tapped] with [N] [type]
+    // counters on it" — static ETB counter form, not the active "put" verb.
+    ['this creature enters tapped with three stun counters on it'],
+    ['this creature enters with two +1/+1 counters on it'],
+    ['this creature enters with a charge counter on it'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

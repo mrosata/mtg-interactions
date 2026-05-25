@@ -11,6 +11,10 @@ describe('effect.mill', () => {
     ['put the top four cards of your library into your graveyard'],
     ['put the top three cards of their library into their graveyard'],
     ['mill 10 cards'],
+    // Regression (Rowan's Grim Search): dig-and-discard pattern where the
+    // unselected portion of a top-N look goes to graveyard.
+    ['look at the top four cards of your library, then put up to two of them back on top of your library in any order and the rest into your graveyard'],
+    ['look at the top three cards of your library. put one of them into your hand and the rest into your graveyard'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

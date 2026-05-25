@@ -15,6 +15,9 @@ describe('effect.exile_from_graveyard', () => {
     ['exile target nonland card with mana value 3 or less from your graveyard'],
     // Mass-wipe form (e.g. Soul-Guide Lantern's sacrifice ability).
     ['exile each opponent\'s graveyard'],
+    // Regression (Sentinel of Lost Lore): singular "target player's graveyard"
+    // (bulk single-graveyard exile).
+    ["exile target player's graveyard"],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

@@ -14,8 +14,11 @@ export const rule: Rule = {
   id: 'effect.reanimate',
   axis: 'effect',
   match: (t) => {
+    // `[^.]*?` between `cards?` and `from`/`that was in` admits in-line
+    // modifiers ("with mana value 3 or less", "with power 2 or less") common
+    // on tutor-and-reanimate spells (Return Triumphant, etc.).
     const m = t.match(
-      /returns? [^.]*?cards? (?:from|that w[ae]s? in)[^.]*?graveyards?[^.]*?to (?:the )?battlefield/,
+      /returns? [^.]*?cards?[^.]*?(?:from|that w[ae]s? in)[^.]*?graveyards?[^.]*?to (?:the )?battlefield/,
     );
     return m ? { evidence: m[0] } : false;
   },

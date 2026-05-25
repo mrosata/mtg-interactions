@@ -14,7 +14,11 @@ export const rule: Rule = {
   id: 'trigger.spell_cast',
   axis: 'trigger',
   match: (t) => {
-    const m = t.match(/whenever you cast (?:a |an )?(?:noncreature |instant |sorcery )?spell/);
+    // Accept "you cast", "an opponent casts", or "a player casts" — the latter
+    // two are the pingback / punisher shape (Scalding Viper et al.).
+    const m = t.match(
+      /whenever (?:you cast|an opponent casts|a player casts) (?:a |an )?(?:noncreature |instant |sorcery )?spell/,
+    );
     return m ? { evidence: m[0] } : false;
   },
 };

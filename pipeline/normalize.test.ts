@@ -90,6 +90,28 @@ describe('replaceSelfReferences', () => {
       ),
     ).toBe('__SELF__ gets +1/+1. __SELF__ has trample.');
   });
+
+  it('replaces the short legendary name on " of "-style names (Sharae of Numbing Depths)', () => {
+    // Regression: oracle text uses just "Sharae" but the full card name is
+    // "Sharae of Numbing Depths". Same legendary short-name pattern as comma
+    // names, but with " of " as the separator.
+    expect(
+      replaceSelfReferences(
+        'When Sharae enters, tap target creature an opponent controls.',
+        'Sharae of Numbing Depths',
+      ),
+    ).toBe('When __SELF__ enters, tap target creature an opponent controls.');
+  });
+
+  it('replaces the short legendary name on " the "-style names', () => {
+    // Same pattern with " the " (e.g. "Ajani the Greathearted").
+    expect(
+      replaceSelfReferences(
+        'Ajani gets +1.',
+        'Ajani the Greathearted',
+      ),
+    ).toBe('__SELF__ gets +1.');
+  });
 });
 
 describe('isIntrinsicKeyword', () => {
@@ -116,6 +138,14 @@ describe('isIntrinsicKeyword', () => {
 
   it('strips reminder text from keyword lines', () => {
     expect(isIntrinsicKeyword('Flying (This creature can\'t be blocked except by creatures with flying or reach.)', 'Flying')).toBe(true);
+  });
+
+  it('accepts keyword lines that include mana-cost tokens (Ward {N}, Equip {N})', () => {
+    // Regression (Sleep-Cursed Faerie): "Flying, ward {2}" is a comma-joined
+    // keyword line. The {N} suffix on Ward / Equip / Kicker keywords is a
+    // mana-cost token, not prose. The line is still a keyword block.
+    expect(isIntrinsicKeyword('Flying, ward {2}\nThis creature enters tapped.', 'Flying')).toBe(true);
+    expect(isIntrinsicKeyword('Trample, ward {1}', 'Trample')).toBe(true);
   });
 
   it('handles multi-face cards (keyword on either face)', () => {

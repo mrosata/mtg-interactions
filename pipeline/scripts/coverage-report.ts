@@ -54,7 +54,7 @@ export function buildRuleCoverage(cards: Card[], rule: Rule, seed = 1): RuleCove
   for (const c of cards) {
     const normalized = normalizeOracleText(c.oracleText, c.name);
     const textResult = rule.match ? rule.match(normalized) : false;
-    const cardResult = !textResult && rule.matchCard ? rule.matchCard(c) : false;
+    const cardResult = !textResult && rule.matchCard ? rule.matchCard(c, normalized) : false;
     const m = textResult || cardResult;
     if (m) {
       positives.push({

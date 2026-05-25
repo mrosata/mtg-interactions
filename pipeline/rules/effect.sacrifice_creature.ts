@@ -19,11 +19,21 @@ const PATTERN_OWN =
 const PATTERN_BROAD =
   /\bsacrifice(?:s)?\s+(?:a\s+|an\s+|another\s+|target\s+|each\s+|all\s+|X\s+)(?!(?:[\w\-]+\s+){0,5}noncreature\s+)(?:[\w\-]+\s+){0,5}?permanents?\b/;
 
+// Self-sacrifice via pronoun "it" — Rotisserie Elemental, Attack-in-the-Box,
+// and the Mobilize cycle. Type-gated in `matchCard` to a Creature card so
+// "sacrifice it" on a Land (Public Thoroughfare) doesn't FP.
+const PATTERN_SELF_PRONOUN = /\bsacrifice(?:s)?\s+it\b/;
+
 export const rule: Rule = {
   id: 'effect.sacrifice_creature',
   axis: 'effect',
   match: (t) => {
     const m = t.match(PATTERN_OWN) ?? t.match(PATTERN_BROAD);
+    return m ? { evidence: m[0] } : false;
+  },
+  matchCard: (card, t) => {
+    if (!card.types.includes('Creature')) return false;
+    const m = t.match(PATTERN_SELF_PRONOUN);
     return m ? { evidence: m[0] } : false;
   },
   nearMiss: { anchors: ['sacrifice'], proximity: ['creature', 'permanent'], window: 8 },

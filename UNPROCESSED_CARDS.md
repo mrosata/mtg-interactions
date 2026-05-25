@@ -1,33 +1,3 @@
-Restless Fortress
-Restless Spire
-Restless Vinestalk
-Return from the Wilds
-Return Triumphant
-Rimefur Reindeer
-Rootrider Faun
-Rotisserie Elemental
-Rowan, Scion of War
-Rowan's Grim Search
-Rowdy Research
-Royal Treatment
-Ruby, Daring Tracker
-Savior of the Sleeping
-Scalding Viper // Steam Clean
-Scarecrow Guide
-Scream Puff
-Sentinel of Lost Lore
-Sharae of Numbing Depths
-Shatter the Oath
-Shrouded Shepherd // Cleave Shadows
-Skewer Slinger
-Skybeast Tracker
-Sleep-Cursed Faerie
-Sleight of Hand
-Slumbering Keepguard
-Snaremaster Sprite
-Solitary Sanctuary
-Song of Totentanz
-Soul-Guide Lantern
 Specter of Mortality
 Spellbook Vendor
 Spellscorn Coven // Take It Back
