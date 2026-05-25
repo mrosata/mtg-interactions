@@ -1,4 +1,8 @@
 // pipeline/rules/effect.has_first_strike.ts
+//
+// Intrinsic-only — reads Scryfall's `keywords` array. Grant clauses
+// ("target creature gains first strike") are handled by
+// `effect.grants_first_strike` / `effect.grants_double_strike`.
 import type { Rule } from './types';
 import type { TagDef } from '../../shared/types';
 
@@ -7,21 +11,21 @@ export const tagDef: TagDef = {
   axis: 'effect',
   label: 'Has first strike or double strike',
   description:
-    'Has first strike (or double strike — double strike is a superset). Carries metadata { doubleStrike: true } when matched on double strike.',
+    'Has first strike (or double strike — double strike is a superset) as a printed intrinsic ability. Carries metadata { doubleStrike: true } when matched on double strike.',
   pairsWith: [],
 };
 
 export const rule: Rule = {
   id: 'effect.has_first_strike',
   axis: 'effect',
-  match: (t) => {
-    // Check double strike first so its evidence + metadata wins over the
-    // first-strike fallback ("double strike" also contains "first strike"'s
-    // semantic, but we want the more-specific match.)
-    const ds = t.match(/\bdouble strike\b/);
-    if (ds) return { evidence: ds[0], metadata: { doubleStrike: true } };
-    const fs = t.match(/\bfirst strike\b/);
-    if (fs) return { evidence: fs[0] };
+  matchCard: (card) => {
+    // Double strike first — it's a superset; we want the more-specific match.
+    if (card.keywords.includes('Double strike')) {
+      return { evidence: 'Double strike', metadata: { doubleStrike: true } };
+    }
+    if (card.keywords.includes('First strike')) {
+      return { evidence: 'First strike' };
+    }
     return false;
   },
 };

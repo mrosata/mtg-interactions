@@ -1,0 +1,27 @@
+// pipeline/rules/effect.tutors_basic_land.ts
+import type { Rule } from './types';
+import type { TagDef } from '../../shared/types';
+
+export const tagDef: TagDef = {
+  tagId: 'effect.tutors_basic_land',
+  axis: 'effect',
+  label: 'Tutors a basic land',
+  description: 'Searches library for a basic land card. Cultivate / Lay of the Land / Brave the Wilds family — distinct from `effect.ramp_nonland` which puts the land directly into play.',
+  pairsWith: ['condition.cares_lands'],
+};
+
+// "Search your library for a basic land card" / "search your library for up to
+// two basic land cards" — the basic-land tutor family. Doesn't distinguish
+// to-hand vs to-play; `effect.ramp_nonland` separately handles direct-to-play.
+const PATTERN =
+  /\bsearch (?:your|target player's) library for (?:up to (?:one|two|three|four|five|six|seven|\d+) )?(?:a |an )?basic lands? cards?\b/;
+
+export const rule: Rule = {
+  id: 'effect.tutors_basic_land',
+  axis: 'effect',
+  match: (t) => {
+    const m = t.match(PATTERN);
+    return m ? { evidence: m[0] } : false;
+  },
+  nearMiss: { anchors: ['basic land'], proximity: ['search', 'library'], window: 4 },
+};

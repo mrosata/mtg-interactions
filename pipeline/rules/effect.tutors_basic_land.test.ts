@@ -1,0 +1,30 @@
+import { describe, it, expect } from 'vitest';
+import { rule } from './effect.tutors_basic_land';
+
+describe('effect.tutors_basic_land', () => {
+  it.each([
+    // Brave the Wilds / Lay of the Land
+    ['search your library for a basic land card, reveal it, put it into your hand'],
+    // Cultivate / Kodama's Reach
+    ['search your library for up to two basic land cards'],
+    // Variant
+    ['search your library for a basic land card and put it onto the battlefield tapped'],
+    ['search your library for up to three basic land cards'],
+  ])('matches: %s', (text) => {
+    expect(rule.match!(text)).toBeTruthy();
+  });
+
+  it.each([
+    // Generic tutor — not basic-land-restricted
+    ['search your library for a card'],
+    ['search your library for a creature card'],
+    // Non-basic land tutor
+    ['search your library for a forest or a plains card'],
+    // Mentions "land" but isn't a tutor
+    ['destroy target land'],
+    ['add one mana of any color'],
+    ['flying'],
+  ])('does not match: %s', (text) => {
+    expect(rule.match!(text)).toBe(false);
+  });
+});
