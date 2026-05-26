@@ -1,29 +1,3 @@
-Abuelo, Ancestral Echo
-Abuelo's Awakening
-Abyssal Gorestalker
-Aclazotz, Deepest Betrayal // Temple of the Dead
-Acolyte of Aclazotz
-Acrobatic Leap
-Adaptive Gemguard
-A-Geological Appraiser
-Akal Pakal, First Among Equals
-Akawalli, the Seething Tower
-Amalia Benavides Aguirre
-Ancestors' Aid
-Ancestral Reminiscence
-Anim Pakal, Thousandth Moon
-Another Chance
-Armored Kincaller
-Attentive Sunscribe
-Bartolomé del Presidio
-Basking Capybara
-Bat Colony
-Bedrock Tortoise
-Belligerent Yearling
-Bitter Triumph
-Bloodletter of Aclazotz
-Bloodthorn Flail
-Bonehoard Dracosaur
 Brackish Blunder
 Braided Net // Braided Quipu
 Brass's Tunnel-Grinder // Tecutlan, the Searing Rift
