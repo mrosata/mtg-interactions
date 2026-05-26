@@ -176,6 +176,23 @@ describe('effect.grants_keyword parametric', () => {
     });
   });
 
+  describe('grants_lifelink — spell-grants frame', () => {
+    // Regression (Heartflame Duelist): "Instant and sorcery spells you control
+    // have lifelink" — the lifelink applies to noncreature spells, not to a
+    // creature. The grant frames historically scoped to "creature(s)"; this
+    // adds a separate spell-scoped frame.
+    const r = ruleFor('effect.grants_lifelink');
+
+    it.each([
+      ['instant and sorcery spells you control have lifelink'],
+      ['spells you control have lifelink'],
+      ['instant spells you control have lifelink'],
+      ['sorcery spells you control gain lifelink'],
+    ])('matches: %s', (text) => {
+      expect(r.match(text)).toBeTruthy();
+    });
+  });
+
   describe('grants_first_strike — multi-word spelling', () => {
     const r = ruleFor('effect.grants_first_strike');
 

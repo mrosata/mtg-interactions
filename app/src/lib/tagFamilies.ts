@@ -64,6 +64,7 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   'effect.sacrifice_permanent': 'destruction',
   'effect.sacrifice_planeswalker': 'destruction',
   'effect.prevent_damage': 'destruction',
+  'effect.amplifies_damage_or_lifeloss': 'destruction',
   'trigger.artifact_leaves_battlefield': 'destruction',
   'trigger.creature_dies': 'destruction',
   'trigger.creature_leaves_battlefield': 'destruction',
@@ -84,6 +85,7 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   'effect.bounce_land': 'bounce-blink',
   'effect.bounce_or_blink': 'bounce-blink',
   'effect.bounce_planeswalker': 'bounce-blink',
+  'effect.tuck_to_library': 'bounce-blink',
 
   // resources
   'effect.add_mana': 'resources',
@@ -120,6 +122,7 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
 
   // card-selection
   'effect.draws_or_discards': 'card-selection',
+  'effect.exile_from_library': 'card-selection',
   'effect.look_at_top_n': 'card-selection',
   'effect.mill': 'card-selection',
   'effect.scry': 'card-selection',
@@ -150,6 +153,7 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   'condition.cares_artifacts': 'themes',
   'condition.cares_creatures_died_this_turn': 'themes',
   'condition.cares_enchantments': 'themes',
+  'condition.cares_exile_pile': 'themes',
   'condition.cares_graveyard': 'themes',
   'condition.cares_high_mana_value': 'themes',
   'condition.cares_high_power': 'themes',
@@ -211,12 +215,14 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   'effect.grants_vigilance': 'keywords',
   'effect.has_evasion_intrinsic': 'keywords',
   'effect.has_first_strike': 'keywords',
+  'effect.has_flash': 'keywords',
   'effect.has_haste': 'keywords',
   'effect.has_lifelink': 'keywords',
   'effect.has_prowess': 'keywords',
   'effect.has_reach': 'keywords',
   'effect.has_trample': 'keywords',
   'effect.has_vigilance': 'keywords',
+  'effect.has_ward': 'keywords',
   'effect.plus_one_counter': 'keywords',
   'trigger.attack_or_block': 'keywords',
   'trigger.counter_changed': 'keywords',

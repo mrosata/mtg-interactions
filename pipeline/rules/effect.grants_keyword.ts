@@ -93,6 +93,12 @@ function makeRule(slug: string, spelling: string): Rule {
       // except it isn't legendary, is a Reflection in addition to its other
       // types, and has haste".
       `\\bcreates?\\s+[^.]{0,160}?tokens?\\s+[^.]{0,160}?\\b(?:and\\s+)?(?:has|have|gains?)\\s+${kw}\\b`,
+      // Frame (h): spell-grants — "instant/sorcery/spells you control have
+      // <kw>" (Heartflame Duelist). The keyword applies to a spell rather
+      // than a creature. Lifelink is the common case; the frame applies
+      // uniformly to all grantable keywords (deathtouch on a spell is also
+      // a real thing — Lazav variants).
+      `\\b(?:instant(?:\\s+and\\s+sorcery)?|sorcery|noncreature)?\\s*spells?\\s+you control\\s+(?:has|have|gains?)\\s+${kw}\\b`,
     ].join('|'),
   );
   return {
