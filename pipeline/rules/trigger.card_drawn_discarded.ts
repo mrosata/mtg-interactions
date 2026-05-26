@@ -19,8 +19,16 @@ export const rule: Rule = {
     // e.g. Talion's Messenger ("When you discard a card this way, put a +1/+1
     // counter …"). The "this way" anchor is what distinguishes it from open-
     // ended "when" phrasings that aren't actual triggers.
+    //
+    // v0.12.9: accept an optional card-type qualifier between "a" and "card"
+    // ("a land card", "a creature card", "a noncreature card" — Aclazotz,
+    // Deepest Betrayal // Temple of the Dead's typed-discard trigger and the
+    // mirror typed-draw triggers).
+    const TYPE = '(?:land|creature|noncreature|nonland|artifact|enchantment|planeswalker|instant|sorcery)';
     const m = t.match(
-      /whenever (?:you|an opponent|a player) (?:draws?|discards?) (?:a card|(?:your|their) (?:first|second|third|fourth|fifth) card)|when (?:you|an opponent|a player) (?:draws?|discards?) a card this way/,
+      new RegExp(
+        `whenever (?:you|an opponent|a player) (?:draws?|discards?) (?:a (?:${TYPE} )?card|(?:your|their) (?:first|second|third|fourth|fifth) card)|when (?:you|an opponent|a player) (?:draws?|discards?) a (?:${TYPE} )?card this way`,
+      ),
     );
     return m ? { evidence: m[0] } : false;
   },

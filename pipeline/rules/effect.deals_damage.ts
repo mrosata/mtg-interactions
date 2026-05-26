@@ -41,6 +41,10 @@ const PATTERNS = [
   // 1 plus the number of...". Existing positives ("deals damage equal to its
   // power") still match because the inner group is optional.
   new RegExp(`\\b${SUBJ} deals (?:combat )?damage(?: to [^.]*?)? equal to\\b`),
+  // v0.12.9: variable bound damage where the amount was bound earlier in the
+  // ability ("...deals damage to that creature, __self__ deals that much
+  // damage to each opponent"). Imodane the Pyrohammer is the canonical case.
+  new RegExp(`\\b${SUBJ} deals that (?:much|many) (?:combat )?damage\\b`),
 ];
 
 export const rule: Rule = {

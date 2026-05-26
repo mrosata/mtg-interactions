@@ -48,4 +48,16 @@ describe('effect.deals_damage', () => {
   ])('matches granted-ability "it deals damage" inside quoted text: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });
+
+  // v0.12.9 regression — variable-amount damage that's been previously bound.
+  // Imodane the Pyrohammer: "Imodane deals that much damage to each opponent"
+  // (after normalization: "__self__ deals that much damage to each opponent").
+  // The amount is referenced as "that much" / "that many" earlier in the
+  // ability — still a damage-dealing effect.
+  it.each([
+    ['__self__ deals that much damage to each opponent'],
+    ['this creature deals that much damage to any target'],
+  ])('matches __self__ + variable bound damage: %s', (text) => {
+    expect(rule.match!(text)).toBeTruthy();
+  });
 });

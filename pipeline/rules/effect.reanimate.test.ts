@@ -24,7 +24,27 @@ describe('effect.reanimate', () => {
     // The canonical reanimator phrasing on many staples and saga abilities.
     ['put target creature card from a graveyard onto the battlefield under your control'],
     ['put target creature card from your graveyard onto the battlefield'],
+    // v0.12.9 — modal reanimation following a return-to-hand clause
+    // (Back for Seconds). Cards being put-to-battlefield were just named as
+    // "those cards" in the prior sentence about returning from graveyard.
+    ['return up to two target creature cards from your graveyard to your hand. if this spell was bargained, you may put one of those cards with mana value 4 or less onto the battlefield instead of putting it into your hand'],
+    // v0.12.9 — mill-and-recur (Bramble Familiar // Fetch Quest, also Beluna
+    // Grandsquall variants). Cards are in graveyard immediately after the
+    // mill, so "from among the milled cards onto the battlefield" is a
+    // reanimation effect.
+    ['mill seven cards. then put a creature, enchantment, or land card from among the milled cards onto the battlefield'],
+    ['mill four cards. then put a creature card from among the milled cards onto the battlefield'],
   ])('matches: %s', (text) => {
+    expect(rule.match(text)).toBeTruthy();
+  });
+
+  // v0.12.9 — granted self-reanimation triggers (Not Dead After All gives a
+  // creature "when this creature dies, return it to the battlefield"). The
+  // "it" antecedent is the creature that just died (in graveyard).
+  it.each([
+    ['until end of turn, target creature you control gains "when this creature dies, return it to the battlefield tapped under its owner\'s control, then create a wicked role token attached to it."'],
+    ['when this creature dies, return it to the battlefield under its owner\'s control'],
+  ])('matches granted dies-then-reanimate triggers: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });
   it.each([

@@ -17,6 +17,9 @@ const PATTERNS = [
   /\bif you control (?:[\d]+ or more |[\w\s\-]+ )?artifacts?\b/,
   // "while/as long as/— you control N or more artifacts" — Case mechanic and similar count-based scaling.
   /\byou control (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) or more artifacts?\b/,
+  // v0.12.9: ETB-this-turn gating — "if an artifact entered the battlefield
+  // under your control this turn" (Akal Pakal, First Among Equals).
+  /\b(?:if|when) (?:an?|one or more) artifacts? (?:has |have )?entered the battlefield under your control this turn\b/,
 ];
 
 export const rule: Rule = {

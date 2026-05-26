@@ -10,20 +10,43 @@ export const tagDef: TagDef = {
   pairsWith: ['trigger.another_creature_etb', 'trigger.creature_leaves_graveyard'],
 };
 
+// Reanimation regex families (v0.12.9):
+//   1. Canonical "return/put .* card .* from a graveyard to/onto the battlefield".
+//   2. Modal reanimation following a return-to-hand clause — "you may put one
+//      of those cards … onto the battlefield instead of putting it into your
+//      hand" (Back for Seconds). The "those cards" antecedent is the prior
+//      "from your graveyard" clause; the second clause itself doesn't mention
+//      graveyard but is still a reanimation effect.
+//   3. Mill-then-recur — "put a creature card from among the (milled|exiled)
+//      cards onto the battlefield" (Bramble Familiar // Fetch Quest). Cards
+//      are in graveyard immediately after the mill.
+//   4. Granted dies-then-reanimate triggers — "when this creature dies, return
+//      it to the battlefield ..." (Not Dead After All grants this to a target
+//      creature). The "it" antecedent is the creature just put into graveyard
+//      by the dies trigger.
+const PATTERNS = [
+  /(?:returns?|puts?) [^.]*?cards?[^.]*?(?:from|that w[ae]s? in)[^.]*?graveyards?[^.]*?(?:to|onto) (?:the )?battlefield/,
+  // Modal "put .. those cards .. onto the battlefield instead of putting it
+  // into your hand" — bounded reachable from "graveyard" earlier in the text.
+  /(?:from (?:your|a|an opponent's|any) graveyard|graveyards?)[^.]*?\bput[^.]*?(?:those|one of those|the chosen) cards?[^.]*?(?:to|onto) (?:the )?battlefield/,
+  /\bput (?:one of those|those|the) cards?[^.]*?(?:to|onto) (?:the )?battlefield (?:instead of putting (?:it|them) into (?:your|their|its owner's) hand|tapped|under)/,
+  // Mill-then-recur — "from among the (milled|exiled) cards onto the
+  // battlefield". Bounded by 80 chars between "card" and "from among".
+  /\bputs? [^.]*?cards?[^.]{0,80}?from among (?:the|those) (?:milled|exiled) cards[^.]*?(?:to|onto) (?:the )?battlefield/,
+  // Granted dies → return-it-to-battlefield triggers (Not Dead After All).
+  // The "dies" → "return it to the battlefield" pair is sufficient signal.
+  /\bdies, return (?:it|that creature|them) to the battlefield/,
+];
+
 export const rule: Rule = {
   id: 'effect.reanimate',
   axis: 'effect',
   match: (t) => {
-    // `[^.]*?` between `cards?` and `from`/`that was in` admits in-line
-    // modifiers ("with mana value 3 or less", "with power 2 or less") common
-    // on tutor-and-reanimate spells (Return Triumphant, etc.). Verb broadened
-    // to `(?:returns?|puts?)` and preposition broadened to `(?:to|onto)` for
-    // the canonical reanimator phrasing on sagas like Virtue of Persistence
-    // ("put target creature card from a graveyard onto the battlefield").
-    const m = t.match(
-      /(?:returns?|puts?) [^.]*?cards?[^.]*?(?:from|that w[ae]s? in)[^.]*?graveyards?[^.]*?(?:to|onto) (?:the )?battlefield/,
-    );
-    return m ? { evidence: m[0] } : false;
+    for (const re of PATTERNS) {
+      const m = t.match(re);
+      if (m) return { evidence: m[0] };
+    }
+    return false;
   },
   nearMiss: { anchors: ['graveyard', 'graveyards'], proximity: ['return', 'battlefield'], window: 8 },
 };

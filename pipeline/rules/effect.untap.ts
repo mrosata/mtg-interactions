@@ -20,11 +20,17 @@ export const tagDef: TagDef = {
 // self-tap which is typically a cost (handled by effect.tap's exclusion).
 const PATTERN = /\buntap (?:up to (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+) |all )?(?:target )?(?:[\w\-]+ ){0,3}(?:creature|permanent|artifact|land|enchantment|__self__)s?\b/;
 
+// Pronoun form (v0.12.9): "Untap it." / "Untap them." following a sentence
+// that established a target creature(s) referent (Leaping Ambush, Acrobatic
+// Leap). Bounded back-reference window keeps this from firing across
+// unrelated paragraphs.
+const PRONOUN_PATTERN = /\btarget (?:[\w\-]+\s+){0,4}creatures?[^.]*\.\s*untap (?:it|them)\b/;
+
 export const rule: Rule = {
   id: 'effect.untap',
   axis: 'effect',
   match: (t) => {
-    const m = t.match(PATTERN);
+    const m = t.match(PATTERN) ?? t.match(PRONOUN_PATTERN);
     return m ? { evidence: m[0] } : false;
   },
   nearMiss: { anchors: ['untap'], proximity: ['creature', 'permanent', 'target', 'all'], window: 6 },

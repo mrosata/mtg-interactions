@@ -96,6 +96,17 @@ describe('effect.grants_keyword parametric', () => {
       const r = ruleFor('effect.grants_vigilance');
       expect(r.match('create a 1/1 white soldier creature token')).toBe(false);
     });
+
+    // Regression (The Apprentice's Folly, v0.12.9): keyword baked into a
+    // copy-token's "is a Reflection ..., and has haste" clause. The token-
+    // creation frame must accept "create a token that's a copy of it ...
+    // and has <kw>" (the "and has <kw>" continuation instead of "with <kw>").
+    it('matches "create a token that\'s a copy ... and has <kw>"', () => {
+      const r = ruleFor('effect.grants_haste');
+      expect(r.match(
+        "create a token that's a copy of it, except it isn't legendary, is a reflection in addition to its other types, and has haste",
+      )).toBeTruthy();
+    });
   });
 
   describe('grants_hexproof — 2-item "X and Y" (no comma)', () => {

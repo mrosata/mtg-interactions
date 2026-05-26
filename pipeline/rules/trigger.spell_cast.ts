@@ -19,8 +19,13 @@ export const rule: Rule = {
     // optional qualifier group between a/an and "spell" handles single
     // categories (noncreature/instant/sorcery), multi-type lists ("instant or
     // sorcery"), and subtype filters (Adventure, etc.).
+    //
+    // v0.12.9: also accept ordinal qualifiers ("your first", "your second",
+    // "the next") between "cast" and the spell descriptor — Aquatic
+    // Alchemist // Bubble Up's "whenever you cast your first instant or
+    // sorcery spell each turn".
     const m = t.match(
-      /whenever (?:you cast|an opponent casts|a player casts) (?:a |an )?(?:[\w-]+(?: or [\w-]+)? )?spell\b/,
+      /whenever (?:you cast|an opponent casts|a player casts) (?:a |an |(?:your|the) (?:first|second|third|fourth|fifth|next) )?(?:[\w-]+(?: or [\w-]+)? )?spell\b/,
     );
     return m ? { evidence: m[0] } : false;
   },

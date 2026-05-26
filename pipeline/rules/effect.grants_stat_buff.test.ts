@@ -14,6 +14,13 @@ describe('effect.grants_stat_buff', () => {
     // variable anthem — scales with a count.
     ['creatures you control gain flying and get +x/+x until end of turn, where x is the number of creatures you control'],
     ['creatures you control get +x/+x until end of turn, where x is the number of foods you control'],
+    // v0.12.9 — tribal anthem (Goddric, Cloaked Reveler grants this through
+    // a nested-quoted ability — "{R}: Dragons you control get +1/+0 until end
+    // of turn."). The subject is a tribal subtype rather than the literal
+    // word "creatures".
+    ['dragons you control get +1/+0 until end of turn'],
+    ['knights you control get +1/+1 until end of turn'],
+    ['merfolk you control get +1/+1'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

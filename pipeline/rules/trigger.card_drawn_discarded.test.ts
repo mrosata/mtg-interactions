@@ -15,6 +15,12 @@ describe('trigger.card_drawn_discarded', () => {
     // single-fire "when" trigger anchored to a preceding ability's discard,
     // not "whenever".
     ['when you discard a card this way, put a +1/+1 counter on target faerie you control'],
+    // v0.12.9 — typed-card discard/draw triggers (Aclazotz, Deepest Betrayal
+    // // Temple of the Dead). "Whenever an opponent discards a <type> card"
+    // should still fire — the card type is a qualifier on the discarded card.
+    ['whenever an opponent discards a land card, create a 1/1 black bat creature token with flying'],
+    ['whenever a player discards a creature card, return it to the battlefield'],
+    ['whenever you draw a creature card, you may put it onto the battlefield'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

@@ -86,6 +86,13 @@ function makeRule(slug: string, spelling: string): Rule {
       // 2/2 white Knight creature token with vigilance" (Virtue of Loyalty).
       // The token IS the granted permanent; the kw applies to it.
       `\\bcreates?\\s+[^.]{0,80}?tokens?\\s+(?:with|that has|that have)\\s+[^.]{0,80}?${kw}\\b`,
+      // Frame (g2): keyword in a "create a token … (?:and )?has <kw>"
+      // continuation. The Apprentice's Folly creates a copy-token whose
+      // properties trail a comma-list ending in "and has haste". Bounded by
+      // 160 chars from "tokens?" to "has <kw>" to admit "that's a copy of it,
+      // except it isn't legendary, is a Reflection in addition to its other
+      // types, and has haste".
+      `\\bcreates?\\s+[^.]{0,160}?tokens?\\s+[^.]{0,160}?\\b(?:and\\s+)?(?:has|have|gains?)\\s+${kw}\\b`,
     ].join('|'),
   );
   return {

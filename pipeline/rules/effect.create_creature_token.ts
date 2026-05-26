@@ -21,6 +21,13 @@ const PATTERNS = [
   // P/T stats inside a token clause imply a creature even when the word is omitted
   // (e.g. "create a 1/1 token copy of it" from the Offspring keyword).
   /creates? [^.]{0,60}?\b\d+\/\d+\b[^.]{0,40}?tokens?/,
+  // v0.12.9: copy-token frame where the copy source is implicitly a creature
+  // (Gruff Triplets — "create two tokens that are copies of it" where "it"
+  // is a creature; The Apprentice's Folly — "create a token that's a copy of
+  // it" where "it" is a "target nontoken creature you control"). The "of it",
+  // "of __self__", "of this creature", "of target creature" sources guarantee
+  // the resulting token is a creature.
+  /\bcreates?\s+[^.]{0,80}?tokens?\s+that(?:\s+(?:is|are)|['’]s)\s+(?:a\s+)?cop(?:y|ies)\s+of\s+(?:it|them|__self__|this creature|target creature|that creature|those creatures)/,
 ];
 
 function extractCreatureTypes(evidence: string): string[] {

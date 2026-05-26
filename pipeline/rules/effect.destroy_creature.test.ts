@@ -14,6 +14,12 @@ describe('effect.destroy_creature', () => {
     ['destroy all permanents'],
     ['destroy target nonland permanent'],
     ['destroy each nontoken permanent'],
+    // v0.12.9 — pronoun back-reference: "destroy that creature instead"
+    // (Kellan's Lightblades). The "that creature" antecedent is the target
+    // already named in the same effect ("3 damage to target attacking or
+    // blocking creature").
+    ['__self__ deals 3 damage to target attacking or blocking creature. if this spell was bargained, destroy that creature instead'],
+    ['destroy that creature'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

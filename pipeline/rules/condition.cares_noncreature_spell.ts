@@ -20,10 +20,17 @@ export const tagDef: TagDef = {
 // excludes both "search your library for an instant or sorcery" (look, don't
 // cast) and the self-cast "whenever you cast this spell" (lacks the noncreature
 // / instant-or-sorcery descriptor).
+// Ordinal/per-turn qualifier between "cast" and the determiner-then-spell
+// descriptor. Covers Aquatic Alchemist // Bubble Up's "your first instant or
+// sorcery spell each turn" and the parallel "your second", "the third", etc.
+// Slot is optional (regular "cast a/an" still falls through to the patterns
+// that don't include this prefix arm).
+const ORD = '(?:your|the)\\s+(?:first|second|third|fourth|fifth|next)\\s+';
+
 const PATTERNS = [
-  /\bwhenever [\w\s']+? cast(?:s|ed)?\s+(?:a|an|one|another)\s+noncreature\s+spell\b/,
-  /\bwhenever [\w\s']+? cast(?:s|ed)?\s+(?:a|an|one|another)\s+instant\s+(?:spell\s+)?or\s+sorcery\b/,
-  /\bwhenever [\w\s']+? cast(?:s|ed)?\s+(?:a|an|one|another)\s+sorcery\s+(?:spell\s+)?or\s+instant\b/,
+  new RegExp(`\\bwhenever [\\w\\s']+? cast(?:s|ed)?\\s+(?:a|an|one|another|${ORD})\\s*noncreature\\s+spell\\b`),
+  new RegExp(`\\bwhenever [\\w\\s']+? cast(?:s|ed)?\\s+(?:a|an|one|another|${ORD})\\s*instant\\s+(?:spell\\s+)?or\\s+sorcery\\b`),
+  new RegExp(`\\bwhenever [\\w\\s']+? cast(?:s|ed)?\\s+(?:a|an|one|another|${ORD})\\s*sorcery\\s+(?:spell\\s+)?or\\s+instant\\b`),
   // "When you next cast / when the next time you cast" — Saga III triggers,
   // copy-next-spell effects (Gadwick's First Duel).
   /\bwhen (?:you next|the next time you) cast\s+(?:a|an|one)?\s*(?:instant\s+(?:spell\s+)?or\s+sorcery|sorcery\s+(?:spell\s+)?or\s+instant|noncreature\s+spell)\b/,
@@ -33,6 +40,12 @@ const PATTERNS = [
   // frame ("instant and sorcery spells you cast cost {1} less") gates on the
   // SAME spell axis (noncreature-spell casts) and should pair the same way.
   /\b(?:instant\s+and\s+sorcery|sorcery\s+and\s+instant|noncreature)\s+spells?\s+you\s+(?:control|cast)\s+(?:have|has|get|gets|cost|costs)\b/,
+  // Spell-as-trigger-subject framings: "whenever an instant or sorcery spell
+  // you control ... <verb>" (Imodane the Pyrohammer, also several spell-
+  // resolves/spell-deals-damage triggers). The trigger gates on a SPELL rather
+  // than on a cast event, so the "cast" anchor doesn't help. Bounded by 80
+  // chars to keep this from swallowing unrelated text.
+  /\bwhenever\s+(?:a|an|another)\s+(?:instant\s+(?:spell\s+)?or\s+sorcery|sorcery\s+(?:spell\s+)?or\s+instant|noncreature)\s+spell\s+you\s+(?:control|cast)\b/,
 ];
 
 export const rule: Rule = {

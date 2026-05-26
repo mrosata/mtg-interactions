@@ -28,7 +28,23 @@ export const tagDef: TagDef = {
 // the {T}/{Q} symbol, possibly followed by additional components ("{1}, {T},
 // sacrifice this creature: ..."). Match a mana/tap symbol, allow up to ~60
 // characters of additional cost tokens, then require a colon-space.
-const ACTIVATED_PATTERN = /\{[wubrgcxstq0-9](?:\/[wubrgcps])?\}[^.\n]{0,60}?:\s/;
+const SYMBOL_ACTIVATED_PATTERN = /\{[wubrgcxstq0-9](?:\/[wubrgcps])?\}[^.\n]{0,60}?:\s/;
+
+// Spelled-out non-symbol activation costs (v0.12.9). Some abilities use a cost
+// that contains no {mana}/{T} token at all — "Sacrifice another creature: ...",
+// "Tap two untapped creatures you control: ...", "Discard a card: ...",
+// "Pay 2 life: ...". These are activated abilities by the cost-colon-effect
+// frame. We anchor on a SENTENCE START (start of text or after a period) so
+// we don't false-positive on prose like "...whenever it dies: gain 2 life".
+// The `(?: ?(?:once|twice|N times) )?` arm is omitted on purpose — those
+// modifiers attach to "discard"/"sacrifice" only inside specific costs that
+// already match the noun-phrase patterns below.
+//
+// Each arm requires: the literal verb, a noun phrase, then ":" + space within
+// a bounded character window (~80). Bounded windows avoid runaway matches that
+// could swallow whole paragraphs.
+const PROSE_ACTIVATED_PATTERN =
+  /(?:^|\.\s|\n)(?:sacrifice|discard|exile|pay|tap|untap|reveal|remove|return) [^.\n]{0,80}?:\s/i;
 
 const PERMANENT_TYPES = ['Creature', 'Artifact', 'Enchantment', 'Land', 'Planeswalker', 'Battle'];
 
@@ -38,7 +54,7 @@ export const rule: Rule = {
   matchCard: (card) => {
     if (!card.types.some((t) => PERMANENT_TYPES.includes(t))) return false;
     const normalized = normalizeOracleText(card.oracleText, card.name);
-    const m = normalized.match(ACTIVATED_PATTERN);
-    return m ? { evidence: m[0] } : false;
+    const m = normalized.match(SYMBOL_ACTIVATED_PATTERN) ?? normalized.match(PROSE_ACTIVATED_PATTERN);
+    return m ? { evidence: m[0].trim() } : false;
   },
 };

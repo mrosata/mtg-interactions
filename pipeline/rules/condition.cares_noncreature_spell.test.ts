@@ -17,6 +17,14 @@ describe('condition.cares_noncreature_spell', () => {
     // Regression (Mocking Sprite): "spells you cast cost" (cost reduction
     // framed against the caster's own casts rather than control-of-spells).
     ['instant and sorcery spells you cast cost {1} less to cast'],
+    // v0.12.9 regression — ordinal/per-turn qualifiers between "cast" and the
+    // spell descriptor (Aquatic Alchemist // Bubble Up).
+    ['whenever you cast your first instant or sorcery spell each turn, this creature gets +2/+0 until end of turn'],
+    ['whenever you cast your second noncreature spell each turn, draw a card'],
+    // Imodane, the Pyrohammer — "whenever an instant or sorcery spell you
+    // control ... deals damage" (the trigger gates on a spell, not on a cast).
+    ['whenever an instant or sorcery spell you control that targets only a single creature deals damage to that creature, __self__ deals that much damage to each opponent'],
+    ['whenever a noncreature spell you control resolves, draw a card'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

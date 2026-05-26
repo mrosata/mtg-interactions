@@ -19,8 +19,12 @@ const PATTERNS = [
   /\bdistributes? (?:\d+ |x |that many |one |two |three |four |five )?\+1\/\+1 counters? among/,
   // ETB modifier: "enters [the battlefield] with a/N +1/+1 counter(s) on"
   /enters? (?:the battlefield )?with (?:a |an |another |\d+ |x |one |two |three )?\+1\/\+1 counters?/,
-  // blink/return-with: "return ... with a +1/+1 counter on"
-  /\breturns? [^.]{0,80}? with (?:a |an |\d+ )?\+1\/\+1 counter/,
+  // blink/return-with: "return ... with a +1/+1 counter on". v0.12.9: accept
+  // "x" and "(N|x) additional" as quantifiers (Abuelo's Awakening — reanimate
+  // with X additional +1/+1 counters). Filler window bumped from 80 to 120
+  // to admit "from your graveyard to the battlefield" between "return" and
+  // "with".
+  /\breturns? [^.]{0,120}? with (?:a |an |\d+ |x |one |two |three |four |five )?(?:additional )?\+1\/\+1 counter/,
   // doubling: "double the number of +1/+1 counters on"
   /double the number of \+1\/\+1 counters? on/,
 ];

@@ -12,6 +12,14 @@ describe('effect.create_creature_token', () => {
     ['create a 2/2 colorless cat artifact creature token named pet'],
     // Regression (Stroke of Midnight): third-person "creates" form.
     ['its controller creates a 1/1 white human creature token'],
+    // v0.12.9 — copy-token frame where the source is implicitly a creature
+    // (Gruff Triplets: "create two tokens that are copies of it" — "it" is
+    // the host creature). The token IS a creature token because the copy
+    // source is a creature.
+    ['create two tokens that are copies of it'],
+    ['create a token that is a copy of __self__'],
+    ['create a token that\'s a copy of target creature you control'],
+    ['create two tokens that are copies of this creature'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

@@ -10,13 +10,15 @@ export const tagDef: TagDef = {
   pairsWith: ['trigger.creature_dies', 'trigger.creature_leaves_battlefield'],
 };
 
-// Pattern A: own type.
+// Pattern A: own type. Determiner alternation includes the pronoun
+// back-reference "that" (Kellan's Lightblades — "destroy that creature
+// instead" after a preceding "target ... creature").
 const PATTERN_OWN =
-  /\bdestroy(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+)(?:[\w\-]+[,\s]+){0,6}?creatures?\b/;
+  /\bdestroy(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+|that\s+)(?:[\w\-]+[,\s]+){0,6}?creatures?\b/;
 
 // Pattern B: type-inclusive broad ("destroy ... permanent" without a "noncreature" modifier).
 const PATTERN_BROAD =
-  /\bdestroy(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+)(?!(?:[\w\-]+\s+){0,5}noncreature\s+)(?:[\w\-]+\s+){0,5}?permanents?\b/;
+  /\bdestroy(?:s)?\s+(?:up to (?:one|two|three|four|five|\w+)\s+)?(?:another\s+|target\s+|each\s+|all\s+|that\s+)(?!(?:[\w\-]+\s+){0,5}noncreature\s+)(?:[\w\-]+\s+){0,5}?permanents?\b/;
 
 export const rule: Rule = {
   id: 'effect.destroy_creature',

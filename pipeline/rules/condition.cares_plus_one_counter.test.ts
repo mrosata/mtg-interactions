@@ -13,6 +13,12 @@ describe('condition.cares_plus_one_counter', () => {
     ['for each +1/+1 counter on __self__'],
     ['if a creature with a +1/+1 counter on it died this turn'],
     ['target creature with a +1/+1 counter on it'],
+    // v0.12.9 — "X is the number of +1/+1 counters on Y" scaling form
+    // (Anim Pakal, Thousandth Moon — token-count payoff scales off
+    // accumulated counters).
+    ['create x 1/1 colorless gnome artifact creature tokens that are tapped and attacking, where x is the number of +1/+1 counters on __self__'],
+    ['draw cards equal to the number of +1/+1 counters on __self__'],
+    ['x is the number of +1/+1 counters on that creature'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

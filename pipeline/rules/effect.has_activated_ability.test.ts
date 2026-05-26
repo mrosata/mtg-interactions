@@ -94,4 +94,33 @@ describe('effect.has_activated_ability', () => {
     const result = rule.matchCard!(card({ oracleText: '{T}: Add {G}.' }));
     expect(result).toMatchObject({ evidence: expect.stringContaining(':') });
   });
+
+  // Regression (v0.12.9): spelled-out non-symbol activation costs. Some cards
+  // use prose-form costs that don't contain {mana}/{T} symbols at all —
+  // "Sacrifice X: ...", "Discard a card: ...", "Tap N untapped X: ...".
+  // These are activated abilities by the cost-colon-effect frame, so the
+  // tag should fire.
+  it.each([
+    // Bartolomé del Presidio: sacrifice-as-only-cost activation
+    [['Creature'], 'Creature — Vampire Knight', 'Sacrifice another creature or artifact: Put a +1/+1 counter on __SELF__.'],
+    // Adaptive Gemguard: spelled-out "Tap N untapped X" cost (convoke-shaped)
+    [['Artifact', 'Creature'], 'Artifact Creature — Gnome', 'Tap two untapped artifacts and/or creatures you control: Put a +1/+1 counter on this creature. Activate only as a sorcery.'],
+    // Spelled-out discard-as-cost activation
+    [['Creature'], 'Creature — Wizard', 'Discard a card: Draw a card.'],
+    // Pay-life-as-cost activation (Phyrexian-style)
+    [['Creature'], 'Creature — Horror', 'Pay 2 life: This creature gains hexproof until end of turn.'],
+  ])('matches spelled-out non-symbol activation costs: oracle=%s', (types, typeLine, oracleText) => {
+    expect(rule.matchCard!(card({ types: types as string[], typeLine, oracleText }))).toBeTruthy();
+  });
+
+  // Sentence-START anchor must hold — don't fire on prose mid-sentence that
+  // happens to contain "sacrifice X:" or "discard a card:".
+  it.each([
+    // Mid-sentence "sacrifice X" inside a triggered ability
+    ['Whenever this creature attacks, sacrifice it: it deals 2 damage to any target.'],
+    // Triggered-only with a colon-bearing reminder-like clause
+    ['When this creature enters, draw a card.'],
+  ])('does not match prose colons mid-sentence: %s', (oracleText) => {
+    expect(rule.matchCard!(card({ oracleText }))).toBe(false);
+  });
 });

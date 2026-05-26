@@ -11,6 +11,10 @@ describe('condition.cares_artifacts', () => {
     ['noncreature artifacts you control have ward 1'],
     ['as long as you control two or more artifacts, this creature gets +2/+0'],
     ['whenever this creature attacks while you control two or more artifacts, it gets +2/+1'],
+    // v0.12.9 — "if an artifact entered the battlefield under your control
+    // this turn" gating (Akal Pakal, First Among Equals).
+    ['at the beginning of each player\'s end step, if an artifact entered the battlefield under your control this turn, look at the top two cards of your library'],
+    ['if an artifact entered the battlefield under your control this turn, draw a card'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

@@ -15,6 +15,11 @@ describe('trigger.spell_cast', () => {
     // the punisher / pingback shape.
     ['whenever an opponent casts a spell with mana value 3 or less, __self__ deals 1 damage to that player'],
     ['whenever a player casts a noncreature spell, draw a card'],
+    // v0.12.9 — ordinal/per-turn qualifier (Aquatic Alchemist // Bubble Up):
+    // "whenever you cast your first instant or sorcery spell each turn …".
+    ['whenever you cast your first instant or sorcery spell each turn, this creature gets +2/+0 until end of turn'],
+    ['whenever you cast your second noncreature spell each turn, draw a card'],
+    ['whenever you cast the next noncreature spell each turn, copy it'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

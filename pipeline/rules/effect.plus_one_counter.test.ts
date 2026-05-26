@@ -25,6 +25,10 @@ describe('effect.plus_one_counter', () => {
     // the letter X. The "put" arm already lists `x`; the ETB-with sister did
     // not.
     ['__self__ enters with x +1/+1 counters on it'],
+    // v0.12.9 — reanimation-with-counters frame (Abuelo's Awakening).
+    // "Return … with X additional +1/+1 counters on it" or "with N additional".
+    ['return target artifact or non-aura enchantment card from your graveyard to the battlefield with x additional +1/+1 counters on it'],
+    ['return target creature card from your graveyard to the battlefield with two additional +1/+1 counters on it'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

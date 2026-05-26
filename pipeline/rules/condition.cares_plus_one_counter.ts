@@ -17,6 +17,10 @@ const PATTERNS = [
   /(?:\bif|whenever|\bwhen|as long as)\b[^.]{0,80}?(?:has|had|have) (?:a |an |\d+ |one or more )?\+1\/\+1 counters?/,
   // "for each +1/+1 counter on"
   /for each \+1\/\+1 counter on/,
+  // v0.12.9: "X is the number of +1/+1 counters on Y" — scaling-off-counters
+  // form (Anim Pakal, Thousandth Moon). Also "equal to the number of +1/+1
+  // counters on ..." which is the same axis with a different sentence frame.
+  /\b(?:x is|equal to) the number of \+1\/\+1 counters? on\b/,
 ];
 
 // Looser phrasings that say "counter" without specifying "+1/+1". Only fire
