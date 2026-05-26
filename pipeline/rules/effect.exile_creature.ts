@@ -20,12 +20,22 @@ const PATTERN_BROAD =
 const PATTERN_REPLACEMENT =
   /(?:would die|would be destroyed)[^.]*?,\s+exile (?:it|that creature|them) instead/;
 
+// Flicker frame: "exile … Return [it|them|that creature|target creature] to the
+// battlefield". This is bounce/blink (covered by `effect.bounce_creature`), not
+// removal. If the local tail contains a "return … to the battlefield" clause we
+// suppress the exile-as-removal interpretation.
+const FLICKER_TAIL = /\breturn (?:it|them|that creature|target creature|those creatures|each of those cards)\b[^.]*?\bto the battlefield\b/;
+
 export const rule: Rule = {
   id: 'effect.exile_creature',
   axis: 'effect',
   match: (t) => {
     const m = t.match(PATTERN_OWN) ?? t.match(PATTERN_BROAD) ?? t.match(PATTERN_REPLACEMENT);
-    return m ? { evidence: m[0] } : false;
+    if (!m || m.index === undefined) return false;
+    // Check the next ~160 chars after the match for a flicker tail.
+    const tail = t.slice(m.index + m[0].length, m.index + m[0].length + 200);
+    if (FLICKER_TAIL.test(tail)) return false;
+    return { evidence: m[0] };
   },
   nearMiss: { anchors: ['exile'], proximity: ['creature', 'permanent', 'die'], window: 10 },
 };

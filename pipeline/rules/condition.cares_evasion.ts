@@ -21,12 +21,41 @@ const PATTERNS = [
   /\b(?:flying|menace|intimidate) creatures? you control\b/,
 ];
 
+// Strip framings that look like "creatures with flying" but aren't payoff
+// references:
+//   1. Token-creation clauses ("create a 1/1 blue Faerie creature token with
+//      flying and ..."): the keyword is granted to the produced token, plus
+//      the token's blocking-restriction often re-mentions the keyword.
+//   2. "is/becomes a [N/N] [color/type] creature with <kw>" grant clauses:
+//      the keyword is granted to the form the card takes (reanimation/animate).
+//   3. "can(?:'t| only) block" blocking-restriction clauses on produced tokens.
+const TOKEN_CREATE_GRANT = /\bcreates?\s+(?:[^.]*?)\btokens?\s+with\s+[^.]*?(?=\.|$)/g;
+// "it's a 1/1 Spirit creature with flying" (Abuelo's Awakening), "becomes a
+// 3/3 Dragon creature with flying", "is a Dragon with flying" — all grant
+// frames where the keyword applies to the form the card takes. We match on
+// the linking verb ("is" / "becomes" / "are" / "'s") followed optionally by
+// a determiner/stat-line, then a "creature with <kw>" or "<type> with <kw>"
+// payload. The leading `(?:'s|\b(?:becomes?|is|are))` handles the `it's`
+// contraction (apostrophe-s) that the `\b` boundary wouldn't pick up on its
+// own.
+const BECOMES_CREATURE_GRANT = /(?:'s|\b(?:becomes?|is|are))\s+(?:[\w\-\/\s]+?\s+)?(?:creatures?|[A-Za-z]+)\s+with\s+[^.]*?(?=\.|$)/g;
+// MTG block-restriction templating comes in three forms:
+//   "can't block"           (Krenko goblin lord style)
+//   "can only block"        (older templating)
+//   "can block only ..."    (modern templating — Into the Fae Court's Faerie token)
+const BLOCK_RESTRICTION = /\bcan(?:'t|(?: only)?) block(?: only)?[^.]*/g;
+
+function stripGrantFraming(t: string): string {
+  return t.replace(TOKEN_CREATE_GRANT, '').replace(BECOMES_CREATURE_GRANT, '').replace(BLOCK_RESTRICTION, '');
+}
+
 export const rule: Rule = {
   id: 'condition.cares_evasion',
   axis: 'condition',
   match: (t) => {
+    const stripped = stripGrantFraming(t);
     for (const re of PATTERNS) {
-      const m = t.match(re);
+      const m = stripped.match(re);
       if (m) return { evidence: m[0] };
     }
     return false;

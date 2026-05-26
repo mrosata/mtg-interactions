@@ -34,6 +34,11 @@ describe('effect.tap', () => {
     ['if you tap a basic land for mana, it produces three times as much of that mana instead'],
     // Conditional "whenever you tap a land" — same shape, different conjunction.
     ['whenever you tap a land for mana, you gain 1 life'],
+    // Regression (Adaptive Gemguard): activation-cost convoke-style "tap N untapped
+    // artifacts and/or creatures you control: ..." is the COST, not the EFFECT.
+    // effect.tap is for soft control/removal; costs that tap your own stuff don't belong.
+    ['tap two untapped artifacts and/or creatures you control: put a +1/+1 counter on this creature. activate only as a sorcery.'],
+    ['tap an untapped creature you control: scry 1'],
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });

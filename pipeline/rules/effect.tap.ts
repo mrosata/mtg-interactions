@@ -31,7 +31,18 @@ export const rule: Rule = {
   axis: 'effect',
   match: (t) => {
     const m = t.match(PATTERN);
-    return m ? { evidence: m[0] } : false;
+    if (!m || m.index === undefined) return false;
+    // Cost-vs-effect gate: in normalized text, oracle abilities have the
+    // shape "cost: effect" and the cost can include convoke-style
+    // "tap N untapped permanents you control". If a colon appears in the
+    // local window AFTER the match BEFORE the next sentence terminator,
+    // the match is on the cost side — skip it. effect.tap is for soft
+    // control/removal, never for activation costs that tap your own stuff.
+    const tail = t.slice(m.index + m[0].length);
+    const terminator = tail.search(/[.\n]/);
+    const colon = tail.search(/:/);
+    if (colon !== -1 && (terminator === -1 || colon < terminator)) return false;
+    return { evidence: m[0] };
   },
   nearMiss: { anchors: ['tap'], proximity: ['creature', 'permanent', 'target'], window: 6 },
 };

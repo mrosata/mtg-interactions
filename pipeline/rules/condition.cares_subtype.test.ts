@@ -97,4 +97,19 @@ describe('condition.cares_subtype', () => {
     expect(r.match('whenever a role enters under your control, draw a card')).toBeTruthy();
     expect(r.match('roles you control have indestructible')).toBeTruthy();
   });
+
+  // Regression (Abuelo's Awakening): "non-Aura enchantment card" is an
+  // exclusion clause — the card RESTRICTS away from Auras. It does not "care
+  // about" Auras as a payoff group. Same pattern applies across all cares_subtype
+  // rules: "non-<SUBTYPE>" should never satisfy the rule.
+  it('aura does NOT match "non-aura" restriction frames', () => {
+    const r = ruleFor('condition.cares_subtype.aura');
+    expect(r.match('return target artifact or non-aura enchantment card from your graveyard')).toBe(false);
+    expect(r.match('non-aura permanents you control')).toBe(false);
+  });
+
+  it('saga does NOT match "non-saga" restriction frames', () => {
+    const r = ruleFor('condition.cares_subtype.saga');
+    expect(r.match('target non-saga enchantment')).toBe(false);
+  });
 });

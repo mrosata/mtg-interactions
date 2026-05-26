@@ -3,10 +3,10 @@ import { describe, it, expect } from 'vitest';
 import { rule } from './effect.ramp_nonland';
 import type { Card } from '../../shared/types';
 
-function card(types: string[], oracleText: string): Card {
+function card(types: string[], oracleText: string, typeLine?: string): Card {
   return {
     oracleId: 'x', name: 'X', set: 's', printings: ['s'], collectorNumber: '1',
-    manaCost: null, cmc: 0, colors: [], colorIdentity: [], typeLine: types.join(' '),
+    manaCost: null, cmc: 0, colors: [], colorIdentity: [], typeLine: typeLine ?? types.join(' '),
     types, subtypes: [], supertypes: [], oracleText,
     keywords: [], power: null, toughness: null, rarity: 'common', imageUrl: '',
     tags: [],
@@ -61,5 +61,19 @@ describe('effect.ramp_nonland', () => {
     [['Land'], '{t}, sacrifice this land: search your library for a basic land card, put it onto the battlefield tapped, then shuffle.'],
   ])('does not match non-mana effects: %j / %s', (types, oracle) => {
     expect(rule.matchCard!(card(types, oracle), oracle)).toBe(false);
+  });
+
+  // Regression (Aclazotz, Deepest Betrayal // Temple of the Dead): the
+  // front face is a Creature but the back face is a Land. The "{T}: Add {B}"
+  // mana ability lives on the Land face. card.types only reflects the front
+  // face ("Creature"), so the types-only Land guard misses it. Cheapest fix:
+  // also skip when typeLine contains "Land" (any face).
+  it('does not match multi-face cards where any face is a Land (mana ability on land face)', () => {
+    const oracle =
+      'flying, lifelink whenever __self__ attacks, each opponent discards a card. ' +
+      'when __self__ dies, return it to the battlefield tapped and transformed. ' +
+      '{t}: add {b}. {2}{b}, {t}: transform this land.';
+    const c = card(['Creature'], oracle, 'Legendary Creature — Bat God // Land');
+    expect(rule.matchCard!(c, oracle)).toBe(false);
   });
 });

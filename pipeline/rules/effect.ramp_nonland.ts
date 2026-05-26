@@ -40,6 +40,12 @@ export const rule: Rule = {
   axis: 'effect',
   matchCard: (card, normalizedText) => {
     if (card.types.includes('Land')) return false;
+    // Multi-face guard: card.types only reflects the front face. For TDFCs
+    // like Aclazotz, Deepest Betrayal // Temple of the Dead (Creature // Land),
+    // the "{T}: Add {B}" lives on the Land back face. Skip the card entirely
+    // if any face's typeLine includes "Land" — the mana ability is almost
+    // certainly on that face, and the Land axis already covers it.
+    if (/(^|\s|\/\/\s*)Land\b/i.test(card.typeLine)) return false;
     for (const re of PATTERNS) {
       const m = normalizedText.match(re);
       if (m) return { evidence: m[0] };

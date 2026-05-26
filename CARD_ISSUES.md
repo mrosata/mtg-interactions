@@ -5,6 +5,7 @@ Logged by `mtg-graph-card-tag-audit`. Each entry = one card with at least one ta
 ---
 
 ## Agatha of the Vile Cauldron  <!-- audited 2026-05-24, ruleVersion v0.8.0 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
 
 **Type:** Legendary Creature — Human Warlock
 **Mana cost:** {R}{G}
@@ -16,14 +17,10 @@ Activated abilities of creatures you control cost {X} less to activate, where X 
 {4}{R}{G}: Other creatures you control get +1/+1 and gain trample and haste until end of turn.
 ```
 
-**Current tags:** `condition.cares_activated_abilities`, `effect.cost_reduction`, `effect.grants_stat_buff`, `effect.has_activated_ability`, `effect.has_trample`
+**Current tags:** `condition.cares_activated_abilities`, `effect.cost_reduction`, `effect.grants_stat_buff`, `effect.has_activated_ability`
 
 ### Issues
 
-- **false-positive**: `effect.has_trample`
-  - **What's wrong:** Agatha does not have trample herself; she grants trample to other creatures via her activated ability.
-  - **Evidence vs reality:** evidence was `"trample"`, drawn from `"get +1/+1 and gain trample and haste until end of turn"` — that's a temporary grant to OTHER creatures, not a printed/intrinsic keyword on Agatha.
-  - **Suggested fix:** narrow `has_trample` to require a self-scoped form (printed keyword on its own line, or "this creature has trample") and exclude `"gain trample"` / `"gains trample"` grant phrasing.
 - **missing**: `effect.grants_evasion` (sort of) / no `grants_trample` or `grants_haste` tag exists
   - **What's wrong:** Card grants trample + haste to other creatures, but the catalog has no `effect.grants_trample` / `effect.grants_haste`. `effect.grants_evasion` is flying/menace/intimidate only, so it doesn't cover this either.
   - **Evidence vs reality:** `"gain trample and haste until end of turn"` — real anthem-style keyword-grant effect that the graph currently can't represent beyond the +1/+1 piece.
@@ -84,29 +81,6 @@ Put target instant or sorcery card from your graveyard on top of your library. (
   - **What's wrong:** Trigger gates on casting an instant or sorcery — the prowess-style noncreature-spell payoff — but the tag is absent.
   - **Evidence vs reality:** "cast your first instant or sorcery spell each turn" is the exact phrase this condition is meant to capture (modulo the "first ... each turn" qualifier).
   - **Suggested fix:** broaden `cares_noncreature_spell` to match the same per-turn-qualified spell-cast pattern as the fix for `trigger.spell_cast`.
-
----
-
-## Archon's Glory  <!-- audited 2026-05-24, ruleVersion v0.8.0 -->
-
-**Type:** Instant
-**Mana cost:** {W}
-
-**Oracle text:**
-
-```
-Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)
-Target creature gets +2/+2 until end of turn. If this spell was bargained, that creature also gains flying and lifelink until end of turn.
-```
-
-**Current tags:** `condition.bargain`, `effect.cast_noncreature_spell`, `effect.grants_evasion`, `effect.grants_stat_buff`, `effect.has_lifelink`, `effect.is_instant_or_sorcery`
-
-### Issues
-
-- **false-positive**: `effect.has_lifelink`
-  - **What's wrong:** Archon's Glory is an Instant — it cannot itself "have" lifelink. It temporarily grants lifelink to a target creature.
-  - **Evidence vs reality:** evidence was `"lifelink"`, drawn from `"that creature also gains flying and lifelink until end of turn"` — a grant clause, not a self-keyword. (`grants_evasion` already fires on the flying half via the right axis; this is the symmetric miss for lifelink.)
-  - **Suggested fix:** narrow `has_lifelink` to require either a standalone keyword line, "this creature has lifelink", or to refuse matching when the matched span sits inside a "gains/gain ... until end of turn" or "target creature gains" grant frame. Mirror whatever fix is applied to `has_trample` (Agatha entry above) — same pattern, different keyword.
 
 ---
 
@@ -258,6 +232,7 @@ Search your library for a card, exile it face down, then shuffle. If this spell 
 ---
 
 ## Bitter Chill  <!-- audited 2026-05-24, ruleVersion v0.8.0 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
 
 **Type:** Enchantment — Aura
 **Mana cost:** {1}{U}
@@ -271,7 +246,7 @@ Enchanted creature doesn't untap during its controller's untap step.
 When this Aura is put into a graveyard from the battlefield, you may pay {1}. If you do, scry 1, then draw a card.
 ```
 
-**Current tags:** `condition.cares_subtype.aura`, `effect.scry`, `effect.tap`
+**Current tags:** `effect.scry`, `effect.tap`
 
 ### Issues
 
@@ -289,11 +264,6 @@ When this Aura is put into a graveyard from the battlefield, you may pay {1}. If
   - **What's wrong:** Card literally draws a card on LTB pay-to-trigger but `draws_or_discards` didn't fire.
   - **Evidence vs reality:** literal "scry 1, then draw a card".
   - **Suggested fix:** verify the `draws_or_discards` regex catches `draw a card` cleanly (not just `draw cards` / `draw N cards`). May be a simple anchor gap.
-
-- **false-positive** (borderline / pattern-level): `condition.cares_subtype.aura`
-  - **What's wrong:** Evidence is self-reference ("this Aura"), not Aura-tribal payoff. The rule fires on any card mentioning "Aura", which sweeps in self-referential Auras. Likely produces spurious graph edges to Aura-tribal anthems.
-  - **Evidence vs reality:** the only "aura" mentions are `this Aura enters` and `this Aura is put into a graveyard` — both self-references, not external Aura references.
-  - **Suggested fix:** narrow `cares_subtype.aura` (and likely all `cares_subtype.*` rules) to exclude `this Aura` / `this [SUBTYPE]` self-references — or scope to the card not being of that subtype itself. Same pattern likely applies to `cares_subtype.role`, `cares_subtype.equipment`, etc.
 
 ---
 
@@ -375,6 +345,7 @@ Mill seven cards. Then put a creature, enchantment, or land card from among the 
 ---
 
 ## Brave the Wilds  <!-- audited 2026-05-24, ruleVersion v0.8.0 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
 
 **Type:** Sorcery
 **Mana cost:** {G}
@@ -387,7 +358,7 @@ If this spell was bargained, target land you control becomes a 3/3 Elemental cre
 Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
 ```
 
-**Current tags:** `condition.bargain`, `condition.cares_tribe.elemental`, `effect.cast_noncreature_spell`, `effect.is_instant_or_sorcery`
+**Current tags:** `condition.bargain`, `effect.cast_noncreature_spell`, `effect.is_instant_or_sorcery`
 
 ### Issues
 
@@ -400,11 +371,6 @@ Search your library for a basic land card, reveal it, put it into your hand, the
   - **What's wrong:** "Target land becomes a 3/3 Elemental creature with haste that's still a land" is the land-animation family (Living Lands, Awaken, Brave the Wilds, Nissa, Worldwaker). Distinct from `effect.is_manland` (intrinsic) — this animates someone else's land. No catalog coverage.
   - **Evidence vs reality:** literal "target land you control becomes a 3/3 Elemental creature with haste that's still a land".
   - **Suggested fix:** coverage gap — author `effect.animate_land`. Pairs with `condition.cares_lands` (suggested above) and `effect.is_manland`. Small but iconic family.
-
-- **false-positive** (borderline): `condition.cares_tribe.elemental`
-  - **What's wrong:** Evidence "elemental" is the type of the *created* token (animated land), not an external Elemental-tribal reference. Same pattern as the `cares_subtype.aura` self-reference issue on Bitter Chill — `cares_tribe.*` rules fire on type names appearing as token types, which sweeps in spurious tribal edges.
-  - **Evidence vs reality:** the only "elemental" mention is "becomes a 3/3 **Elemental** creature" — the type of the animated land token, not a creature you're caring about as a tribal payoff.
-  - **Suggested fix:** narrow `cares_tribe.*` regex anchors to exclude `becomes (a|an) [N/N ]?[TRIBE] (creature|token)` and `create (a|an) [TRIBE] (creature )?token` framings. Same pattern across all tribal rules.
 
 ---
 
@@ -472,28 +438,6 @@ When this artifact enters, scry 2.
 
 ---
 
-## Charging Hooligan  <!-- audited 2026-05-24, ruleVersion v0.8.0 -->
-
-**Type:** Creature — Human Peasant
-**Mana cost:** {3}{R}
-
-**Oracle text:**
-
-```
-Whenever this creature attacks, it gets +1/+0 until end of turn for each attacking creature. If a Rat is attacking, this creature gains trample until end of turn.
-```
-
-**Current tags:** `effect.grants_stat_buff`, `effect.has_trample`, `trigger.attack_or_block`
-
-### Issues
-
-- **false-positive**: `effect.has_trample`
-  - **What's wrong:** Recurring "keyword-grant leaking into `effect.has_<keyword>`" pattern — but here it's a CONDITIONAL SELF-GRANT, not a static keyword. The card does not print trample on its keyword line; it temporarily gains trample only if a Rat is attacking. Tagging it `has_trample` over-claims and produces wrong graph edges to "creatures with trample" payoffs.
-  - **Evidence vs reality:** evidence was `"trample"` but the surrounding clause is "this creature **gains trample** until end of turn" inside a Rat-tribal conditional.
-  - **Suggested fix:** narrow `effect.has_trample` to require trample as a keyword-line (post-normalization, on its own line OR adjacent to other keywords), excluding `gains? trample` and `have trample` grant frames. Same fix should apply to all `has_<keyword>` rules per recurring-patterns note.
-
----
-
 ## Cooped Up  <!-- audited 2026-05-24, ruleVersion v0.8.0 -->
 
 **Type:** Enchantment — Aura
@@ -526,6 +470,7 @@ Enchanted creature can't attack or block.
 ---
 
 ## Devouring Sugarmaw // Have for Dinner  <!-- audited 2026-05-24, ruleVersion v0.8.0 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
 
 **Type:** Creature — Horror // Instant — Adventure
 **Mana cost:** {2}{B}{B} // {1}{W}
@@ -539,19 +484,9 @@ At the beginning of your upkeep, you may sacrifice an artifact, enchantment, or 
 Create a 1/1 white Human creature token and a Food token. (Then exile this card. You may cast the creature later from exile.)
 ```
 
-**Current tags:** `condition.cares_tribe.human`, `effect.adventure_card`, `effect.cast_noncreature_spell`, `effect.create_creature_token`, `effect.create_food`, `effect.create_token`, `effect.has_evasion_intrinsic`, `effect.has_trample`, `effect.sacrifice_artifact`, `effect.tap`
+**Current tags:** `effect.adventure_card`, `effect.cast_noncreature_spell`, `effect.create_creature_token`, `effect.create_food`, `effect.create_token`, `effect.has_evasion_intrinsic`, `effect.has_trample`, `effect.sacrifice_artifact`
 
 ### Issues
-
-- **false-positive**: `condition.cares_tribe.human`
-  - **What's wrong:** Recurring `cares_tribe.X` firing on token-type framing (same as Brave the Wilds with Elemental). "1/1 white Human creature token" names the token's type — it's the type the card *creates*, not a Human-tribal payoff condition. Tagging this `cares_tribe.human` sweeps the card into Human-tribal graph edges (anthems, lords) where it shouldn't appear.
-  - **Evidence vs reality:** the only "human" mention is "Create a 1/1 white **Human** creature token".
-  - **Suggested fix:** narrow `condition.cares_tribe.*` to exclude `create a [N/N] [color] [TRIBE] (creature )?token` and similar token-creation framings. Likely a single regex anchor change parametrically applied to all `THEME_TRIBES`.
-
-- **false-positive**: `effect.tap`
-  - **What's wrong:** Rule description says "Taps a target permanent (soft control / removal effect)" — but here "tap this creature" is a SELF-tap drawback if you don't sacrifice. Not removal, not control — it's the cost of skipping an upkeep tax. Wrong axis.
-  - **Evidence vs reality:** evidence "tap this creature" — but context is "If you don't [sacrifice], tap this creature" inside an upkeep trigger, not a target-permanent removal.
-  - **Suggested fix:** narrow `effect.tap` to require target-permanent framing (`tap target (creature|permanent|artifact|land)`) and exclude self-targeting (`tap this (creature|permanent)`, `tap __SELF__`). Also exclude phrases inside cost/drawback clauses, though those are harder to detect.
 
 - **missing**: `effect.sacrifice_enchantment`
   - **What's wrong:** "you may sacrifice an artifact, enchantment, or token" — `sacrifice_artifact` fired but `sacrifice_enchantment` did not. The rule description explicitly says it "Includes broad 'sacrifice a permanent' phrasing" and "an enchantment" in a multi-type sac list, but the rule may anchor on `sacrifice (a |an )?enchantment` specifically and miss the "or enchantment" middle position.
@@ -730,6 +665,7 @@ Creatures you control get +2/+0 until end of turn. Whenever a nontoken creature 
 ---
 
 ## Goddric, Cloaked Reveler  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
 
 **Type:** Legendary Creature — Human Noble
 **Mana cost:** {1}{R}{R}
@@ -741,14 +677,9 @@ Haste
 Celebration — As long as two or more nonland permanents entered the battlefield under your control this turn, Goddric is a Dragon with base power and toughness 4/4, flying, and "{R}: Dragons you control get +1/+0 until end of turn." (It loses all other creature types.)
 ```
 
-**Current tags:** `condition.cares_subtype.dragon`, `effect.has_activated_ability`, `effect.has_evasion_intrinsic`, `effect.has_haste`
+**Current tags:** `condition.cares_subtype.dragon`, `effect.has_activated_ability`, `effect.has_haste`
 
 ### Issues
-
-- **false-positive**: `effect.has_evasion_intrinsic`
-  - **What's wrong:** Recurring "keyword-grant leaking into has_<keyword>" pattern. Flying is granted CONDITIONALLY via Celebration ("Goddric is a Dragon with … flying"), not as a printed intrinsic keyword on Goddric's keyword line. Goddric's only intrinsic keyword is Haste.
-  - **Evidence vs reality:** evidence "Flying" — but the only "flying" in oracle text appears inside `is a Dragon with base power and toughness 4/4, flying, and "{R}: …"`, a conditional type/keyword grant clause, not the printed keyword line.
-  - **Suggested fix:** narrow `effect.has_evasion_intrinsic` (and sibling `effect.has_*` keyword-intrinsic rules) to require the keyword appear on a standalone keyword line, not inside a `(this creature |__SELF__ )?is a .* with .*, (flying|trample|lifelink|…)` frame.
 
 - **missing**: `effect.grants_stat_buff`
   - **What's wrong:** Granted activated ability "Dragons you control get +1/+0 until end of turn" is a tribal anthem buff — the `grants_stat_buff` axis. Likely missed because the buff lives inside a nested-quoted ability granted conditionally by Celebration.
@@ -1100,6 +1031,7 @@ This creature has haste as long as you own a card in exile that has an Adventure
 ---
 
 ## Hylda of the Icy Crown  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
 
 **Type:** Legendary Creature — Human Warlock
 **Mana cost:** {2}{W}{U}
@@ -1113,14 +1045,9 @@ Whenever you tap an untapped creature an opponent controls, you may pay {1}. Whe
 • Scry 2, then draw a card.
 ```
 
-**Current tags:** `effect.counter_modified`, `effect.create_creature_token`, `effect.create_token`, `effect.draws_or_discards`, `effect.plus_one_counter`, `effect.scry`, `effect.tap`
+**Current tags:** `effect.counter_modified`, `effect.create_creature_token`, `effect.create_token`, `effect.draws_or_discards`, `effect.plus_one_counter`, `effect.scry`
 
 ### Issues
-
-- **wrong-axis (false-positive)**: `effect.tap`
-  - **What's wrong:** Hylda doesn't tap anything — the tap is in the trigger condition ("Whenever you tap an untapped creature..."). The rule's evidence "tap an untapped creature" is from the trigger clause, not from an effect that does the tapping.
-  - **Evidence vs reality:** evidence was `"tap an untapped creature"`, but that phrase is the *trigger* (an event Hylda watches for), not an effect Hylda produces. Effect-tap rules should require the tapping to be in the consequence side (e.g. "tap target X").
-  - **Suggested fix:** narrow `effect.tap` regex to exclude `whenever you tap ...` and similar trigger-side clauses. Anchor on `\btap target\b` / `\btap up to\b` instead of bare `tap an?`.
 
 - **missing**: `trigger.tapped_or_untapped`
   - **What's wrong:** "Whenever you tap an untapped creature an opponent controls" is the canonical Hylda/melee-trigger form. The catalog tag exists and describes exactly this event.
@@ -1206,28 +1133,6 @@ At the beginning of your upkeep, if this creature has one or more +1/+1 counters
   - **What's wrong:** "This creature enters with X +1/+1 counters on it" is the canonical ETB-with-counters phrasing. The tagDef description explicitly includes "ETB-with" as one of the matched shapes.
   - **Evidence vs reality:** literal "This creature enters with X +1/+1 counters on it".
   - **Suggested fix:** verify `effect.plus_one_counter` covers the `enters with (X|N|a) \+1/\+1 counter` phrasing — likely missing the X-variable case.
-
----
-
-## Into the Fae Court  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
-
-**Type:** Sorcery
-**Mana cost:** {3}{U}{U}
-
-**Oracle text:**
-
-```
-Draw three cards. Create a 1/1 blue Faerie creature token with flying and "This token can block only creatures with flying."
-```
-
-**Current tags:** `condition.cares_evasion`, `effect.cast_noncreature_spell`, `effect.create_creature_token`, `effect.create_token`, `effect.draws_or_discards`, `effect.grants_evasion`, `effect.is_instant_or_sorcery`
-
-### Issues
-
-- **false-positive**: `condition.cares_evasion`
-  - **What's wrong:** The tag's description says "References creatures with flying, menace, or intimidate as a payoff group" — but this card's "creatures with flying" reference is inside the *token's* blocking-restriction clause ("This token can block only creatures with flying"). It's not a payoff group for the caster; it's a defensive restriction on the produced token.
-  - **Evidence vs reality:** evidence was `"creatures with flying"`, but that substring sits inside a token's blocking restriction — not a "Whenever a creature with flying attacks" / "Creatures you control with flying get +X/+X" payoff pattern.
-  - **Suggested fix:** narrow `condition.cares_evasion` to exclude matches inside token grant clauses, especially blocking restrictions (`can(?:'t| only) block`).
 
 ---
 
@@ -1373,33 +1278,8 @@ III — Sacrifice all Reflections you control.
   - **Suggested fix:** broaden sacrifice_creature to also accept token-creature-subtype names, OR add a separate "sacrifice tokens by type" axis. Note: sacrificing Treasures / Food / Clues is widespread (token-as-resource), so this gap is recurring.
 ---
 
-## Abuelo, Ancestral Echo  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
-
-**Type:** Legendary Creature — Spirit
-**Mana cost:** {1}{W}{U}
-
-**Oracle text:**
-
-```
-Flying, ward {2}
-{1}{W}{U}: Exile another target creature or artifact you control. Return it to the battlefield under its owner's control at the beginning of the next end step.
-```
-
-**Current tags:** `condition.cares_artifacts`, `effect.bounce_artifact`, `effect.bounce_creature`, `effect.exile_artifact`, `effect.exile_creature`, `effect.has_activated_ability`, `effect.has_evasion_intrinsic`
-
-### Issues
-
-- **false-positive**: `effect.exile_creature`
-  - **What's wrong:** The "exile" is part of a flicker (exile-and-return at next end step), not removal. `bounce_creature` already covers this case per its tagDef.
-  - **Evidence vs reality:** evidence was `"exile another target creature"`, but the very next sentence says "Return it to the battlefield ... at the beginning of the next end step." The exile_creature tagDef is for removal; flicker is a separate axis.
-  - **Suggested fix:** narrow exile_creature regex to exclude the "exile ... Return it to the battlefield" flicker frame (lookahead for "Return it" / "return them" in the next clause).
-- **false-positive**: `effect.exile_artifact`
-  - **What's wrong:** Same as above — flicker, not removal.
-  - **Evidence vs reality:** evidence was `"exile another target creature or artifact"`. Flicker covered by `bounce_artifact`.
-  - **Suggested fix:** mirror the flicker exclusion in exile_artifact regex.
----
-
 ## Abuelo's Awakening  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
 
 **Type:** Sorcery
 **Mana cost:** {X}{3}{W}
@@ -1410,18 +1290,10 @@ Flying, ward {2}
 Return target artifact or non-Aura enchantment card from your graveyard to the battlefield with X additional +1/+1 counters on it. It's a 1/1 Spirit creature with flying in addition to its other types.
 ```
 
-**Current tags:** `condition.cares_evasion`, `condition.cares_subtype.aura`, `condition.has_x_in_cost`, `effect.cast_noncreature_spell`, `effect.is_instant_or_sorcery`, `effect.reanimate`
+**Current tags:** `condition.has_x_in_cost`, `effect.cast_noncreature_spell`, `effect.is_instant_or_sorcery`, `effect.reanimate`
 
 ### Issues
 
-- **false-positive**: `condition.cares_evasion`
-  - **What's wrong:** Card grants flying to the reanimated thing; it does not "care about" creatures with flying as a payoff group.
-  - **Evidence vs reality:** evidence was `"creature with flying"`, but that phrase is the *description* of the token-like form the reanimated card takes, not a payoff condition. cares_evasion regex should not match "is a 1/1 Spirit creature with flying".
-  - **Suggested fix:** narrow cares_evasion regex to exclude "is a N/N <subtype> creature with <kw>" anchor.
-- **false-positive**: `condition.cares_subtype.aura`
-  - **What's wrong:** "non-Aura" appears only as a restriction on what can be reanimated; the card has no Aura payoff.
-  - **Evidence vs reality:** evidence was `"aura"` (lowercased), but the actual substring is "non-Aura". The "non-X" negation is well-known noise for cares_subtype rules.
-  - **Suggested fix:** add a `non-` lookbehind/negative-context guard to cares_subtype rules.
 - **missing**: `effect.plus_one_counter`
   - **What's wrong:** "with X additional +1/+1 counters on it" puts +1/+1 counters on the reanimated permanent (which becomes a creature). Should fire.
   - **Evidence vs reality:** the "ETB with N +1/+1 counters" frame on a reanimation effect isn't recognized.
@@ -1450,6 +1322,7 @@ When this creature enters, each player sacrifices two creatures of their choice.
 ---
 
 ## Aclazotz, Deepest Betrayal // Temple of the Dead  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
 
 **Type:** Legendary Creature — Bat God // Land
 **Mana cost:** (none)
@@ -1467,14 +1340,10 @@ When Aclazotz dies, return it to the battlefield tapped and transformed under it
 {2}{B}, {T}: Transform this land. Activate only if a player has one or fewer cards in hand and only as a sorcery.
 ```
 
-**Current tags:** `effect.add_mana`, `effect.create_creature_token`, `effect.create_token`, `effect.draws_or_discards`, `effect.grants_evasion`, `effect.has_activated_ability`, `effect.has_evasion_intrinsic`, `effect.has_lifelink`, `effect.ramp_nonland`, `effect.targeted_discard`, `trigger.attack_or_block`, `trigger.creature_dies`
+**Current tags:** `effect.add_mana`, `effect.create_creature_token`, `effect.create_token`, `effect.draws_or_discards`, `effect.grants_evasion`, `effect.has_activated_ability`, `effect.has_evasion_intrinsic`, `effect.has_lifelink`, `effect.targeted_discard`, `trigger.attack_or_block`, `trigger.creature_dies`
 
 ### Issues
 
-- **multi-face-leakage / false-positive**: `effect.ramp_nonland`
-  - **What's wrong:** The "{T}: Add {B}" is on the back face (Temple of the Dead, a Land). Ramp_nonland is for non-Land cards adding mana; concatenated-face cards where the mana ability lives on the Land face shouldn't fire it.
-  - **Evidence vs reality:** evidence was `"add {b}"`, but typeLine includes `// Land` and the ability is on the land face after transformation.
-  - **Suggested fix:** in ramp_nonland, when the card has multi-face typeLine and one face is `Land`, only fire if the "add mana" clause is on a non-Land face. Cheapest implementation: skip if any face's type_line includes "Land" AND the matched text is from that face.
 - **missing**: `trigger.card_drawn_discarded`
   - **What's wrong:** "Whenever an opponent discards a land card, create ..." is a discard-trigger but the discard/draw trigger tag didn't fire.
   - **Evidence vs reality:** the second ability literally starts with "Whenever an opponent discards a land card". The discard-trigger regex likely requires "you discard" or "a player discards" without the typed-card qualifier.
@@ -1503,6 +1372,7 @@ Target creature gets +1/+3 and gains flying until end of turn. Untap it.
 ---
 
 ## Adaptive Gemguard  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
 
 **Type:** Artifact Creature — Gnome
 **Mana cost:** {3}{W}
@@ -1513,14 +1383,10 @@ Target creature gets +1/+3 and gains flying until end of turn. Untap it.
 Tap two untapped artifacts and/or creatures you control: Put a +1/+1 counter on this creature. Activate only as a sorcery.
 ```
 
-**Current tags:** `effect.counter_modified`, `effect.plus_one_counter`, `effect.tap`
+**Current tags:** `effect.counter_modified`, `effect.plus_one_counter`
 
 ### Issues
 
-- **false-positive**: `effect.tap`
-  - **What's wrong:** "Tap two untapped artifacts and/or creatures you control" is the activation COST (tap-own-stuff convoke-style), not a soft-control tap effect targeting another permanent. tagDef explicitly scopes to "soft control / removal effect".
-  - **Evidence vs reality:** evidence was `"tap two untapped artifacts"` — the colon after the cost line marks it as a cost, not an effect. The rule needs to skip cost positions.
-  - **Suggested fix:** narrow effect.tap to exclude matches that occur before the first `:` in an activation line (cost-side of `cost: effect`). Self-tap-own-stuff costs should never satisfy effect.tap.
 - **missing**: `effect.has_activated_ability`
   - **What's wrong:** The card has a clear activated ability ("Tap two...: Put a +1/+1 counter on this creature.") but `effect.has_activated_ability` did not fire.
   - **Evidence vs reality:** the activation cost is non-mana (no `{X}` symbol, no `{T}` symbol — just "Tap two untapped artifacts and/or creatures"). The tag regex likely keys on `{T}:` or `{cost}:` symbols and misses the spelled-out tap-multiple cost.

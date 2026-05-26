@@ -31,6 +31,11 @@ describe('effect.exile_creature', () => {
     ['exile target enchantment'],
     ['destroy target creature'],
     ['return target creature to its owner\'s hand'],
+    // Regression (Abuelo, Ancestral Echo): "exile … Return it to the battlefield"
+    // is a flicker (bounce/blink axis), not removal. effect.bounce_creature covers it.
+    ['{1}{w}{u}: exile another target creature or artifact you control. return it to the battlefield under its owner\'s control at the beginning of the next end step.'],
+    ['exile target creature. return it to the battlefield under its owner\'s control at the beginning of the next end step.'],
+    ['exile target creature, then return it to the battlefield under its owner\'s control'],
   ])('does not match: %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });

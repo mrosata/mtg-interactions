@@ -39,7 +39,11 @@ function stripFraming(t: string, subtype: string): string {
 }
 
 function makeRule(subtype: string): Rule {
-  const re = new RegExp(`\\b${subtypePattern(subtype)}\\b`);
+  // Negative-lookbehind `(?<!non-)` excludes "non-Aura" / "non-Saga"
+  // restriction frames (Abuelo's Awakening: "non-Aura enchantment card").
+  // The "non-X" form is well-known noise for cares_subtype rules — the card
+  // explicitly RESTRICTS AWAY from the subtype, so it never "cares about" it.
+  const re = new RegExp(`(?<!non-)\\b${subtypePattern(subtype)}\\b`);
   const altRe = SUBTYPE_ALT_PATTERNS[subtype];
   return {
     id: `condition.cares_subtype.${subtype}`,
