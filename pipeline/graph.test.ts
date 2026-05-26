@@ -343,4 +343,130 @@ describe('buildEdges', () => {
       new Set(['faerie-maker', 'zombie-maker']),
     );
   });
+
+  describe('conditional pairings (requiresOnSource / requiresOnTarget)', () => {
+    const gatedCatalog: TagDef[] = [
+      { tagId: 'effect.create_creature_token', axis: 'effect', label: '', description: '',
+        pairsWith: [] },
+      { tagId: 'effect.sacrifice_creature', axis: 'effect', label: '', description: '',
+        pairsWith: [] },
+      { tagId: 'effect.sacrifice_permanent', axis: 'effect', label: '', description: '',
+        pairsWith: [] },
+      { tagId: 'condition.cares_creatures_died_this_turn', axis: 'condition', label: '', description: '',
+        pairsWith: [
+          {
+            tagId: 'effect.create_creature_token',
+            requiresOnSource: ['effect.sacrifice_creature', 'effect.sacrifice_permanent'],
+          },
+        ] },
+    ];
+
+    it('skips the edge when the source lacks all required tags', () => {
+      const tokenOnly = card('tokenOnly', [
+        { id: 'effect.create_creature_token', axis: 'effect' },
+      ]);
+      const morbid = card('morbid', [
+        { id: 'condition.cares_creatures_died_this_turn', axis: 'condition' },
+      ]);
+      const edges = buildEdges([tokenOnly, morbid], gatedCatalog);
+      expect(edges).toEqual([]);
+    });
+
+    it('forms the edge when the source has one of the required tags (any mode)', () => {
+      const tokenAndSac = card('tokenAndSac', [
+        { id: 'effect.create_creature_token', axis: 'effect' },
+        { id: 'effect.sacrifice_creature', axis: 'effect' },
+      ]);
+      const morbid = card('morbid', [
+        { id: 'condition.cares_creatures_died_this_turn', axis: 'condition' },
+      ]);
+      const edges = buildEdges([tokenAndSac, morbid], gatedCatalog);
+      const gatedEdge = edges.find(
+        (e) =>
+          e.reason.sourceTagId === 'effect.create_creature_token' &&
+          e.reason.targetTagId === 'condition.cares_creatures_died_this_turn',
+      );
+      expect(gatedEdge).toBeDefined();
+      expect(gatedEdge!.source).toBe('tokenAndSac');
+      expect(gatedEdge!.target).toBe('morbid');
+    });
+
+    it('forms the edge when the source has the OTHER required tag (any mode)', () => {
+      const tokenAndPermSac = card('tokenAndPermSac', [
+        { id: 'effect.create_creature_token', axis: 'effect' },
+        { id: 'effect.sacrifice_permanent', axis: 'effect' },
+      ]);
+      const morbid = card('morbid', [
+        { id: 'condition.cares_creatures_died_this_turn', axis: 'condition' },
+      ]);
+      const edges = buildEdges([tokenAndPermSac, morbid], gatedCatalog);
+      const gatedEdge = edges.find(
+        (e) => e.reason.sourceTagId === 'effect.create_creature_token',
+      );
+      expect(gatedEdge).toBeDefined();
+    });
+
+    it('requiresMode=all needs every listed tag on the source', () => {
+      const allModeCatalog: TagDef[] = [
+        { tagId: 'effect.create_creature_token', axis: 'effect', label: '', description: '',
+          pairsWith: [] },
+        { tagId: 'effect.sacrifice_creature', axis: 'effect', label: '', description: '',
+          pairsWith: [] },
+        { tagId: 'effect.sacrifice_permanent', axis: 'effect', label: '', description: '',
+          pairsWith: [] },
+        { tagId: 'condition.cares_creatures_died_this_turn', axis: 'condition', label: '', description: '',
+          pairsWith: [
+            {
+              tagId: 'effect.create_creature_token',
+              requiresOnSource: ['effect.sacrifice_creature', 'effect.sacrifice_permanent'],
+              requiresMode: 'all',
+            },
+          ] },
+      ];
+      const onlyCreatureSac = card('onlyCreatureSac', [
+        { id: 'effect.create_creature_token', axis: 'effect' },
+        { id: 'effect.sacrifice_creature', axis: 'effect' },
+      ]);
+      const both = card('both', [
+        { id: 'effect.create_creature_token', axis: 'effect' },
+        { id: 'effect.sacrifice_creature', axis: 'effect' },
+        { id: 'effect.sacrifice_permanent', axis: 'effect' },
+      ]);
+      const morbid = card('morbid', [
+        { id: 'condition.cares_creatures_died_this_turn', axis: 'condition' },
+      ]);
+      const edges = buildEdges([onlyCreatureSac, both, morbid], allModeCatalog);
+      const sources = new Set(
+        edges
+          .filter((e) => e.reason.sourceTagId === 'effect.create_creature_token')
+          .map((e) => e.source),
+      );
+      expect(sources.has('both')).toBe(true);
+      expect(sources.has('onlyCreatureSac')).toBe(false);
+    });
+
+    it('requiresOnTarget gates by tags on the target card', () => {
+      const targetGatedCatalog: TagDef[] = [
+        { tagId: 'effect.create_creature_token', axis: 'effect', label: '', description: '',
+          pairsWith: [
+            {
+              tagId: 'condition.x',
+              requiresOnTarget: ['condition.y'],
+            },
+          ] },
+        { tagId: 'condition.x', axis: 'condition', label: '', description: '', pairsWith: [] },
+        { tagId: 'condition.y', axis: 'condition', label: '', description: '', pairsWith: [] },
+      ];
+      const src = card('src', [{ id: 'effect.create_creature_token', axis: 'effect' }]);
+      const tgtBare = card('tgtBare', [{ id: 'condition.x', axis: 'condition' }]);
+      const tgtBoth = card('tgtBoth', [
+        { id: 'condition.x', axis: 'condition' },
+        { id: 'condition.y', axis: 'condition' },
+      ]);
+      const edges = buildEdges([src, tgtBare, tgtBoth], targetGatedCatalog);
+      const targets = new Set(edges.map((e) => e.target));
+      expect(targets.has('tgtBoth')).toBe(true);
+      expect(targets.has('tgtBare')).toBe(false);
+    });
+  });
 });

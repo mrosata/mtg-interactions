@@ -15,6 +15,20 @@ const GATED_BY_TRIBE_TRIGGERS = new Set<string>([
   'trigger.creature_dies',
 ]);
 
+// Note: passing an empty `required` array with mode='any' returns false
+// (no tag can satisfy an empty alternatives list). To express "no extra
+// constraint," omit requiresOnSource/requiresOnTarget rather than setting
+// them to [].
+function satisfies(
+  tagSet: Set<string> | undefined,
+  required: string[],
+  mode: 'any' | 'all',
+): boolean {
+  if (!tagSet) return false;
+  if (mode === 'all') return required.every((id) => tagSet.has(id));
+  return required.some((id) => tagSet.has(id));
+}
+
 export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] {
   const tagDefById = new Map(catalog.map((t) => [t.tagId, t]));
   const edges: InteractionEdge[] = [];
@@ -29,8 +43,12 @@ export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] 
   const cardsByTag = new Map<string, Set<string>>();
   const tribesByOracleId = new Map<string, Set<string>>();
   const narrowingsByOracleId = new Map<string, Set<string>>();
+  const tagSetByOracleId = new Map<string, Set<string>>();
   for (const c of cards) {
+    let cardTags = tagSetByOracleId.get(c.oracleId);
+    if (!cardTags) tagSetByOracleId.set(c.oracleId, (cardTags = new Set()));
     for (const t of c.tags) {
+      cardTags.add(t.tagId);
       let s = cardsByTag.get(t.tagId);
       if (!s) cardsByTag.set(t.tagId, (s = new Set()));
       s.add(c.oracleId);
@@ -50,23 +68,45 @@ export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] 
     }
   }
 
-  // Resolve every (effect, trigger-or-condition) pairing, regardless of which
-  // side declared it. Normalized so the effect is always the source. Pairings
-  // declared on both sides produce the same effect/consumer pair, deduped via
-  // the `seen` key below.
-  const pairings: Array<{ effectId: string; consumerId: string }> = [];
+  type NormalizedPairing = {
+    effectId: string;
+    consumerId: string;
+    requiresOnSource?: string[];
+    requiresOnTarget?: string[];
+    requiresMode: 'any' | 'all';
+  };
+  // Collect every pairing, normalized so the effect is always the source. A
+  // single (effectId, consumerId) pair may be declared on both sides of the
+  // edge (once on the effect rule's pairsWith, once on the consumer's). When
+  // that happens, the first-seen gated entry wins over a bare-string entry on
+  // the same pair — a gate on either side is honored. If both sides happen to
+  // declare conflicting gates, first-seen wins; that case isn't expected and
+  // isn't validated.
+  const byPair = new Map<string, NormalizedPairing>();
   for (const tag of catalog) {
-    for (const partnerId of tag.pairsWith) {
+    for (const entry of tag.pairsWith) {
+      const partnerId = typeof entry === 'string' ? entry : entry.tagId;
       const partner = tagDefById.get(partnerId);
       if (!partner) continue;
       const effectId = tag.axis === 'effect' ? tag.tagId : partnerId;
       const consumerId = tag.axis === 'effect' ? partnerId : tag.tagId;
       if (tagDefById.get(effectId)?.axis !== 'effect') continue;
-      pairings.push({ effectId, consumerId });
+      const reqSrc = typeof entry === 'object' ? entry.requiresOnSource : undefined;
+      const reqTgt = typeof entry === 'object' ? entry.requiresOnTarget : undefined;
+      const mode: 'any' | 'all' =
+        (typeof entry === 'object' && entry.requiresMode) || 'any';
+      const key = `${effectId}|${consumerId}`;
+      const existing = byPair.get(key);
+      const hasReqs = !!(reqSrc || reqTgt);
+      const existingHasReqs = !!(existing?.requiresOnSource || existing?.requiresOnTarget);
+      if (!existing || (hasReqs && !existingHasReqs)) {
+        byPair.set(key, { effectId, consumerId, requiresOnSource: reqSrc, requiresOnTarget: reqTgt, requiresMode: mode });
+      }
     }
   }
+  const pairings: NormalizedPairing[] = Array.from(byPair.values());
 
-  for (const { effectId, consumerId } of pairings) {
+  for (const { effectId, consumerId, requiresOnSource, requiresOnTarget, requiresMode } of pairings) {
     const sources = cardsByTag.get(effectId);
     const targets = cardsByTag.get(consumerId);
     if (!sources || !targets) continue;
@@ -98,6 +138,8 @@ export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] 
             if (!hit) continue;
           }
         }
+        if (requiresOnSource && !satisfies(tagSetByOracleId.get(source), requiresOnSource, requiresMode)) continue;
+        if (requiresOnTarget && !satisfies(tagSetByOracleId.get(target), requiresOnTarget, requiresMode)) continue;
         const key = `${source}|${target}|${effectId}|${consumerId}`;
         if (seen.has(key)) continue;
         seen.add(key);
