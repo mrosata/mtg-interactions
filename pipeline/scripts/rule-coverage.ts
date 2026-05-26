@@ -19,10 +19,25 @@ async function main() {
   if (args[0] === '--pairings') {
     let bad = 0;
     for (const t of tagDefs) {
-      for (const p of t.pairsWith) {
-        if (!tagDefIds.has(p)) {
-          console.error(`MISSING: ${t.tagId} pairs with unknown ${p}`);
+      for (const entry of t.pairsWith) {
+        const partnerId = typeof entry === 'string' ? entry : entry.tagId;
+        if (!tagDefIds.has(partnerId)) {
+          console.error(`MISSING: ${t.tagId} pairs with unknown ${partnerId}`);
           bad++;
+        }
+        if (typeof entry === 'object') {
+          for (const reqId of entry.requiresOnSource ?? []) {
+            if (!tagDefIds.has(reqId)) {
+              console.error(`MISSING: ${t.tagId} requiresOnSource references unknown ${reqId}`);
+              bad++;
+            }
+          }
+          for (const reqId of entry.requiresOnTarget ?? []) {
+            if (!tagDefIds.has(reqId)) {
+              console.error(`MISSING: ${t.tagId} requiresOnTarget references unknown ${reqId}`);
+              bad++;
+            }
+          }
         }
       }
     }
