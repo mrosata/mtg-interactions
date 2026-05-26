@@ -2068,3 +2068,75 @@ Whenever a Cave you control enters, put a +1/+1 counter on target creature you c
   - **What's wrong:** LCI introduced Caves as a tribal land subtype with its own payoff cycle (Bat Colony, Spelunking, Hidden Cataract, etc.). The subtype-cares parametric covers aura/class/curse/dragon/equipment/lesson/role/saga/shrine/vehicle but omits Cave.
   - **Evidence vs reality:** "for each mana from a Cave spent to cast it" and "Whenever a Cave you control enters" are textbook Cave-matters payoffs.
   - **Suggested fix:** add `Cave` to THEME_SUBTYPES in `pipeline/themes.ts`. The parametric rule auto-generates `condition.cares_subtype.cave` (and the corresponding `tutors_subtype.cave`, if needed). Note: Cave is a land subtype, not a creature subtype, so the parametric rule may need a small extension to handle land-subtype framing.
+
+
+---
+
+## Graceful Takedown  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+<!-- Resolved in RULE_VERSION v0.13.1: `effect.fight` added (literal "fight(s)" verb plus "fight-shaped" `creatures? ... each deal damage equal to (its|their) power to target creature` frame; pairs with `condition.cares_high_power` and `trigger.damage_dealt`). -->
+
+**Type:** Sorcery
+**Mana cost:** {1}{G}
+
+**Oracle text:**
+
+```
+Any number of target enchanted creatures you control and up to one other target creature you control each deal damage equal to their power to target creature you don't control.
+```
+
+**Current tags:** `condition.cares_subtype.aura`, `effect.cast_noncreature_spell`, `effect.causes_damage`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: no `effect.fight` tag exists
+  - **What's wrong:** Known catalog coverage gap (per `mtg-graph-card-tag-audit` skill notes — "Fight effects — no effect.fight"). Graceful Takedown is a fight-shaped removal spell. No catalog tag matches.
+  - **Evidence vs reality:** entire card text.
+  - **Suggested fix:** coverage gap — author `effect.fight`. Anchor on `fight(s)?`, `each deal damage equal to (its|their) power to`, and the Setessan Tactics / Prey Upon shape.
+
+---
+
+## The Apprentice's Folly  <!-- audited 2026-05-25, ruleVersion v0.12.4 -->
+<!-- Resolved in RULE_VERSION v0.13.1: `effect.sacrifice_creature` broadened with contextual token-subtype lookahead — if the same oracle text creates a creature token of subtype X (via "<n>/<n> ... X creature token" or "is a X in addition to its other types") and later says "sacrifice ... X(s)", the tag fires. Chose contextual lookup over a hard-coded whitelist so the rule generalizes to any creature-type token a card invents. -->
+
+**Type:** Enchantment — Saga
+**Mana cost:** {2}{U}{R}
+
+**Oracle text:**
+
+```
+(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+I, II — Choose target nontoken creature you control that doesn't have the same name as a token you control. Create a token that's a copy of it, except it isn't legendary, is a Reflection in addition to its other types, and has haste.
+III — Sacrifice all Reflections you control.
+```
+
+**Current tags:** `condition.cares_tokens`, `effect.copy_permanent`, `effect.create_creature_token`, `effect.create_token`, `effect.grants_haste`
+
+### Issues
+
+- **missing**: `effect.sacrifice_creature` (and `effect.sacrifice_permanent`)
+  - **What's wrong:** "Sacrifice all Reflections you control" sacrifices creature tokens but no sacrifice tag fires.
+  - **Evidence vs reality:** sacrifice_creature regex requires the literal word "creature(s)" in the sacrificed object. Sacrificing by token-subtype-name (Reflection, Treasure, Food, Clue, …) isn't recognized.
+  - **Suggested fix:** broaden sacrifice_creature to also accept token-creature-subtype names, OR add a separate "sacrifice tokens by type" axis. Note: sacrificing Treasures / Food / Clues is widespread (token-as-resource), so this gap is recurring.
+
+---
+
+## Abyssal Gorestalker  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+<!-- Resolved in RULE_VERSION v0.13.1: `effect.edict` added (opponent-scoped sacrifice — "target opponent / each opponent / each player / target player sacrifices a creature|permanent"). Fires alongside `effect.sacrifice_creature` on symmetric "each player" cards, which is correct: both the edict semantic and the controller-side sac semantic are present. -->
+
+**Type:** Creature — Horror
+**Mana cost:** {4}{B}{B}
+
+**Oracle text:**
+
+```
+When this creature enters, each player sacrifices two creatures of their choice.
+```
+
+**Current tags:** `effect.sacrifice_creature`, `trigger.self_etb`
+
+### Issues
+
+- **missing**: no `effect.edict` exists
+  - **What's wrong:** "Each player sacrifices two creatures" is an edict — forcing an opponent to sacrifice (Diabolic Edict family). The current `effect.sacrifice_creature` is ambiguous about who sacrifices; edicts deserve their own axis because they pair with different deck strategies (token sac fodder for opponent, tribal hate, etc.).
+  - **Evidence vs reality:** `effect.sacrifice_creature` fires on "sacrifices two creatures" but the controller-only "edict" semantic is missing.
+  - **Suggested fix:** add `effect.edict` covering "each opponent sacrifices", "target opponent sacrifices", "each player sacrifices". Recurring family (Innocent Blood, Diabolic Edict, Gix's Command, etc.).
