@@ -81,7 +81,7 @@ export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] 
   // that happens, the first-seen gated entry wins over a bare-string entry on
   // the same pair — a gate on either side is honored. If both sides happen to
   // declare conflicting gates, first-seen wins; that case isn't expected and
-  // isn't validated.
+  // the catalog consistency test does not catch it.
   const byPair = new Map<string, NormalizedPairing>();
   for (const tag of catalog) {
     for (const entry of tag.pairsWith) {

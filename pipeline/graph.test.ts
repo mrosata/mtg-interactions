@@ -468,5 +468,36 @@ describe('buildEdges', () => {
       expect(targets.has('tgtBoth')).toBe(true);
       expect(targets.has('tgtBare')).toBe(false);
     });
+
+    it('bare-string pairing coexists with the gated pairing on the same target', () => {
+      const mixedCatalog: TagDef[] = [
+        { tagId: 'effect.create_creature_token', axis: 'effect', label: '', description: '', pairsWith: [] },
+        { tagId: 'effect.sacrifice_creature', axis: 'effect', label: '', description: '', pairsWith: [] },
+        { tagId: 'effect.sacrifice_permanent', axis: 'effect', label: '', description: '', pairsWith: [] },
+        { tagId: 'condition.cares_creatures_died_this_turn', axis: 'condition', label: '', description: '',
+          pairsWith: [
+            'effect.sacrifice_creature',
+            {
+              tagId: 'effect.create_creature_token',
+              requiresOnSource: ['effect.sacrifice_creature', 'effect.sacrifice_permanent'],
+            },
+          ] },
+      ];
+      const aristocrat = card('aristocrat', [
+        { id: 'effect.create_creature_token', axis: 'effect' },
+        { id: 'effect.sacrifice_creature', axis: 'effect' },
+      ]);
+      const morbid = card('morbid', [
+        { id: 'condition.cares_creatures_died_this_turn', axis: 'condition' },
+      ]);
+      const edges = buildEdges([aristocrat, morbid], mixedCatalog);
+      const effectIds = new Set(
+        edges
+          .filter((e) => e.source === 'aristocrat' && e.target === 'morbid')
+          .map((e) => e.reason.sourceTagId),
+      );
+      expect(effectIds.has('effect.sacrifice_creature')).toBe(true);
+      expect(effectIds.has('effect.create_creature_token')).toBe(true);
+    });
   });
 });
