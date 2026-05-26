@@ -21,8 +21,17 @@ describe('tag catalog', () => {
   it('every pairsWith reference resolves to a catalog entry', () => {
     const catalogIds = new Set(getTagCatalog().map((t) => t.tagId));
     for (const tag of getTagCatalog()) {
-      for (const pair of tag.pairsWith) {
-        expect(catalogIds.has(pair), `${tag.tagId} pairs with unknown ${pair}`).toBe(true);
+      for (const entry of tag.pairsWith) {
+        const partnerId = typeof entry === 'string' ? entry : entry.tagId;
+        expect(catalogIds.has(partnerId), `${tag.tagId} pairs with unknown ${partnerId}`).toBe(true);
+        if (typeof entry === 'object') {
+          for (const reqId of entry.requiresOnSource ?? []) {
+            expect(catalogIds.has(reqId), `${tag.tagId} requiresOnSource references unknown ${reqId}`).toBe(true);
+          }
+          for (const reqId of entry.requiresOnTarget ?? []) {
+            expect(catalogIds.has(reqId), `${tag.tagId} requiresOnTarget references unknown ${reqId}`).toBe(true);
+          }
+        }
       }
     }
   });
@@ -30,8 +39,9 @@ describe('tag catalog', () => {
   it('effects only pair with triggers and vice versa', () => {
     const tagsById = new Map(getTagCatalog().map((t) => [t.tagId, t]));
     for (const tag of getTagCatalog()) {
-      for (const pair of tag.pairsWith) {
-        const other = tagsById.get(pair);
+      for (const entry of tag.pairsWith) {
+        const partnerId = typeof entry === 'string' ? entry : entry.tagId;
+        const other = tagsById.get(partnerId);
         if (!other) continue;
         expect(other.axis).not.toBe(tag.axis);
       }
