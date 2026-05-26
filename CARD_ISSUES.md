@@ -492,11 +492,6 @@ Whenever this creature attacks, it gets +1/+0 until end of turn for each attacki
   - **Evidence vs reality:** evidence was `"trample"` but the surrounding clause is "this creature **gains trample** until end of turn" inside a Rat-tribal conditional.
   - **Suggested fix:** narrow `effect.has_trample` to require trample as a keyword-line (post-normalization, on its own line OR adjacent to other keywords), excluding `gains? trample` and `have trample` grant frames. Same fix should apply to all `has_<keyword>` rules per recurring-patterns note.
 
-- **missing**: no `condition.cares_tribe.rat` tag exists
-  - **What's wrong:** "If a Rat is attacking" is a Rat-tribal reference. Catalog has tribal tags for Knight/Goblin/Faerie/etc. but no Rat. The Rat archetype is real in Standard (MKM, OTJ, DSK) and has at least a handful of payoffs.
-  - **Evidence vs reality:** literal "If a Rat is attacking".
-  - **Suggested fix:** coverage gap — add Rat to the `THEME_TRIBES` list so `condition.cares_tribe.rat` is parametrically generated.
-
 ---
 
 ## Cooped Up  <!-- audited 2026-05-24, ruleVersion v0.8.0 -->
@@ -1376,3 +1371,311 @@ III — Sacrifice all Reflections you control.
   - **What's wrong:** "Sacrifice all Reflections you control" sacrifices creature tokens but no sacrifice tag fires.
   - **Evidence vs reality:** sacrifice_creature regex requires the literal word "creature(s)" in the sacrificed object. Sacrificing by token-subtype-name (Reflection, Treasure, Food, Clue, …) isn't recognized.
   - **Suggested fix:** broaden sacrifice_creature to also accept token-creature-subtype names, OR add a separate "sacrifice tokens by type" axis. Note: sacrificing Treasures / Food / Clues is widespread (token-as-resource), so this gap is recurring.
+---
+
+## Abuelo, Ancestral Echo  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Legendary Creature — Spirit
+**Mana cost:** {1}{W}{U}
+
+**Oracle text:**
+
+```
+Flying, ward {2}
+{1}{W}{U}: Exile another target creature or artifact you control. Return it to the battlefield under its owner's control at the beginning of the next end step.
+```
+
+**Current tags:** `condition.cares_artifacts`, `effect.bounce_artifact`, `effect.bounce_creature`, `effect.exile_artifact`, `effect.exile_creature`, `effect.has_activated_ability`, `effect.has_evasion_intrinsic`
+
+### Issues
+
+- **false-positive**: `effect.exile_creature`
+  - **What's wrong:** The "exile" is part of a flicker (exile-and-return at next end step), not removal. `bounce_creature` already covers this case per its tagDef.
+  - **Evidence vs reality:** evidence was `"exile another target creature"`, but the very next sentence says "Return it to the battlefield ... at the beginning of the next end step." The exile_creature tagDef is for removal; flicker is a separate axis.
+  - **Suggested fix:** narrow exile_creature regex to exclude the "exile ... Return it to the battlefield" flicker frame (lookahead for "Return it" / "return them" in the next clause).
+- **false-positive**: `effect.exile_artifact`
+  - **What's wrong:** Same as above — flicker, not removal.
+  - **Evidence vs reality:** evidence was `"exile another target creature or artifact"`. Flicker covered by `bounce_artifact`.
+  - **Suggested fix:** mirror the flicker exclusion in exile_artifact regex.
+---
+
+## Abuelo's Awakening  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Sorcery
+**Mana cost:** {X}{3}{W}
+
+**Oracle text:**
+
+```
+Return target artifact or non-Aura enchantment card from your graveyard to the battlefield with X additional +1/+1 counters on it. It's a 1/1 Spirit creature with flying in addition to its other types.
+```
+
+**Current tags:** `condition.cares_evasion`, `condition.cares_subtype.aura`, `condition.has_x_in_cost`, `effect.cast_noncreature_spell`, `effect.is_instant_or_sorcery`, `effect.reanimate`
+
+### Issues
+
+- **false-positive**: `condition.cares_evasion`
+  - **What's wrong:** Card grants flying to the reanimated thing; it does not "care about" creatures with flying as a payoff group.
+  - **Evidence vs reality:** evidence was `"creature with flying"`, but that phrase is the *description* of the token-like form the reanimated card takes, not a payoff condition. cares_evasion regex should not match "is a 1/1 Spirit creature with flying".
+  - **Suggested fix:** narrow cares_evasion regex to exclude "is a N/N <subtype> creature with <kw>" anchor.
+- **false-positive**: `condition.cares_subtype.aura`
+  - **What's wrong:** "non-Aura" appears only as a restriction on what can be reanimated; the card has no Aura payoff.
+  - **Evidence vs reality:** evidence was `"aura"` (lowercased), but the actual substring is "non-Aura". The "non-X" negation is well-known noise for cares_subtype rules.
+  - **Suggested fix:** add a `non-` lookbehind/negative-context guard to cares_subtype rules.
+- **missing**: `effect.plus_one_counter`
+  - **What's wrong:** "with X additional +1/+1 counters on it" puts +1/+1 counters on the reanimated permanent (which becomes a creature). Should fire.
+  - **Evidence vs reality:** the "ETB with N +1/+1 counters" frame on a reanimation effect isn't recognized.
+  - **Suggested fix:** broaden plus_one_counter to recognize "Return ... with N additional +1/+1 counters on it" (reanimation-with-counters frame).
+---
+
+## Abyssal Gorestalker  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Creature — Horror
+**Mana cost:** {4}{B}{B}
+
+**Oracle text:**
+
+```
+When this creature enters, each player sacrifices two creatures of their choice.
+```
+
+**Current tags:** `effect.sacrifice_creature`, `trigger.self_etb`
+
+### Issues
+
+- **missing**: no `effect.edict` exists
+  - **What's wrong:** "Each player sacrifices two creatures" is an edict — forcing an opponent to sacrifice (Diabolic Edict family). The current `effect.sacrifice_creature` is ambiguous about who sacrifices; edicts deserve their own axis because they pair with different deck strategies (token sac fodder for opponent, tribal hate, etc.).
+  - **Evidence vs reality:** `effect.sacrifice_creature` fires on "sacrifices two creatures" but the controller-only "edict" semantic is missing.
+  - **Suggested fix:** add `effect.edict` covering "each opponent sacrifices", "target opponent sacrifices", "each player sacrifices". Recurring family (Innocent Blood, Diabolic Edict, Gix's Command, etc.).
+---
+
+## Aclazotz, Deepest Betrayal // Temple of the Dead  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Legendary Creature — Bat God // Land
+**Mana cost:** (none)
+
+**Oracle text:**
+
+```
+Flying, lifelink
+Whenever Aclazotz attacks, each opponent discards a card. For each opponent who can't, you draw a card.
+Whenever an opponent discards a land card, create a 1/1 black Bat creature token with flying.
+When Aclazotz dies, return it to the battlefield tapped and transformed under its owner's control.
+
+(Transforms from Aclazotz, Deepest Betrayal.)
+{T}: Add {B}.
+{2}{B}, {T}: Transform this land. Activate only if a player has one or fewer cards in hand and only as a sorcery.
+```
+
+**Current tags:** `effect.add_mana`, `effect.create_creature_token`, `effect.create_token`, `effect.draws_or_discards`, `effect.grants_evasion`, `effect.has_activated_ability`, `effect.has_evasion_intrinsic`, `effect.has_lifelink`, `effect.ramp_nonland`, `effect.targeted_discard`, `trigger.attack_or_block`, `trigger.creature_dies`
+
+### Issues
+
+- **multi-face-leakage / false-positive**: `effect.ramp_nonland`
+  - **What's wrong:** The "{T}: Add {B}" is on the back face (Temple of the Dead, a Land). Ramp_nonland is for non-Land cards adding mana; concatenated-face cards where the mana ability lives on the Land face shouldn't fire it.
+  - **Evidence vs reality:** evidence was `"add {b}"`, but typeLine includes `// Land` and the ability is on the land face after transformation.
+  - **Suggested fix:** in ramp_nonland, when the card has multi-face typeLine and one face is `Land`, only fire if the "add mana" clause is on a non-Land face. Cheapest implementation: skip if any face's type_line includes "Land" AND the matched text is from that face.
+- **missing**: `trigger.card_drawn_discarded`
+  - **What's wrong:** "Whenever an opponent discards a land card, create ..." is a discard-trigger but the discard/draw trigger tag didn't fire.
+  - **Evidence vs reality:** the second ability literally starts with "Whenever an opponent discards a land card". The discard-trigger regex likely requires "you discard" or "a player discards" without the typed-card qualifier.
+  - **Suggested fix:** broaden trigger.card_drawn_discarded to recognize "Whenever (an opponent|a player|you) discards a <type> card".
+---
+
+## Acrobatic Leap  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Instant
+**Mana cost:** {W}
+
+**Oracle text:**
+
+```
+Target creature gets +1/+3 and gains flying until end of turn. Untap it.
+```
+
+**Current tags:** `effect.cast_noncreature_spell`, `effect.grants_evasion`, `effect.grants_stat_buff`, `effect.is_instant_or_sorcery`
+
+### Issues
+
+- **missing**: `effect.untap`
+  - **What's wrong:** "Untap it." is a direct untap effect but the tag didn't fire.
+  - **Evidence vs reality:** literal text is "Untap it." — the pronoun-referent form. Likely the untap regex requires "untap target X" with an explicit object.
+  - **Suggested fix:** broaden effect.untap to also match pronoun-form "Untap it." / "Untap them." when a prior sentence in the same effect established a creature target.
+---
+
+## Adaptive Gemguard  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Artifact Creature — Gnome
+**Mana cost:** {3}{W}
+
+**Oracle text:**
+
+```
+Tap two untapped artifacts and/or creatures you control: Put a +1/+1 counter on this creature. Activate only as a sorcery.
+```
+
+**Current tags:** `effect.counter_modified`, `effect.plus_one_counter`, `effect.tap`
+
+### Issues
+
+- **false-positive**: `effect.tap`
+  - **What's wrong:** "Tap two untapped artifacts and/or creatures you control" is the activation COST (tap-own-stuff convoke-style), not a soft-control tap effect targeting another permanent. tagDef explicitly scopes to "soft control / removal effect".
+  - **Evidence vs reality:** evidence was `"tap two untapped artifacts"` — the colon after the cost line marks it as a cost, not an effect. The rule needs to skip cost positions.
+  - **Suggested fix:** narrow effect.tap to exclude matches that occur before the first `:` in an activation line (cost-side of `cost: effect`). Self-tap-own-stuff costs should never satisfy effect.tap.
+- **missing**: `effect.has_activated_ability`
+  - **What's wrong:** The card has a clear activated ability ("Tap two...: Put a +1/+1 counter on this creature.") but `effect.has_activated_ability` did not fire.
+  - **Evidence vs reality:** the activation cost is non-mana (no `{X}` symbol, no `{T}` symbol — just "Tap two untapped artifacts and/or creatures"). The tag regex likely keys on `{T}:` or `{cost}:` symbols and misses the spelled-out tap-multiple cost.
+  - **Suggested fix:** broaden effect.has_activated_ability to recognize spelled-out non-symbol activation costs ("Tap N untapped X: ...", "Sacrifice X: ...", "Discard a card: ...").
+---
+
+## A-Geological Appraiser  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Creature — Human Artificer
+**Mana cost:** {3}{R}{R}
+
+**Oracle text:**
+
+```
+When Geological Appraiser enters, if you cast it, discover 3. (Exile cards from the top of your library until you exile a nonland card with mana value 3 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)
+```
+
+**Current tags:** `trigger.self_etb` (since v0.12.7 normalizer fix)
+
+### Issues
+
+- **missing**: no `effect.discover` / `condition.discovered` exists
+  - **What's wrong:** Discover is a full LCI mechanic (cascade-adjacent: exile until you find a nonland with mana value ≤ N, cast it free or put into hand). Multiple Standard cards use it (Geological Appraiser, Akawalli, Quintorius Kand, etc.) and the catalog has no tag for it.
+  - **Evidence vs reality:** oracle text has "discover 3" as a keyword action; no tag's description references discover.
+  - **Suggested fix:** add `effect.discover` (action) + likely `trigger.discovered` (payoff) — discover-matters cards exist (e.g. "whenever you discover, ...").
+---
+
+## Akal Pakal, First Among Equals  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Legendary Creature — Human Advisor
+**Mana cost:** {2}{U}
+
+**Oracle text:**
+
+```
+At the beginning of each player's end step, if an artifact entered the battlefield under your control this turn, look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.
+```
+
+**Current tags:** `effect.look_at_top_n`, `trigger.beginning_of_end_step`
+
+### Issues
+
+- **missing**: `condition.cares_artifacts`
+  - **What's wrong:** Trigger gates on "if an artifact entered the battlefield under your control this turn" — textbook cares_artifacts payoff condition (the central reason to play this card in an artifact deck).
+  - **Evidence vs reality:** the rule likely keys on "artifact you control" / "an artifact entered" — the latter phrasing may be missing.
+  - **Suggested fix:** broaden cares_artifacts regex to also catch "if an artifact entered the battlefield under your control" / "an artifact ETB'd this turn".
+---
+
+## Amalia Benavides Aguirre  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Legendary Creature — Vampire Scout
+**Mana cost:** {W}{B}
+
+**Oracle text:**
+
+```
+Ward—Pay 3 life.
+Whenever you gain life, Amalia Benavides Aguirre explores. Then destroy all other creatures if its power is exactly 20. (To have this creature explore, reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)
+```
+
+**Current tags:** `condition.cares_lifegain`, `effect.board_wipe`, `effect.destroy_creature`, `trigger.life_changed`
+
+### Issues
+
+- **missing**: no `effect.explore` / `trigger.explored` exists
+  - **What's wrong:** Explore is a full LCI/Ixalan-era mechanic (reveal top, land → hand, else +1/+1 counter and choose to keep on top or mill). Multiple Standard cards use it as both an action and a trigger condition; the catalog has no tag for it. Amalia is the iconic combo enabler — without an `effect.explore` tag the lifegain + explore + board-wipe interaction can't be discovered through the graph.
+  - **Evidence vs reality:** oracle text has "Amalia Benavides Aguirre explores" as a keyword action; no tag's description references explore.
+  - **Suggested fix:** add `effect.explore` (the action) and `trigger.explored` (the payoff side: "whenever a creature you control explores"). Plenty of Standard cards in LCI/OTJ/etc.
+---
+
+## Anim Pakal, Thousandth Moon  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Legendary Creature — Human Soldier
+**Mana cost:** {1}{R}{W}
+
+**Oracle text:**
+
+```
+Whenever you attack with one or more non-Gnome creatures, put a +1/+1 counter on Anim Pakal, then create X 1/1 colorless Gnome artifact creature tokens that are tapped and attacking, where X is the number of +1/+1 counters on Anim Pakal.
+```
+
+**Current tags:** `effect.counter_modified`, `effect.create_creature_token`, `effect.create_token`, `effect.plus_one_counter`, `trigger.attack_or_block`
+
+### Issues
+
+- **missing**: `condition.cares_plus_one_counter`
+  - **What's wrong:** Token count scales off "the number of +1/+1 counters on Anim Pakal" — a textbook cares_plus_one_counter scaling payoff.
+  - **Evidence vs reality:** rule likely matches "has a +1/+1 counter on it" rather than "the number of +1/+1 counters on X" (the counting / X-scaling form).
+  - **Suggested fix:** broaden cares_plus_one_counter to also recognize "X is the number of +1/+1 counters on [permanent]" / "equal to the number of +1/+1 counters on ..."
+---
+
+## Bartolomé del Presidio  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Legendary Creature — Vampire Knight
+**Mana cost:** {W}{B}
+
+**Oracle text:**
+
+```
+Sacrifice another creature or artifact: Put a +1/+1 counter on Bartolomé del Presidio.
+```
+
+**Current tags:** `effect.counter_modified`, `effect.plus_one_counter`, `effect.sacrifice_artifact`, `effect.sacrifice_creature`
+
+### Issues
+
+- **missing**: `effect.has_activated_ability` (recurring — same pattern as Adaptive Gemguard)
+  - **What's wrong:** "Sacrifice another creature or artifact: Put a +1/+1 counter on ..." is a clear activated ability (cost: effect), but no mana symbol / `{T}` is in the cost. has_activated_ability rule likely keys on `{...}:` symbol activations.
+  - **Evidence vs reality:** the ability uses a spelled-out "Sacrifice ...: ..." form. No symbolic cost present.
+  - **Suggested fix:** see Adaptive Gemguard entry — broaden has_activated_ability to recognize spelled-out non-symbol activation costs.
+---
+
+## Bat Colony  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Enchantment
+**Mana cost:** {2}{W}
+
+**Oracle text:**
+
+```
+When this enchantment enters, create a 1/1 black Bat creature token with flying for each mana from a Cave spent to cast it.
+Whenever a Cave you control enters, put a +1/+1 counter on target creature you control.
+```
+
+**Current tags:** `effect.counter_modified`, `effect.create_creature_token`, `effect.create_token`, `effect.grants_evasion`, `effect.plus_one_counter`, `trigger.self_etb`
+
+### Issues
+
+- **missing**: `condition.cares_lands`
+  - **What's wrong:** Card references "a Cave you control" (Cave is a land subtype) twice. cares_lands description includes "lands you control" — should catch land-subtype phrasing too.
+  - **Evidence vs reality:** rule likely matches the word "land" / "lands" but not subtype-only ("Cave you control", "Plains you control", etc.).
+  - **Suggested fix:** broaden cares_lands to also match land-subtype names (Cave, Plains, Mountain, etc.) when in "<subtype> you control" / "<subtype> entered" frames.
+- **missing**: no `condition.cares_subtype.cave` exists
+  - **What's wrong:** LCI introduced Caves as a tribal land subtype with its own payoff cycle (Bat Colony, Spelunking, Hidden Cataract, etc.). The subtype-cares parametric covers aura/class/curse/dragon/equipment/lesson/role/saga/shrine/vehicle but omits Cave.
+  - **Evidence vs reality:** "for each mana from a Cave spent to cast it" and "Whenever a Cave you control enters" are textbook Cave-matters payoffs.
+  - **Suggested fix:** add `Cave` to THEME_SUBTYPES in `pipeline/themes.ts`. The parametric rule auto-generates `condition.cares_subtype.cave` (and the corresponding `tutors_subtype.cave`, if needed). Note: Cave is a land subtype, not a creature subtype, so the parametric rule may need a small extension to handle land-subtype framing.
+---
+
+## Bloodletter of Aclazotz  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+
+**Type:** Creature — Vampire Demon
+**Mana cost:** {1}{B}{B}{B}
+
+**Oracle text:**
+
+```
+Flying
+If an opponent would lose life during your turn, they lose twice that much life instead. (Damage causes loss of life.)
+```
+
+**Current tags:** `effect.has_evasion_intrinsic`
+
+### Issues
+
+- **missing**: no `effect.damage_amplifier` / `effect.life_loss_doubler` exists
+  - **What's wrong:** "Lose twice that much life instead" is a doubling replacement effect — the classic Wound Reflection / Fiery Emancipation / Furnace of Rath / Citystalker Connoisseur family. This is a deck-defining payoff axis (any burn / lifeloss strategy wants these), but no tag captures it.
+  - **Evidence vs reality:** the existing `effect.life_changed` is for causing life changes; doublers/replacers don't fit. trigger.life_changed is a trigger, not a static.
+  - **Suggested fix:** add `effect.amplifies_lifeloss` (or broader `effect.replacement_doubler` if both damage- and lifeloss-doublers should share an axis). Pairs well with `effect.deals_damage` / `effect.life_changed` from the opponent-targeting side.

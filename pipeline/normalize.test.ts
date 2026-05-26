@@ -112,6 +112,29 @@ describe('replaceSelfReferences', () => {
       ),
     ).toBe('__SELF__ gets +1.');
   });
+
+  it('replaces the un-prefixed name for Alchemy "A-" rebalanced cards', () => {
+    // Alchemy rebalances ("A-Geological Appraiser") inherit oracle text from
+    // the original printing, so the text references the un-prefixed name.
+    // Without stripping the "A-" prefix, self-name → __SELF__ silently misses.
+    expect(
+      replaceSelfReferences(
+        'When Geological Appraiser enters, if you cast it, discover 3.',
+        'A-Geological Appraiser',
+      ),
+    ).toBe('When __SELF__ enters, if you cast it, discover 3.');
+  });
+
+  it('non-Alchemy names without "A-" prefix behave unchanged', () => {
+    // Regression: make sure the prefix-stripping path doesn't perturb the
+    // common case.
+    expect(
+      replaceSelfReferences(
+        'When Token Maker enters, create a token.',
+        'Token Maker',
+      ),
+    ).toBe('When __SELF__ enters, create a token.');
+  });
 });
 
 describe('isIntrinsicKeyword', () => {

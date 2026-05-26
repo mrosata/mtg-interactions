@@ -1,2 +1,2 @@
 // shared/version.ts
-export const RULE_VERSION = 'v0.12.6';
+export const RULE_VERSION = 'v0.12.7';

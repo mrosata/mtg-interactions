@@ -27,6 +27,14 @@ export function replaceSelfReferences(text: string, cardName: string): string {
     .split('//')
     .flatMap((face) => face.split(','))
     .flatMap((seg) => seg.split(/\s+(?:of|the)\s+/i))
+    .flatMap((seg) => {
+      const trimmed = seg.trim();
+      // Alchemy rebalanced cards print as "A-Original Name" but the oracle
+      // text inherits the original printing and uses the un-prefixed name.
+      // Yield both forms.
+      if (/^A-/.test(trimmed)) return [trimmed, trimmed.replace(/^A-/, '')];
+      return [trimmed];
+    })
     .map((s) => s.trim())
     .filter((s) => s.length >= 3);
   segments.sort((a, b) => b.length - a.length);
