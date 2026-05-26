@@ -4,6 +4,17 @@ import { hasTagId } from '../shared/types';
 
 const TRIBE_PREFIX = 'condition.cares_tribe.';
 
+// Triggers whose semantic is "another <permanent> enters/dies/attacks" — when
+// the same card also carries a cares_tribe condition, the trigger is narrowed
+// to that tribe (e.g. Obyra: "whenever another Faerie enters"). The gate below
+// filters edges from token producers down to tribe-matching ones. Non-token
+// source effects (reanimate, bounce, sacrifice, damage) fall through because
+// we have no subtype signal on what they touch.
+const GATED_BY_TRIBE_TRIGGERS = new Set<string>([
+  'trigger.another_creature_etb',
+  'trigger.creature_dies',
+]);
+
 export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] {
   const tagDefById = new Map(catalog.map((t) => [t.tagId, t]));
   const edges: InteractionEdge[] = [];
@@ -12,9 +23,12 @@ export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] 
   // Index cards by every tag they have, regardless of axis. In the same pass,
   // collect the union of creature types each card's `effect.create_creature_token`
   // tags declare, so the tribe-edge gate below is O(1) per (source, target) pair
-  // instead of re-scanning source.tags.
+  // instead of re-scanning source.tags. Also collect each card's "narrowings"
+  // (tribes it references via condition.cares_tribe.*) so the gated-trigger
+  // check below can intersect them against the source's token types.
   const cardsByTag = new Map<string, Set<string>>();
   const tribesByOracleId = new Map<string, Set<string>>();
+  const narrowingsByOracleId = new Map<string, Set<string>>();
   for (const c of cards) {
     for (const t of c.tags) {
       let s = cardsByTag.get(t.tagId);
@@ -27,6 +41,11 @@ export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] 
           if (!tribes) tribesByOracleId.set(c.oracleId, (tribes = new Set()));
           for (const ty of types) tribes.add(ty);
         }
+      }
+      if (t.tagId.startsWith(TRIBE_PREFIX)) {
+        let n = narrowingsByOracleId.get(c.oracleId);
+        if (!n) narrowingsByOracleId.set(c.oracleId, (n = new Set()));
+        n.add(t.tagId.slice(TRIBE_PREFIX.length));
       }
     }
   }
@@ -61,6 +80,23 @@ export function buildEdges(cards: Card[], catalog: TagDef[]): InteractionEdge[] 
           const tribe = consumerId.slice(TRIBE_PREFIX.length);
           const sourceTribes = tribesByOracleId.get(source);
           if (!sourceTribes || !sourceTribes.has(tribe)) continue;
+        }
+        // Gated-trigger gate: when the consumer is a generic creature-ETB-style
+        // trigger AND the target also carries cares_tribe narrowings, the
+        // trigger is tribe-scoped (Obyra Dreaming Duelist etc.). Require the
+        // source's token creature types to intersect those narrowings — but
+        // only when the source actually declares token tribes. Non-token
+        // sources fall through; we don't know which subtype they'd touch.
+        if (GATED_BY_TRIBE_TRIGGERS.has(consumerId)) {
+          const narrowings = narrowingsByOracleId.get(target);
+          const sourceTribes = tribesByOracleId.get(source);
+          if (narrowings && narrowings.size > 0 && sourceTribes) {
+            let hit = false;
+            for (const tribe of narrowings) {
+              if (sourceTribes.has(tribe)) { hit = true; break; }
+            }
+            if (!hit) continue;
+          }
         }
         const key = `${source}|${target}|${effectId}|${consumerId}`;
         if (seen.has(key)) continue;

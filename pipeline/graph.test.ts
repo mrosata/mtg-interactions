@@ -163,4 +163,184 @@ describe('buildEdges', () => {
     expect(tribeEdges).toHaveLength(1);
     expect(tribeEdges[0]?.source).toBe('humans-maker');
   });
+
+  // Tribe-gated trigger: an Obyra-like card carries both a generic creature-ETB
+  // trigger and a cares_tribe condition. Its trigger edges should narrow to
+  // sources that make tokens of that tribe — the trigger only fires on faerie
+  // ETBs, so a zombie-token maker shouldn't form a real interaction edge.
+  it('gates trigger.another_creature_etb edges by co-tagged cares_tribe', () => {
+    const faerieMaker: Card = {
+      ...card('faerie-maker', [{ id: 'effect.create_creature_token', axis: 'effect' }]),
+      tags: [
+        {
+          tagId: 'effect.create_creature_token',
+          axis: 'effect',
+          evidence: 'create a 1/1 blue faerie creature token with flying',
+          metadata: { creatureTypes: ['faerie'] },
+        },
+      ],
+    };
+    const zombieMaker: Card = {
+      ...card('zombie-maker', [{ id: 'effect.create_creature_token', axis: 'effect' }]),
+      tags: [
+        {
+          tagId: 'effect.create_creature_token',
+          axis: 'effect',
+          evidence: 'create a 2/2 black zombie creature token',
+          metadata: { creatureTypes: ['zombie'] },
+        },
+      ],
+    };
+    const obyra = card('obyra', [
+      { id: 'trigger.another_creature_etb', axis: 'trigger' },
+      { id: 'condition.cares_tribe.faerie', axis: 'condition' },
+    ]);
+    const gateCatalog: TagDef[] = [
+      { tagId: 'effect.create_creature_token', axis: 'effect', label: '', description: '',
+        pairsWith: ['trigger.another_creature_etb'] },
+      { tagId: 'trigger.another_creature_etb', axis: 'trigger', label: '', description: '',
+        pairsWith: ['effect.create_creature_token'] },
+      { tagId: 'condition.cares_tribe.faerie', axis: 'condition', label: '', description: '',
+        pairsWith: ['effect.create_creature_token'] },
+    ];
+    const edges = buildEdges([faerieMaker, zombieMaker, obyra], gateCatalog);
+    const triggerEdges = edges.filter(
+      (e) => e.target === 'obyra' && e.reason.targetTagId === 'trigger.another_creature_etb',
+    );
+    expect(triggerEdges).toHaveLength(1);
+    expect(triggerEdges[0]?.source).toBe('faerie-maker');
+  });
+
+  // Fall-through: a tribe-gated trigger card should still receive edges from
+  // sources whose effect has no tribe metadata (reanimate, bounce, etc.). We
+  // can't tell which subtype they'd actually bring into play, so the edge
+  // forms rather than being conservatively dropped.
+  it('passes through non-token sources to tribe-gated triggers', () => {
+    const reanimator: Card = {
+      ...card('reanimator', [{ id: 'effect.reanimate', axis: 'effect' }]),
+      tags: [
+        { tagId: 'effect.reanimate', axis: 'effect', evidence: 'return target creature card from graveyard' },
+      ],
+    };
+    const obyra = card('obyra', [
+      { id: 'trigger.another_creature_etb', axis: 'trigger' },
+      { id: 'condition.cares_tribe.faerie', axis: 'condition' },
+    ]);
+    const cat: TagDef[] = [
+      { tagId: 'effect.reanimate', axis: 'effect', label: '', description: '',
+        pairsWith: ['trigger.another_creature_etb'] },
+      { tagId: 'trigger.another_creature_etb', axis: 'trigger', label: '', description: '',
+        pairsWith: ['effect.reanimate'] },
+      { tagId: 'condition.cares_tribe.faerie', axis: 'condition', label: '', description: '',
+        pairsWith: [] },
+    ];
+    const edges = buildEdges([reanimator, obyra], cat);
+    const triggerEdges = edges.filter(
+      (e) => e.target === 'obyra' && e.reason.targetTagId === 'trigger.another_creature_etb',
+    );
+    expect(triggerEdges).toHaveLength(1);
+    expect(triggerEdges[0]?.source).toBe('reanimator');
+  });
+
+  // trigger.creature_dies gated by cares_tribe: faerie-token producer should
+  // edge in; zombie-token producer should not. Sacrifice sources (no tribe
+  // metadata) fall through.
+  it('gates trigger.creature_dies edges by co-tagged cares_tribe', () => {
+    const faerieMaker: Card = {
+      ...card('faerie-maker', [{ id: 'effect.create_creature_token', axis: 'effect' }]),
+      tags: [
+        {
+          tagId: 'effect.create_creature_token',
+          axis: 'effect',
+          evidence: 'create a 1/1 blue faerie creature token with flying',
+          metadata: { creatureTypes: ['faerie'] },
+        },
+      ],
+    };
+    const zombieMaker: Card = {
+      ...card('zombie-maker', [{ id: 'effect.create_creature_token', axis: 'effect' }]),
+      tags: [
+        {
+          tagId: 'effect.create_creature_token',
+          axis: 'effect',
+          evidence: 'create a 2/2 black zombie creature token',
+          metadata: { creatureTypes: ['zombie'] },
+        },
+      ],
+    };
+    const sacOutlet: Card = {
+      ...card('sac-outlet', [{ id: 'effect.sacrifice_permanent', axis: 'effect' }]),
+      tags: [
+        { tagId: 'effect.sacrifice_permanent', axis: 'effect', evidence: 'sacrifice a creature' },
+      ],
+    };
+    const faerieDeathLord = card('faerie-death-lord', [
+      { id: 'trigger.creature_dies', axis: 'trigger' },
+      { id: 'condition.cares_tribe.faerie', axis: 'condition' },
+    ]);
+    const cat: TagDef[] = [
+      { tagId: 'effect.create_creature_token', axis: 'effect', label: '', description: '',
+        pairsWith: ['trigger.creature_dies'] },
+      { tagId: 'effect.sacrifice_permanent', axis: 'effect', label: '', description: '',
+        pairsWith: ['trigger.creature_dies'] },
+      { tagId: 'trigger.creature_dies', axis: 'trigger', label: '', description: '',
+        pairsWith: ['effect.create_creature_token', 'effect.sacrifice_permanent'] },
+      { tagId: 'condition.cares_tribe.faerie', axis: 'condition', label: '', description: '',
+        pairsWith: [] },
+    ];
+    const edges = buildEdges(
+      [faerieMaker, zombieMaker, sacOutlet, faerieDeathLord],
+      cat,
+    );
+    const diesEdges = edges.filter(
+      (e) => e.target === 'faerie-death-lord' && e.reason.targetTagId === 'trigger.creature_dies',
+    );
+    expect(new Set(diesEdges.map((e) => e.source))).toEqual(
+      new Set(['faerie-maker', 'sac-outlet']),
+    );
+  });
+
+  // Counter-example: an ungated ETB lord (no cares_tribe co-tag) should still
+  // pair with every creature-token maker. The gate must not over-apply.
+  it('ungated trigger.another_creature_etb still pairs with any creature-token maker', () => {
+    const faerieMaker: Card = {
+      ...card('faerie-maker', [{ id: 'effect.create_creature_token', axis: 'effect' }]),
+      tags: [
+        {
+          tagId: 'effect.create_creature_token',
+          axis: 'effect',
+          evidence: 'create a 1/1 blue faerie creature token',
+          metadata: { creatureTypes: ['faerie'] },
+        },
+      ],
+    };
+    const zombieMaker: Card = {
+      ...card('zombie-maker', [{ id: 'effect.create_creature_token', axis: 'effect' }]),
+      tags: [
+        {
+          tagId: 'effect.create_creature_token',
+          axis: 'effect',
+          evidence: 'create a 2/2 black zombie creature token',
+          metadata: { creatureTypes: ['zombie'] },
+        },
+      ],
+    };
+    const plainLord = card('plain-lord', [
+      { id: 'trigger.another_creature_etb', axis: 'trigger' },
+    ]);
+    const gateCatalog: TagDef[] = [
+      { tagId: 'effect.create_creature_token', axis: 'effect', label: '', description: '',
+        pairsWith: ['trigger.another_creature_etb'] },
+      { tagId: 'trigger.another_creature_etb', axis: 'trigger', label: '', description: '',
+        pairsWith: ['effect.create_creature_token'] },
+    ];
+    const edges = buildEdges([faerieMaker, zombieMaker, plainLord], gateCatalog);
+    const triggerEdges = edges.filter(
+      (e) => e.target === 'plain-lord' && e.reason.targetTagId === 'trigger.another_creature_etb',
+    );
+    expect(triggerEdges).toHaveLength(2);
+    expect(new Set(triggerEdges.map((e) => e.source))).toEqual(
+      new Set(['faerie-maker', 'zombie-maker']),
+    );
+  });
 });
