@@ -167,6 +167,9 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
 
   // set-mechanics
   'condition.cares_bending': 'set-mechanics',
+  'condition.celebration': 'set-mechanics',
+  'effect.discover': 'set-mechanics',
+  'effect.explore': 'set-mechanics',
   'effect.has_airbend': 'set-mechanics',
   'effect.has_earthbend': 'set-mechanics',
   'effect.has_firebending': 'set-mechanics',
@@ -179,6 +182,8 @@ const TAG_TO_FAMILY: Record<string, FamilyId> = {
   'effect.has_waterbend': 'set-mechanics',
   'effect.has_web_slinging': 'set-mechanics',
   'effect.is_room': 'set-mechanics',
+  'trigger.discovered': 'set-mechanics',
+  'trigger.explored': 'set-mechanics',
 
   // keywords
   'condition.cares_deathtouch': 'keywords',

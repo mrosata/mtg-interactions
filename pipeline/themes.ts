@@ -13,6 +13,10 @@ export const THEME_SUBTYPES = [
   'role',
   'class',
   'curse',
+  // LCI land subtype with a "Cave-matters" payoff cycle (Bat Colony, Spelunking,
+  // Hidden Cataract, etc.). The parametric subtype rule handles "<subtype> you
+  // control" and "search ... for a <subtype> card" framings without modification.
+  'cave',
 ] as const;
 
 export type ThemeSubtype = (typeof THEME_SUBTYPES)[number];

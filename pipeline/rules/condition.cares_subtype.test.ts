@@ -112,4 +112,18 @@ describe('condition.cares_subtype', () => {
     const r = ruleFor('condition.cares_subtype.saga');
     expect(r.match('target non-saga enchantment')).toBe(false);
   });
+
+  // Cave is a LAND subtype, not a creature/permanent subtype, but the parametric
+  // framing ("Cave you control", "search for a Cave card", count payoffs) is
+  // identical. Bat Colony, Spelunking, Gargantuan Leech, Cosmium Confluence.
+  it('cave matches "a Cave you control" trigger framing', () => {
+    const r = ruleFor('condition.cares_subtype.cave');
+    expect(r.match('whenever a cave you control enters, put a +1/+1 counter on target creature you control')).toBeTruthy();
+  });
+
+  it('cave matches count-based payoff framing', () => {
+    const r = ruleFor('condition.cares_subtype.cave');
+    expect(r.match('this spell costs {1} less to cast for each cave you control and each cave card in your graveyard')).toBeTruthy();
+    expect(r.match('create a 1/1 black bat creature token with flying for each mana from a cave spent to cast it')).toBeTruthy();
+  });
 });

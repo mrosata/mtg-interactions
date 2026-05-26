@@ -26,11 +26,30 @@ const PATTERN = new RegExp(
   ')\\b',
 );
 
+// Land-SUBTYPE-cares phrasings. The rule above keys on the literal word "land",
+// which misses cards that gate only on a land subtype (Bat Colony's "a Cave you
+// control", Spelunking's "if you put a Cave onto the battlefield"). These
+// phrasings are still cares-about-lands semantically — the subtype IS a land.
+//
+// Restricted to a controlled-permanent frame ("<subtype> you control",
+// "for each <subtype>", "a <subtype> [enters|you control]", "number of
+// <subtype>") so we don't false-fire on mere mentions in flavor.
+const LAND_SUBTYPE = '(?:plains|islands?|swamps?|mountains?|forests?|caves?|deserts?|gates?|towns?|planets?)';
+const SUBTYPE_PATTERN = new RegExp(
+  '\\b(?:' +
+    `(?:a|an|another|target|each) ${LAND_SUBTYPE} you control` +
+    `|${LAND_SUBTYPE} you control` +
+    `|for each ${LAND_SUBTYPE}` +
+    `|number of ${LAND_SUBTYPE}` +
+    `|(?:two|three|four|five|six|seven|eight|nine|ten|\\d+) or more ${LAND_SUBTYPE}` +
+  ')\\b',
+);
+
 export const rule: Rule = {
   id: 'condition.cares_lands',
   axis: 'condition',
   match: (t) => {
-    const m = t.match(PATTERN);
+    const m = t.match(PATTERN) ?? t.match(SUBTYPE_PATTERN);
     return m ? { evidence: m[0] } : false;
   },
   nearMiss: { anchors: ['land'], proximity: ['you control', 'graveyard', 'each', 'or more'], window: 4 },

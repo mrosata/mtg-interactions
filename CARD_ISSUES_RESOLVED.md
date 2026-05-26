@@ -1895,3 +1895,176 @@ Sacrifice another creature or artifact: Put a +1/+1 counter on Bartolomé del Pr
   - **What's wrong:** "Sacrifice another creature or artifact: Put a +1/+1 counter on ..." is a clear activated ability (cost: effect), but no mana symbol / `{T}` is in the cost. has_activated_ability rule likely keys on `{...}:` symbol activations.
   - **Evidence vs reality:** the ability uses a spelled-out "Sacrifice ...: ..." form. No symbolic cost present.
   - **Suggested fix:** see Adaptive Gemguard entry — broaden has_activated_ability to recognize spelled-out non-symbol activation costs.
+
+---
+
+## Armory Mice  <!-- audited 2026-05-24, ruleVersion v0.8.0 -->
+<!-- Resolved in RULE_VERSION v0.13.0: new `condition.celebration` rule anchors on the Bloomburrow ability-word marker "celebration —" and now tags this card. -->
+
+**Type:** Creature — Mouse
+**Mana cost:** {1}{W}
+
+**Oracle text:**
+
+```
+Celebration — This creature gets +0/+2 as long as two or more nonland permanents entered the battlefield under your control this turn.
+```
+
+**Current tags:** `effect.grants_stat_buff`
+
+### Issues
+
+- **missing**: no `condition.celebration` / `condition.cares_etb_count_this_turn` tag exists
+  - **What's wrong:** Celebration is a Bloomburrow ability word that gates effects on "two or more nonland permanents entered the battlefield under your control this turn." The catalog has no tag for it, so this whole interaction axis is invisible to the graph.
+  - **Evidence vs reality:** "celebration —" prefix + the literal "permanents entered the battlefield ... this turn" condition. Pairs naturally with token-creation, land-drop, and ETB-heavy decks.
+  - **Suggested fix:** coverage gap — author `condition.celebration` (anchored on the ability-word "Celebration —") and optionally a broader `condition.cares_etb_count_this_turn` for non-keyword variants. Pairs with `effect.create_token`, `effect.create_creature_token`, `trigger.another_creature_etb`.
+
+---
+
+## Gallant Pie-Wielder  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+<!-- bullet(s) resolved in v0.12.9 -->
+<!-- Resolved in RULE_VERSION v0.13.0: new `condition.celebration` rule anchors on the Bloomburrow ability-word marker "celebration —" and now tags this card. -->
+
+**Type:** Creature — Dwarf Knight
+**Mana cost:** {2}{W}
+
+**Oracle text:**
+
+```
+First strike
+Celebration — This creature has double strike as long as two or more nonland permanents entered the battlefield under your control this turn.
+```
+
+**Current tags:** `effect.grants_double_strike`, `effect.has_first_strike`
+
+### Issues
+
+- **missing**: no `condition.celebration` tag exists
+  - **What's wrong:** Known catalog coverage gap (ability-word triggers). Celebration is a recurring WOE-block payoff word ("two or more nonland permanents entered the battlefield under your control this turn") that gates several cards in this batch (Gallant Pie-Wielder, Goddric, Grand Ball Guest). Without the tag, these cards don't graph-connect via the shared trigger.
+  - **Evidence vs reality:** literal "Celebration —" ability-word marker.
+  - **Suggested fix:** coverage gap — author `condition.celebration`. Anchor on `celebration —` or the literal Celebration text "two or more nonland permanents entered the battlefield under your control this turn". Pair with `trigger.permanent_etb`-style consumers.
+
+---
+
+## Goddric, Cloaked Reveler  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+<!-- FP bullet(s) resolved in v0.12.8; missing bullets remain for Phase 3+ -->
+<!-- bullet(s) resolved in v0.12.9 -->
+<!-- Resolved in RULE_VERSION v0.13.0: new `condition.celebration` rule anchors on the Bloomburrow ability-word marker "celebration —" and now tags this card. -->
+
+**Type:** Legendary Creature — Human Noble
+**Mana cost:** {1}{R}{R}
+
+**Oracle text:**
+
+```
+Haste
+Celebration — As long as two or more nonland permanents entered the battlefield under your control this turn, Goddric is a Dragon with base power and toughness 4/4, flying, and "{R}: Dragons you control get +1/+0 until end of turn." (It loses all other creature types.)
+```
+
+**Current tags:** `condition.cares_subtype.dragon`, `effect.grants_stat_buff`, `effect.has_activated_ability`, `effect.has_haste`
+
+### Issues
+
+- **missing**: no `condition.celebration` tag exists
+  - **What's wrong:** Same coverage gap as Gallant Pie-Wielder. Celebration ability-word has no catalog tag.
+  - **Evidence vs reality:** literal "Celebration —" ability-word marker.
+  - **Suggested fix:** see Gallant Pie-Wielder.
+
+---
+
+## Grand Ball Guest  <!-- audited 2026-05-25, ruleVersion v0.8.0 -->
+<!-- bullet(s) resolved in v0.12.9 -->
+<!-- Resolved in RULE_VERSION v0.13.0: new `condition.celebration` rule anchors on the Bloomburrow ability-word marker "celebration —" and now tags this card. -->
+
+**Type:** Creature — Human Peasant
+**Mana cost:** {1}{R}
+
+**Oracle text:**
+
+```
+Celebration — This creature gets +1/+1 and has trample as long as two or more nonland permanents entered the battlefield under your control this turn.
+```
+
+**Current tags:** `effect.grants_stat_buff`, `effect.grants_trample`
+
+### Issues
+
+- **missing**: no `condition.celebration` tag exists
+  - **What's wrong:** Same coverage gap as Gallant Pie-Wielder.
+  - **Evidence vs reality:** literal "Celebration —" ability-word marker.
+  - **Suggested fix:** see Gallant Pie-Wielder.
+
+---
+
+## A-Geological Appraiser  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+<!-- Resolved in RULE_VERSION v0.13.0: new `effect.discover` rule anchors on "discover N" (and "discovers N/X" variants) and now tags this card. New `trigger.discovered` ships alongside but only catches one card in current Standard (Curator of Sun's Creation). -->
+
+**Type:** Creature — Human Artificer
+**Mana cost:** {3}{R}{R}
+
+**Oracle text:**
+
+```
+When Geological Appraiser enters, if you cast it, discover 3. (Exile cards from the top of your library until you exile a nonland card with mana value 3 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)
+```
+
+**Current tags:** `trigger.self_etb`
+
+### Issues
+
+- **missing**: no `effect.discover` / `condition.discovered` exists
+  - **What's wrong:** Discover is a full LCI mechanic (cascade-adjacent: exile until you find a nonland with mana value ≤ N, cast it free or put into hand). Multiple Standard cards use it (Geological Appraiser, Akawalli, Quintorius Kand, etc.) and the catalog has no tag for it.
+  - **Evidence vs reality:** oracle text has "discover 3" as a keyword action; no tag's description references discover.
+  - **Suggested fix:** add `effect.discover` (action) + likely `trigger.discovered` (payoff) — discover-matters cards exist (e.g. "whenever you discover, ...").
+
+---
+
+## Amalia Benavides Aguirre  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+<!-- Resolved in RULE_VERSION v0.13.0: new `effect.explore` rule anchors on the bare keyword verb "explore[s]" and now tags this card. New `trigger.explored` ships alongside, pairsWith-linked to effect.explore. -->
+
+**Type:** Legendary Creature — Vampire Scout
+**Mana cost:** {W}{B}
+
+**Oracle text:**
+
+```
+Ward—Pay 3 life.
+Whenever you gain life, Amalia Benavides Aguirre explores. Then destroy all other creatures if its power is exactly 20. (To have this creature explore, reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)
+```
+
+**Current tags:** `condition.cares_lifegain`, `effect.board_wipe`, `effect.destroy_creature`, `trigger.life_changed`
+
+### Issues
+
+- **missing**: no `effect.explore` / `trigger.explored` exists
+  - **What's wrong:** Explore is a full LCI/Ixalan-era mechanic (reveal top, land → hand, else +1/+1 counter and choose to keep on top or mill). Multiple Standard cards use it as both an action and a trigger condition; the catalog has no tag for it. Amalia is the iconic combo enabler — without an `effect.explore` tag the lifegain + explore + board-wipe interaction can't be discovered through the graph.
+  - **Evidence vs reality:** oracle text has "Amalia Benavides Aguirre explores" as a keyword action; no tag's description references explore.
+  - **Suggested fix:** add `effect.explore` (the action) and `trigger.explored` (the payoff side: "whenever a creature you control explores"). Plenty of Standard cards in LCI/OTJ/etc.
+
+---
+
+## Bat Colony  <!-- audited 2026-05-25, ruleVersion v0.12.6 -->
+<!-- Resolved in RULE_VERSION v0.13.0: Cave added to THEME_SUBTYPES (parametric `condition.cares_subtype.cave` auto-generated, Option A — Cave's framings parallel creature subtypes); `condition.cares_lands` broadened to recognize land-subtype-control phrasings ("a <subtype> you control", "for each <subtype>", "number of <subtype>") for the basics plus Cave/Desert/Gate/Town/Planet. -->
+
+**Type:** Enchantment
+**Mana cost:** {2}{W}
+
+**Oracle text:**
+
+```
+When this enchantment enters, create a 1/1 black Bat creature token with flying for each mana from a Cave spent to cast it.
+Whenever a Cave you control enters, put a +1/+1 counter on target creature you control.
+```
+
+**Current tags:** `effect.counter_modified`, `effect.create_creature_token`, `effect.create_token`, `effect.grants_evasion`, `effect.plus_one_counter`, `trigger.self_etb`
+
+### Issues
+
+- **missing**: `condition.cares_lands`
+  - **What's wrong:** Card references "a Cave you control" (Cave is a land subtype) twice. cares_lands description includes "lands you control" — should catch land-subtype phrasing too.
+  - **Evidence vs reality:** rule likely matches the word "land" / "lands" but not subtype-only ("Cave you control", "Plains you control", etc.).
+  - **Suggested fix:** broaden cares_lands to also match land-subtype names (Cave, Plains, Mountain, etc.) when in "<subtype> you control" / "<subtype> entered" frames.
+- **missing**: no `condition.cares_subtype.cave` exists
+  - **What's wrong:** LCI introduced Caves as a tribal land subtype with its own payoff cycle (Bat Colony, Spelunking, Hidden Cataract, etc.). The subtype-cares parametric covers aura/class/curse/dragon/equipment/lesson/role/saga/shrine/vehicle but omits Cave.
+  - **Evidence vs reality:** "for each mana from a Cave spent to cast it" and "Whenever a Cave you control enters" are textbook Cave-matters payoffs.
+  - **Suggested fix:** add `Cave` to THEME_SUBTYPES in `pipeline/themes.ts`. The parametric rule auto-generates `condition.cares_subtype.cave` (and the corresponding `tutors_subtype.cave`, if needed). Note: Cave is a land subtype, not a creature subtype, so the parametric rule may need a small extension to handle land-subtype framing.

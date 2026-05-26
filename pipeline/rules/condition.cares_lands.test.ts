@@ -12,6 +12,11 @@ describe('condition.cares_lands', () => {
     // Lands in/from graveyard (Splendid Reclamation, Crucible of Worlds style)
     ['return all land cards from your graveyard to the battlefield'],
     ['lands in your graveyard'],
+    // Land-subtype framing (Bat Colony, Spelunking, Gargantuan Leech)
+    ['whenever a cave you control enters, put a +1/+1 counter on target creature you control'],
+    ['this spell costs {1} less to cast for each cave you control and each cave card in your graveyard'],
+    ['for each plains you control, put a 1/1 white soldier creature token onto the battlefield'],
+    ['number of mountains you control'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });
