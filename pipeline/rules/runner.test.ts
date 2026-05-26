@@ -20,7 +20,7 @@ const stubToken: Rule = {
 };
 
 const stubFlyer: Rule = {
-  id: 'effect.has_evasion_intrinsic',
+  id: 'effect.has_flying',
   axis: 'effect',
   matchCard: (c) => c.keywords.includes('Flying') ? { evidence: 'Flying' } : false,
 };
@@ -63,7 +63,7 @@ describe('applyRules', () => {
   it('fires matchCard-only rules from structured card fields', () => {
     const tags = applyRules('', makeCard({ keywords: ['Flying'] }), [stubFlyer]);
     expect(tags).toHaveLength(1);
-    expect(tags[0]?.tagId).toBe('effect.has_evasion_intrinsic');
+    expect(tags[0]?.tagId).toBe('effect.has_flying');
     expect(tags[0]?.evidence).toBe('Flying');
   });
 

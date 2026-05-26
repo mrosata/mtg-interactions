@@ -11,6 +11,11 @@ describe('condition.cares_exile_pile', () => {
     ['for each card exiled with __self__'],
     ['as long as a card exiled with __self__ is in exile'],
     ['cards exiled with __self__'],
+    // Regression (Intrepid Paleontologist): "cards you own exiled with this
+    // creature" — uses "this creature" rather than __self__, with an
+    // intervening "you own" qualifier.
+    ['you may cast dinosaur creature spells from among cards you own exiled with this creature.'],
+    ['for each card exiled with this artifact'],
     // "card was put into exile this turn" — Ashiok's Nightmare tokens.
     ['if a card was put into exile this turn'],
   ])('matches: %s', (text) => {

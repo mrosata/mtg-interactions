@@ -25,8 +25,10 @@ export const tagDef: TagDef = {
 const PATTERNS = [
   // (1) "cards you own in exile" / "the cards owned by you in exile"
   /\bcards (?:you own|owned by you) in exile\b/,
-  // (2) "cards exiled with __self__" or singular "card exiled with __self__"
-  /\bcards? exiled with __self__\b/,
+  // (2) "cards exiled with __self__" / "cards exiled with this <type>"
+  // (Intrepid Paleontologist: "cards you own exiled with this creature").
+  // Optional "you own" / "owned by you" qualifier between cards and exiled.
+  /\bcards? (?:you own |owned by you )?exiled with (?:__self__|this (?:creature|artifact|enchantment|land|permanent|vehicle|equipment|saga|planeswalker))\b/,
   // (3) Turn-scoped exile gating — "if a card was put into exile this turn",
   // "if a card was exiled this turn". The Nightmare-token frame from Ashiok.
   /\bif a card was (?:put into exile|exiled) this turn\b/,

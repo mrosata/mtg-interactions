@@ -12,8 +12,11 @@ export const tagDef: TagDef = {
 
 // "Enchanted/Equipped/Target creature can't attack" or "can't attack or block"
 // or "can't block" — the lockdown family (Pacifism, Cooped Up, Arrest, Imprisoned).
+// Negative lookahead `(?![^.]{0,40}?(?:this turn|until end of turn))` excludes
+// one-shot combat tricks like "target creature can't block this turn"
+// (Breeches, Eager Pillager / Falter) — those are not permanent lockdowns.
 const PATTERN =
-  /\b(?:enchanted|equipped|target|that|each) creatures? (?:can'?t|cannot|can not) (?:attack(?: or block)?|block(?: or attack)?|attack, block)\b/;
+  /\b(?:enchanted|equipped|target|that|each) creatures? (?:can'?t|cannot|can not) (?:attack(?: or block)?|block(?: or attack)?|attack, block)\b(?![^.]{0,40}?(?:this turn|until end of turn))/;
 
 export const rule: Rule = {
   id: 'effect.pacify',

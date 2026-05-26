@@ -21,8 +21,11 @@ export const rule: Rule = {
     // like "nontoken", "tapped", "attacking", "white", and qualifiers like
     // "you control"/"an opponent controls" appearing between "a/another/this"
     // and "creature". Capped at 30 chars to avoid spanning sentence boundaries.
+    // v0.13.4: post-creature filler bumped from {0,4} to {0,10} and the token
+    // character class expanded to allow +, /, - so phrases like "with a +1/+1
+    // counter on it" can sit between "creature" and "dies" (Explorer's Cache).
     const m = t.match(
-      /(?:when|whenever) (?:a |another |this )?(?:[\w\- ]{0,30}?\s+)?(?:creature|__self__)(?:\s+[\w']+){0,4}\s+dies/,
+      /(?:when|whenever) (?:a |another |this )?(?:[\w\- ]{0,30}?\s+)?(?:creature|__self__)(?:\s+[\w'+\/\-]+){0,10}\s+dies/,
     );
     return m ? { evidence: m[0] } : false;
   },

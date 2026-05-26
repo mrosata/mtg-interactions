@@ -79,9 +79,29 @@ export function isIntrinsicKeyword(oracleText: string, keyword: string): boolean
   return false;
 }
 
+// Strip text inside paired double quotes — these are granted abilities
+// printed in quotes ("becomes a Treasure with \"{T}, Sacrifice this artifact:
+// Add one mana of any color\"") and they belong semantically to the granted
+// permanent, not the host card. Leaving them in would cause the host card's
+// rule scan to FP on add_mana / sacrifice_artifact / has_activated_ability,
+// etc. (Kitesail Larcenist is the canonical case.)
+//
+// Single quotes are intentionally NOT stripped — in oracle text they are
+// almost always contractions ("can't", "doesn't", "owner's") which are not
+// quote delimiters at all. Stripping them would butcher most text.
+//
+// Curly/smart quotes also handled. The replacement uses a space so word
+// boundaries on the host side stay intact.
+export function stripQuotedAbilities(text: string): string {
+  return text
+    .replace(/"[^"]*"/g, ' ')
+    .replace(/“[^”]*”/g, ' ');
+}
+
 export function normalizeOracleText(text: string, cardName: string): string {
   const stripped = stripReminderText(text);
-  const selfed = replaceSelfReferences(stripped, cardName);
+  const unquoted = stripQuotedAbilities(stripped);
+  const selfed = replaceSelfReferences(unquoted, cardName);
   // Collapse newlines so rules anchored on sentence boundaries don't miss
   // effects on a separate line (e.g. "...this turn.\nDraw three cards.").
   return selfed.toLowerCase().replace(/\s*\n+\s*/g, ' ');

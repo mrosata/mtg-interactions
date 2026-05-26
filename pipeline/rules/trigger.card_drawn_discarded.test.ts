@@ -21,6 +21,10 @@ describe('trigger.card_drawn_discarded', () => {
     ['whenever an opponent discards a land card, create a 1/1 black bat creature token with flying'],
     ['whenever a player discards a creature card, return it to the battlefield'],
     ['whenever you draw a creature card, you may put it onto the battlefield'],
+    // Regression (Inti, Seneschal of the Sun): "one or more cards" batched form.
+    ['whenever you discard one or more cards, exile the top card of your library.'],
+    ['whenever an opponent draws one or more cards, you gain 1 life.'],
+    ['whenever you discard one or more land cards, create a treasure token.'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

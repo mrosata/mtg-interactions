@@ -11,11 +11,12 @@ export const tagDef: TagDef = {
   pairsWith: ['trigger.creature_dies'],
 };
 
-// "-N/-N" where both N are positive integers (so toughness drops), or "-X/-X".
-// We exclude "-N/-0" (no toughness kill) and "-0/-N" by requiring the digit
-// after the second minus to be 1-9. The "/-" is anchored to "-" on both sides
-// so "+1/-1" (asymmetric pump) is not matched.
-const PATTERN = /(?:^|[\s(])-(?:[1-9]\d*\/-[1-9]\d*|x\/-x)\b/;
+// "-N/-N" where the power side is a positive integer (so it's a real debuff),
+// and the toughness side is any non-negative integer (so "-N/-0" power-only
+// debuffs like Cogwork Wrestler also count). Also "-X/-X". The "/-" is
+// anchored to "-" on both sides so "+1/-1" (asymmetric pump) is not matched.
+// Exclude "-0/-0" by requiring the first digit to be 1-9 or X.
+const PATTERN = /(?:^|[\s(])-(?:[1-9]\d*\/-\d+|x\/-x)\b/;
 
 export const rule: Rule = {
   id: 'effect.debuff_minus_n',

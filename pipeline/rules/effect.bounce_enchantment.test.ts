@@ -18,6 +18,9 @@ describe('effect.bounce_enchantment', () => {
     ['return target creature to its owner\'s hand'],
     ['return target enchantment card from your graveyard'],
     ['destroy target enchantment'],
+    // Regression (Coati Scavenger): "permanent card from your graveyard to
+    // your hand" is graveyard recursion, not a bounce.
+    ['descend 4 — when this creature enters, if there are four or more permanent cards in your graveyard, return target permanent card from your graveyard to your hand.'],
   ])('does not match: %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });

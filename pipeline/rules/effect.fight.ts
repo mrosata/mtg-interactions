@@ -29,8 +29,13 @@ const PATTERN_LITERAL =
 // (its|their) power to target creature". The "target creature you don't
 // control" / "target creature an opponent controls" tail confirms the
 // removal-against-opponent semantic. Capped filler keeps the regex local.
+// Negative lookbehind `(?<!this |the |that |__self__\s)` excludes
+// single-creature single-target damage frames like "this creature deals
+// damage equal to its power to target creature" (Dire Flail) — that's a
+// plain deals_damage, not a fight (no plural subject, no anthem-style "your
+// creatures").
 const PATTERN_SHAPED =
-  /\bcreatures?(?:\s+you control)?[^.]{0,140}?(?:each\s+)?deals?\s+damage\s+equal\s+to\s+(?:its|their)\s+power\s+to\s+target\s+creature(?:\s+(?:you don't control|an opponent controls))?/;
+  /(?<!this |the |that |__self__\s)\bcreatures?(?:\s+you control)?[^.]{0,140}?(?:each\s+)?deals?\s+damage\s+equal\s+to\s+(?:its|their)\s+power\s+to\s+target\s+creature(?:\s+(?:you don't control|an opponent controls))?/;
 
 export const rule: Rule = {
   id: 'effect.fight',

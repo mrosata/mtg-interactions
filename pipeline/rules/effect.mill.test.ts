@@ -15,6 +15,10 @@ describe('effect.mill', () => {
     // unselected portion of a top-N look goes to graveyard.
     ['look at the top four cards of your library, then put up to two of them back on top of your library in any order and the rest into your graveyard'],
     ['look at the top three cards of your library. put one of them into your hand and the rest into your graveyard'],
+    // Regression (Inverted Iceberg): "mill a card" — singular "a/an"
+    // alternative to numeric quantifiers.
+    ['when this artifact enters, mill a card, then draw a card.'],
+    ['target opponent mills a card.'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

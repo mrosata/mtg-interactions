@@ -24,10 +24,13 @@ export const rule: Rule = {
     // ("a land card", "a creature card", "a noncreature card" — Aclazotz,
     // Deepest Betrayal // Temple of the Dead's typed-discard trigger and the
     // mirror typed-draw triggers).
+    // v0.13.4: accept "one or more (TYPE )?cards?" — Inti, Seneschal of the
+    // Sun ("whenever you discard one or more cards") and similar batched
+    // draw/discard triggers.
     const TYPE = '(?:land|creature|noncreature|nonland|artifact|enchantment|planeswalker|instant|sorcery)';
     const m = t.match(
       new RegExp(
-        `whenever (?:you|an opponent|a player) (?:draws?|discards?) (?:a (?:${TYPE} )?card|(?:your|their) (?:first|second|third|fourth|fifth) card)|when (?:you|an opponent|a player) (?:draws?|discards?) a (?:${TYPE} )?card this way`,
+        `whenever (?:you|an opponent|a player) (?:draws?|discards?) (?:a (?:${TYPE} )?card|one or more (?:${TYPE} )?cards?|(?:your|their) (?:first|second|third|fourth|fifth) card)|when (?:you|an opponent|a player) (?:draws?|discards?) a (?:${TYPE} )?card this way`,
       ),
     );
     return m ? { evidence: m[0] } : false;

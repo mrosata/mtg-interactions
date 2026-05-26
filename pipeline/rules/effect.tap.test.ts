@@ -39,6 +39,17 @@ describe('effect.tap', () => {
     // effect.tap is for soft control/removal; costs that tap your own stuff don't belong.
     ['tap two untapped artifacts and/or creatures you control: put a +1/+1 counter on this creature. activate only as a sorcery.'],
     ['tap an untapped creature you control: scry 1'],
+    // Regression (Guardian of the Great Door): "as an additional cost to cast
+    // this spell, tap N untapped X you control" — that's a cost, not an
+    // imperative tap effect. No colon to gate against, so we reject
+    // bare-count "tap N untapped" via negative lookahead.
+    ['as an additional cost to cast this spell, tap four untapped artifacts, creatures, and/or lands you control.'],
+    // Regression (Caparocti Sunborn): "you may tap N untapped X" inside a
+    // triggered ability with "if you do" rider is still a cost, not an
+    // imperative tap of an opposing permanent.
+    ['whenever __self__ attacks, you may tap two untapped artifacts and/or creatures you control. if you do, discover 3.'],
+    // Regression (Fear of Exposure): same shape as Guardian, single-line cost.
+    ['as an additional cost to cast this spell, tap two untapped creatures and/or lands you control.'],
   ])('does not match: %s', (text) => {
     expect(rule.match(text)).toBe(false);
   });

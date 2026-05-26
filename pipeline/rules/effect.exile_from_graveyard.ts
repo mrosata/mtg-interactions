@@ -21,12 +21,19 @@ export const tagDef: TagDef = {
 // "an opponent's graveyard" (indefinite-article exile-an-opponent's) added
 // alongside `target opponent's` for cards like Lord Skitter, Sewer King
 // ("exile up to one target card from an opponent's graveyard").
-const FOREIGN_OR_GENERIC = /exile .+? from (?:a |an opponent's |target opponent's )?graveyard(?!s*\s*[:—])|exile .+? from graveyards/;
+// "a single graveyard" / "target player's graveyard" added for Digsite
+// Conservator ("exile up to four target cards from a single graveyard").
+const FOREIGN_OR_GENERIC = /exile .+? from (?:a |a single |an opponent's |target opponent's |target player's )?graveyard(?!s*\s*[:—])|exile .+? from graveyards/;
 const OWN_TARGETED = /exile (?:up to [\w-]+ |any number of )?target .+? from your graveyard/;
 // "Exile one or more X cards from your graveyard" — variable-scope exile that
 // scales a subsequent effect by cards exiled. Excludes cost forms (colon/em-dash
-// terminator) via negative lookahead.
-const OWN_QUANTIFIED = /exile one or more .+? from your graveyard(?!s*\s*[:—])/;
+// terminator) via negative lookahead. Filler `[^:.—]+?` forbids colons,
+// periods, and em-dashes so we don't span across activation separators —
+// e.g. Fabrication Foundry's "exile one or more other artifacts you control
+// with total mana value x: return target artifact card with mana value x or
+// less from your graveyard" used to FP because the greedy `.+?` ate the
+// colon.
+const OWN_QUANTIFIED = /exile one or more [^:.—]+? from your graveyard(?!s*\s*[:—])/;
 // Bulk single-graveyard exile ("exile target player's graveyard" — Sentinel
 // of Lost Lore) joins the plural mass-wipe form on this arm.
 const MASS_WIPE = /exile (?:each opponent's|target (?:opponent|player)'s) graveyard/;

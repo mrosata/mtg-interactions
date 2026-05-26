@@ -25,12 +25,14 @@ const SELF = '(?:__self__|this (?:room|creature|artifact|enchantment|land|perman
 // damage phrasings ("whenever X deals damage") deliberately don't match —
 // they describe a response to damage, not a damage-dealing effect.
 //
-// `IT` (granted-ability subject) is scoped via `(?<=: )` positive lookbehind —
-// the ": " is the activated-ability separator that distinguishes Food Fight
-// /Goblin Bombardment-style "{cost}, sacrifice X: it deals damage..." from
-// the token-create-then-it case ("create a 2/2 token. it deals 2 damage"),
-// which is preceded by a period instead.
-const IT = '(?<=: )it';
+// `IT` (granted-ability subject) is scoped via `(?<=: )` or `(?<=, )` positive
+// lookbehind — the ": " is the activated-ability separator (Food Fight /
+// Goblin Bombardment-style "{cost}, sacrifice X: it deals damage..."); the
+// ", " covers modern ETB templating "When this <type> enters, it deals N
+// damage" (Idol of the Deep King, Magmatic Galleon). Period-prefixed "it"
+// ("create a 2/2 token. it deals 2 damage") is still excluded because the
+// referent is a token, not the host.
+const IT = '(?<=: |, )it';
 const SUBJ = `(?:${SELF}|${IT})`;
 
 const PATTERNS = [

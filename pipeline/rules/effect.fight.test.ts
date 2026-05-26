@@ -34,6 +34,13 @@ describe('effect.fight', () => {
     ['this creature deals 2 damage to each creature.'],
     // Reanimate text mentions creature but no fight
     ['return target creature card from your graveyard to the battlefield.'],
+    // Regression (Dire Flail): "this creature deals damage equal to its power
+    // to target creature" — single-source single-target, not a fight.
+    ['equipped creature gets +3/+0 and has "whenever this creature attacks, you may sacrifice an artifact other than __self__. when you do, this creature deals damage equal to its power to target creature."'],
+    // Regression (Itzquinth, Firstborn of Gishath): "target dinosaur you
+    // control deals damage equal to its power to another target creature" —
+    // single-source single-target. Fight requires plural/anthem-style subject.
+    ['when __self__ enters, you may pay {2}. when you do, target dinosaur you control deals damage equal to its power to another target creature.'],
   ])('does not match: %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });

@@ -17,6 +17,9 @@ describe('trigger.creature_dies', () => {
     ['whenever a creature an opponent controls dies, draw a card'],
     ['whenever a white creature dies, you gain 1 life'],
     ['whenever a tapped creature you control dies'],
+    // Regression (Explorer's Cache): "with a +1/+1 counter on it dies" — the
+    // "+1/+1" requires the post-creature filler to admit +, /, -.
+    ['whenever a creature you control with a +1/+1 counter on it dies, put a +1/+1 counter on this artifact.'],
   ])('matches: %s', (text) => {
     expect(rule.match(text)).toBeTruthy();
   });

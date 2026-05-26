@@ -27,8 +27,12 @@ const PATTERN_BLINK_OWN =
 
 // Matches broad permanent bounce ("return target permanent to its owner's hand",
 // "return target nonland permanent to its owner's hand") but NOT noncreature.
+// The `(?!\s+card)` and `(?![^.]*?\bfrom\s+...graveyard)` guards reject
+// "return target permanent card from your graveyard to your hand" (graveyard
+// recursion, e.g. Coati Scavenger), which is covered by
+// `effect.return_from_graveyard_to_hand`.
 const PATTERN_BROAD =
-  /\breturn(?:s)?\s+(?:another\s+|target\s+|each\s+|all\s+)?(?!(?:[\w\-]+\s+){0,5}noncreature\s+)(?:[\w\-]+\s+){0,5}?permanents?[^.]*?\bto\s+(?:its\s+owner'?s|your|their\s+owners'?)\s+hands?\b/;
+  /\breturn(?:s)?\s+(?:another\s+|target\s+|each\s+|all\s+)?(?!(?:[\w\-]+\s+){0,5}noncreature\s+)(?:[\w\-]+\s+){0,5}?permanents?(?!\s+card)(?![^.]*?\bfrom\s+(?:a|your|their|an\s+opponent'?s)\s+graveyards?)[^.]*?\bto\s+(?:its\s+owner'?s|your|their\s+owners'?)\s+hands?\b/;
 
 export const rule: Rule = {
   id: 'effect.bounce_creature',

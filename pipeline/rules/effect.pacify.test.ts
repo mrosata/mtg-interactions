@@ -7,9 +7,6 @@ describe('effect.pacify', () => {
     ["enchanted creature can't attack or block"],
     // Pacifism
     ["enchanted creature can't attack"],
-    // Falter / Bellowing Bruiser adventure
-    ["up to two target creatures can't block this turn"],
-    ["target creature can't block this turn"],
     // Aura/Equipment frame
     ["equipped creature can't block"],
   ])('matches: %s', (text) => {
@@ -24,6 +21,12 @@ describe('effect.pacify', () => {
     ["doesn't untap during your untap step"],
     ['draw a card'],
     ['flying'],
+    // Regression (Breeches, Eager Pillager; Falter): "can't block this turn"
+    // is a one-shot combat trick, not a permanent lockdown. Pacify is
+    // Pacifism/Arrest semantics — until-removed, no time-bound clause.
+    ["target creature can't block this turn"],
+    ["up to two target creatures can't block this turn"],
+    ["target creature can't attack until end of turn"],
   ])('does not match: %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });

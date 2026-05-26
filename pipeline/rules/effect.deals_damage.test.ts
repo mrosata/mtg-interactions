@@ -49,6 +49,17 @@ describe('effect.deals_damage', () => {
     expect(rule.match!(text)).toBeTruthy();
   });
 
+  // Regression (Idol of the Deep King, Magmatic Galleon): modern ETB
+  // templating uses "When this <type> enters, it deals N damage" — the
+  // ", it" lookbehind captures the host reference (distinct from the
+  // ". it" token reference).
+  it.each([
+    ['when this artifact enters, it deals 2 damage to any target.'],
+    ['when this vehicle enters, it deals 5 damage to target creature an opponent controls.'],
+  ])('matches comma-it ETB self-references: %s', (text) => {
+    expect(rule.match!(text)).toBeTruthy();
+  });
+
   // v0.12.9 regression — variable-amount damage that's been previously bound.
   // Imodane the Pyrohammer: "Imodane deals that much damage to each opponent"
   // (after normalization: "__self__ deals that much damage to each opponent").

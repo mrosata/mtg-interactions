@@ -3,16 +3,18 @@ import { rules, tagDefs } from './condition.cares_tribe';
 
 describe('condition.cares_tribe parametric', () => {
   it('exports a rule per tribe', () => {
-    expect(rules.length).toBe(13);
+    expect(rules.length).toBe(15);
     const ids = new Set(rules.map((r) => r.id));
     expect(ids.has('condition.cares_tribe.human')).toBe(true);
     expect(ids.has('condition.cares_tribe.merfolk')).toBe(true);
     expect(ids.has('condition.cares_tribe.elemental')).toBe(true);
     expect(ids.has('condition.cares_tribe.rat')).toBe(true);
+    expect(ids.has('condition.cares_tribe.pirate')).toBe(true);
+    expect(ids.has('condition.cares_tribe.skeleton')).toBe(true);
   });
 
   it('exports a tagDef per tribe with theme category', () => {
-    expect(tagDefs.length).toBe(13);
+    expect(tagDefs.length).toBe(15);
     for (const def of tagDefs) {
       expect(def.axis).toBe('condition');
       expect(def.category).toBe('theme');
@@ -60,6 +62,16 @@ describe('condition.cares_tribe parametric', () => {
   it('zombie does NOT match "create a [N/N] zombie creature token" framing alone', () => {
     const z = rules.find((r) => r.id === 'condition.cares_tribe.zombie')!;
     expect(z.match('create a 2/2 black zombie creature token')).toBe(false);
+  });
+
+  // Regression (Canonized in Blood): long multi-color, multi-type token
+  // template — "create a 4/3 white and black vampire demon creature token
+  // with flying" has 9 words between "create" and "token", exceeding the
+  // old {1,7} window. The bump to {1,12} strips the framing so the rule
+  // doesn't FP on the token type word.
+  it('vampire does NOT match long multi-color multi-type token template alone', () => {
+    const v = rules.find((r) => r.id === 'condition.cares_tribe.vampire')!;
+    expect(v.match('create a 4/3 white and black vampire demon creature token with flying')).toBe(false);
   });
 
   // But genuine tribal references in the same card should still match after the strip.

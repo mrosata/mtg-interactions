@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   stripReminderText,
   replaceSelfReferences,
+  stripQuotedAbilities,
   normalizeOracleText,
   isIntrinsicKeyword,
 } from './normalize';
@@ -177,6 +178,32 @@ describe('isIntrinsicKeyword', () => {
   });
 });
 
+describe('stripQuotedAbilities', () => {
+  it('strips text inside paired double quotes', () => {
+    // Kitesail Larcenist's granted Treasure ability.
+    expect(stripQuotedAbilities('the chosen permanents become Treasure artifacts with "{T}, Sacrifice this artifact: Add one mana of any color" and lose all other abilities.'))
+      .toBe('the chosen permanents become Treasure artifacts with   and lose all other abilities.');
+  });
+
+  it('preserves apostrophes / contractions / possessives', () => {
+    // Single quotes are NOT quote delimiters here.
+    expect(stripQuotedAbilities("return target creature to its owner's hand"))
+      .toBe("return target creature to its owner's hand");
+    expect(stripQuotedAbilities("this creature can't attack or block"))
+      .toBe("this creature can't attack or block");
+  });
+
+  it('handles multiple quoted clauses on the same card', () => {
+    const before = 'creatures get "haste" and "trample".';
+    expect(stripQuotedAbilities(before)).toBe('creatures get   and  .');
+  });
+
+  it('handles smart/curly double quotes', () => {
+    expect(stripQuotedAbilities('tokens with “{T}: Add {G}.”'))
+      .toBe('tokens with  ');
+  });
+});
+
 describe('normalizeOracleText', () => {
   it('strips reminders, replaces self-refs, and lowercases', () => {
     const result = normalizeOracleText(
@@ -194,5 +221,17 @@ describe('normalizeOracleText', () => {
     expect(result).toBe(
       'this spell costs {1} less to cast for each creature that attacked this turn. draw three cards.',
     );
+  });
+
+  it('strips granted-ability text in double quotes from the host text (Kitesail Larcenist)', () => {
+    const result = normalizeOracleText(
+      'When this creature enters, the chosen permanents become Treasure artifacts with "{T}, Sacrifice this artifact: Add one mana of any color" and lose all other abilities.',
+      'Kitesail Larcenist',
+    );
+    // Granted-ability text gone; host body intact.
+    expect(result).not.toContain('{t}');
+    expect(result).not.toContain('add one mana');
+    expect(result).not.toContain('sacrifice this artifact');
+    expect(result).toContain('become treasure artifacts');
   });
 });

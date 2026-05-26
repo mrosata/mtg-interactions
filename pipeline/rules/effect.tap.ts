@@ -24,7 +24,13 @@ export const tagDef: TagDef = {
 // player-action clauses like "if you tap a basic land for mana, it produces
 // 3x mana instead" (Virtue of Strength) and "whenever you tap a land" —
 // these are modifiers on the player's tap action, not imperative tap effects.
-const PATTERN = /(?<!(?:if|whenever)\s+you\s+)\btap (?!this |__self__)(?:up to (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+) |(?:one|two|three) or (?:two|three|four) )?(?:target )?(?:[\w\-]+ ){0,3}(?:creature|permanent|artifact|land|enchantment)s?\b/;
+// Negative lookahead `(?!(?:one|two|...|\d+|a|an|N) untapped)` excludes
+// convoke-style "tap N untapped X (and/or Y) you control" — that's an
+// additional cost or activation cost, NOT a soft-control tap effect.
+// Legitimate "tap target untapped creature" uses target *before* untapped,
+// which is still allowed because the lookahead only fires on bare-count.
+// Cards: Guardian of the Great Door, Caparocti Sunborn, Fear of Exposure.
+const PATTERN = /(?<!(?:if|whenever)\s+you\s+)\btap (?!this |__self__)(?!(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+|a|an) untapped)(?:up to (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+) |(?:one|two|three) or (?:two|three|four) )?(?:target )?(?:[\w\-]+ ){0,3}(?:creature|permanent|artifact|land|enchantment)s?\b/;
 
 export const rule: Rule = {
   id: 'effect.tap',

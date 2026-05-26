@@ -16,9 +16,9 @@ describe('effect.copy_spell', () => {
   });
 
   it.each([
-    ['copy target creature'],                                     // -> effect.copy_permanent
-    ['create a token that is a copy of target creature'],         // -> effect.copy_permanent
-    ['create a token that\'s a copy of target permanent'],        // -> effect.copy_permanent
+    ['copy target creature'],                                     // -> effect.clone_in_place
+    ['create a token that is a copy of target creature'],         // -> effect.copy_permanent_token
+    ['create a token that\'s a copy of target permanent'],        // -> effect.copy_permanent_token
     ['draw a card'],                                              // unrelated
     ['destroy target creature'],                                  // unrelated
     ['copy this creature'],                                       // not target/that/the spell phrasing

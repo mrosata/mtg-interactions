@@ -10,7 +10,7 @@ export const tagDef: TagDef = {
   pairsWith: [],
 };
 
-const NUM = '(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty)';
+const NUM = '(?:\\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twenty)';
 
 export const rule: Rule = {
   id: 'effect.mill',

@@ -13,6 +13,10 @@ describe('effect.tutors_basic_land', () => {
     // Regression (The Huntsman's Redemption): hybrid "A or B card" sharing
     // the trailing noun.
     ['search your library for a creature or basic land card, reveal it, put it into your hand'],
+    // Regression (Clay-Fired Bricks): typed basic land — "basic Plains card".
+    ['when this artifact enters, search your library for a basic plains card, reveal it, put it into your hand, then shuffle.'],
+    ['search your library for a basic forest card'],
+    ['search your library for up to two basic island cards'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });

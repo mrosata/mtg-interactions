@@ -17,9 +17,11 @@ export const rule: Rule = {
     // Negative lookbehind blocks "can't|cannot|won't|doesn't|may not|will not|
     // do not|would not " preceding the verb — that's a static restriction
     // inside quoted token text (Experimental Confectioner) or a self-modifier,
-    // not a trigger.
+    // not a trigger. Trailing \b on the verbs requires a word boundary so we
+    // don't match the participle inside "the attacking player" / "the blocking
+    // creature" (Contested Game Ball).
     const m = t.match(
-      /whenever (?:[^.]*?)(?<!(?:can't|cannot|won't|doesn't|may not|will not|do not|would not) )(?:attacks?|blocks?|becomes blocked)/,
+      /whenever (?:[^.]*?)(?<!(?:can't|cannot|won't|doesn't|may not|will not|do not|would not) )(?:attacks?\b|blocks?\b|becomes blocked\b)/,
     );
     return m ? { evidence: m[0] } : false;
   },

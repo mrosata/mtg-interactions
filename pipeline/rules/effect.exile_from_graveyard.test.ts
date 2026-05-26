@@ -22,6 +22,9 @@ describe('effect.exile_from_graveyard', () => {
     // Regression (Sentinel of Lost Lore): singular "target player's graveyard"
     // (bulk single-graveyard exile).
     ["exile target player's graveyard"],
+    // Regression (Digsite Conservator): "from a single graveyard" — targeted
+    // multi-card exile that picks one graveyard out of many.
+    ['sacrifice this creature: exile up to four target cards from a single graveyard. activate only as a sorcery.'],
   ])('matches: %s', (text) => {
     expect(rule.match!(text)).toBeTruthy();
   });
@@ -38,6 +41,12 @@ describe('effect.exile_from_graveyard', () => {
     // Generic untargeted cost-form on the activator's own graveyard.
     ['{t}, exile a card from your graveyard: add one mana of any color.'],
     ['exile two cards from your graveyard: draw a card.'],
+    // Regression (Fabrication Foundry): OWN_QUANTIFIED used to span across
+    // the colon — "exile one or more other artifacts you control with total
+    // mana value x: return target artifact card with mana value x or less
+    // from your graveyard". The forbid-colon filler prevents this; the cost
+    // half has no "from your graveyard", the effect half is reanimation.
+    ['{2}{w}, {t}, exile one or more other artifacts you control with total mana value x: return target artifact card with mana value x or less from your graveyard to the battlefield. activate only as a sorcery.'],
   ])('does not match: %s', (text) => {
     expect(rule.match!(text)).toBe(false);
   });
