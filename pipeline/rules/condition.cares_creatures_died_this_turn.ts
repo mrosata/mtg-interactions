@@ -7,7 +7,13 @@ export const tagDef: TagDef = {
   axis: 'condition',
   label: 'Cares about creatures that died this turn',
   description: 'Scales or gates on the count of creatures that died this turn (morbid / aftermath / aristocrat-bookkeeping payoffs). Distinct from `trigger.creature_dies` which fires at the moment of death.',
-  pairsWith: ['effect.sacrifice_creature', 'effect.create_creature_token'],
+  pairsWith: [
+    'effect.sacrifice_creature',
+    {
+      tagId: 'effect.create_creature_token',
+      requiresOnSource: ['effect.sacrifice_creature', 'effect.sacrifice_permanent'],
+    },
+  ],
 };
 
 // "creature(s) that died this turn" / "for each creature that died this turn"
