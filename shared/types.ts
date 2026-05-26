@@ -64,12 +64,25 @@ export type InteractionEdge = {
 
 export type TagCategory = 'interaction' | 'theme';
 
+export type PairingRequirement = {
+  tagId: string;
+  // If set, the source card (the effect-bearer) must also carry one of these
+  // tags (or all, if requiresMode='all') for the edge to form.
+  requiresOnSource?: string[];
+  // Same, on the target (the trigger/condition-bearer).
+  requiresOnTarget?: string[];
+  // Defaults to 'any' — source/target need ONE of the listed tags.
+  requiresMode?: 'any' | 'all';
+};
+
+export type PairingEntry = string | PairingRequirement;
+
 export type TagDef = {
   tagId: string;
   axis: TagAxis;
   label: string;
   description: string;
-  pairsWith: string[];
+  pairsWith: PairingEntry[];
   // Display grouping. 'interaction' = rules-based trigger/effect chain; 'theme' = deck-
   // strategy enabler/payoff (e.g. tutoring a Shrine for a Shrines-matter deck). Defaults
   // to 'interaction' when unset.
